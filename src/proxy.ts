@@ -37,5 +37,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'],
+  // Uploads to the local storage driver stay out: a request that passes through here is cut off at 10 MB.
+  matcher: ['/((?!api/dev-storage|_next/static|_next/image|favicon.ico|icon.svg).*)'],
 }

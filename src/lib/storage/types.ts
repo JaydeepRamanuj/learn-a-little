@@ -1,0 +1,59 @@
+export type AssetKind = 'video' | 'audio' | 'image' | 'pdf'
+/** Opaque outside this folder. Stored in the database as text. */
+export type StorageId = string
+
+export interface UploadTicket {
+  storageId: StorageId
+  /** POST multipart/form-data here. */
+  url: string
+  /** Send all of these, then the file as "file". */
+  fields: Record<string, string>
+}
+export interface AssetInfo {
+  storageId: StorageId
+  kind: AssetKind
+  bytes: number
+  /** Null for an image or a PDF. */
+  durationSeconds: number | null
+}
+export interface StorageUsage {
+  creditsUsed: number
+  creditsLimit: number
+  storageCredits: number
+  bandwidthCredits: number
+  storageBytes: number
+  /** Over the last 30 days. */
+  bandwidthBytes: number
+}
+export interface UploadRequest {
+  kind: AssetKind
+  contentType: string
+  bytes: number
+}
+export interface StorageDriver {
+  /** Throws FileTooLargeError or UnsupportedTypeError. The type becomes part of the id, so the provider can check it. */
+  createUploadTicket(input: UploadRequest): Promise<UploadTicket>
+  /** Asks the provider, never trusts the browser. Throws AssetNotFoundError, or FileTooLargeError for the real size. */
+  confirmUpload(storageId: StorageId): Promise<AssetInfo>
+  playbackUrl(storageId: StorageId): string
+  /** For scripts. To leave a trace of the file before it is sent, make a ticket first and pass its id. */
+  uploadFile(input: { path: string; kind: AssetKind; storageId?: StorageId }): Promise<AssetInfo>
+  remove(storageId: StorageId): Promise<'deleted' | 'missing'>
+  usage(): Promise<StorageUsage>
+}
+
+/** 1 MB as 1,000,000 bytes: safe whichever way the provider counts. */
+export const LIMITS = { mediaBytes: 100_000_000, imageBytes: 10_000_000, pdfBytes: 10_000_000 } as const
+
+export const limitFor = (kind: AssetKind) =>
+  ({ video: LIMITS.mediaBytes, audio: LIMITS.mediaBytes, image: LIMITS.imageBytes, pdf: LIMITS.pdfBytes })[kind]
+
+export class FileTooLargeError extends Error {
+  override name = 'FileTooLargeError'
+}
+export class UnsupportedTypeError extends Error {
+  override name = 'UnsupportedTypeError'
+}
+export class AssetNotFoundError extends Error {
+  override name = 'AssetNotFoundError'
+}

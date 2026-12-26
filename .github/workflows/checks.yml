@@ -25,6 +25,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # Test media is made with ffmpeg, and the local storage driver reads lengths with ffprobe.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       - run: ./scripts/session-setup.sh
       - run: pnpm check
 
@@ -40,6 +42,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # Test media is made with ffmpeg, and the local storage driver reads lengths with ffprobe.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       - run: ./scripts/session-setup.sh
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
