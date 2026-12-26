@@ -12,7 +12,14 @@ export const metadata: Metadata = {
 }
 
 // "cover" lets the dock reach the bottom edge of a phone and keep clear of its home bar.
-export const viewport: Viewport = { viewportFit: 'cover' }
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+  // The bar above the installed app, in the colour of --background.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f1f6f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a1315' },
+  ],
+}
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
