@@ -16,7 +16,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 06 | [phase 1 finish](06-phase-1-finish.md) | done | ed3d565|
 | 07 | [notes and marks](07-notes-and-marks.md) | done | 8f663f0 |
 | 08 | [frames and materials](08-frames-and-materials.md) | done | a91bffc |
-| 09 | [find and export](09-find-and-export.md) | planned | |
+| 09 | [find and export](09-find-and-export.md) | in progress | |
 | 10 | [recap and transcript](10-recap-and-transcript.md) | planned | |
 | 11 | [mcp](11-mcp.md) | planned | |
 | 12 | [review](12-review.md) | planned | |
