@@ -233,8 +233,7 @@ export class PlayerController {
   }
 
   private applyRate({ element }: Deck) {
-    // Loading a file sets the rate back to the default one.
-    element.defaultPlaybackRate = this.rate
+    // Loading a file sets this back to 1, so it is set again after every load.
     element.playbackRate = this.rate
   }
 

@@ -105,6 +105,27 @@ test('the part after the join starts at its beginning, even if it was watched be
   await expectPicture(page, seconds)
 })
 
+for (const [name, first] of [
+  ['the first time', null],
+  ['when it was watched before', 6],
+] as const)
+  test(`the next file waits at its beginning before the join, so there is no gap: ${name}`, async ({ page }) => {
+    await openPlayer(page, parts)
+    await tap(page)
+    if (first) {
+      await seek(page, first)
+      await expectPicture(page, first)
+    }
+    await seek(page, 1)
+    await play(page)
+    await page.waitForFunction(() => {
+      const behind = document.querySelector<HTMLVideoElement>('video[hidden]')!
+      return behind.readyState === HTMLMediaElement.HAVE_ENOUGH_DATA && behind.currentTime === 0 && !behind.seeking
+    })
+    expect((await stateOf(page)).seconds).toBeLessThan(join1)
+    expect((await inFront(page)).src).toBe(parts[0]!.url)
+  })
+
 test('while paused, seeking shows the right picture on both sides of the join', async ({ page }) => {
   await openPlayer(page, parts)
   for (const [seconds, part] of [
