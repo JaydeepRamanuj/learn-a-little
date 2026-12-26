@@ -1,5 +1,6 @@
 import { limitFor } from '@/lib/storage/types'
 import { byName, mediaKindOf, titleFrom, type MediaKind } from './files'
+import { UploadRefused } from './send'
 
 export interface TargetSeries {
   id: string
@@ -38,11 +39,6 @@ export interface QueueSteps {
   picture(file: File, signal: AbortSignal): Promise<string | undefined>
   /** Gives the id of the new episode. */
   save(input: SaveInput): Promise<string>
-}
-
-/** The server said no, with a reason for the person. Any other error counts as a lost connection. */
-export class UploadRefused extends Error {
-  override name = 'UploadRefused'
 }
 
 const AT_ONCE = 2

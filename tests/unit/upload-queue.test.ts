@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
-import { UploadQueue, UploadRefused, type QueueSteps, type SaveInput } from '@/lib/uploads/queue'
+import { UploadQueue, type QueueSteps, type SaveInput } from '@/lib/uploads/queue'
+import { UploadRefused } from '@/lib/uploads/send'
 
 const series = { id: 'series-1', slug: 'agents', title: 'Agents' }
 const file = (name: string, size = 1000) => ({ name, size, type: '' }) as File

@@ -1,16 +1,23 @@
 import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { POST } from '@/app/api/capture/route'
 import { lastNoteBefore, type Mark, type Note } from '@/lib/capture/items'
+import { AssetNotFoundError, storage } from '@/lib/storage'
 import { latestUnclear } from '@/server/capture'
 import { getSeries } from '@/server/library'
+import { createUpload, processDueDeletions } from '@/server/uploads'
 import { getEpisode } from '@/server/watch'
+import { makeImage, makePdf } from '../helpers/media'
 import {
   admin,
   createEpisode,
   createPerson,
   createSeries,
   must,
+  pendingUpload,
   removePerson,
   signedOut,
   type Client,
@@ -58,6 +65,7 @@ const note = (rest: Partial<Note> = {}): Note => ({
   kind: 'note',
   at: 12.5,
   body: 'Tools are *functions*',
+  frame: null,
   ...rest,
 })
 const mark = (rest: Partial<Mark> = {}): Mark => ({
@@ -126,6 +134,102 @@ describe('notes', () => {
     await post({ put: mark() })
     must(await owner.client.from('episodes').delete().eq('id', first).select())
     expect([...(await notes()), ...(await marks())]).toEqual([])
+  })
+})
+
+describe('pictures in notes', () => {
+  let folder: string
+  beforeAll(() => void (folder = mkdtempSync(join(tmpdir(), 'frames-'))))
+  afterAll(async () => {
+    must(await admin.from('notes').delete().in('owner_id', [owner.id, second.id]).select())
+    for (const person of [owner, second]) {
+      await makeDue(person)
+      await processDueDeletions(person.id)
+    }
+    rmSync(folder, { recursive: true, force: true })
+  })
+  const upload = async (person = owner, kind: 'image' | 'pdf' = 'image') => {
+    const contentType = kind === 'image' ? 'image/png' : 'application/pdf'
+    const ticket = await createUpload(person.id, { kind, contentType, bytes: 1000 })
+    if (!ticket.ok) throw new Error(ticket.message)
+    const { storageId } = ticket.data
+    await storage.uploadFile({ path: kind === 'image' ? makeImage(folder) : makePdf(folder), kind, storageId })
+    return storageId
+  }
+  const makeDue = async (person: Person) =>
+    must(
+      await admin
+        .from('storage_deletions')
+        .update({ not_before: new Date(0).toISOString() })
+        .eq('owner_id', person.id)
+        .select(),
+    )
+  const isStored = (storageId: string) =>
+    storage.confirmUpload(storageId).then(
+      () => true,
+      (error) => {
+        if (error instanceof AssetNotFoundError) return false
+        throw error
+      },
+    )
+
+  test('a picture joins its note after the words, and is shown with an address', async () => {
+    const mine = note({ body: 'Saved frame' })
+    await post({ put: mine })
+    const frame = await upload()
+    const whole = { ...mine, frame }
+    expect(await status({ put: whole })).toBe(204)
+    // Again, as when the answer was lost, and with other words.
+    expect(await status({ put: { ...whole, body: 'The loop' } })).toBe(204)
+    const page = (await getEpisode(first))!
+    expect(page.captured).toEqual([{ ...whole, body: 'The loop' }])
+    expect(page.pictures).toEqual({ [frame]: storage.playbackUrl(frame) })
+    expect((await getSeries(slug))!.pictures).toEqual(page.pictures)
+  })
+
+  test('a device that doesn’t know of the picture yet doesn’t take it away by changing the words', async () => {
+    const mine = note({ frame: await upload() })
+    await post({ put: mine })
+    expect(await status({ put: { ...mine, frame: null, body: 'Changed' } })).toBe(204)
+    expect(await notes()).toMatchObject([{ body_md: 'Changed', frame_storage_id: mine.frame }])
+  })
+
+  test('a deleted note comes back with its picture, and without undo the file goes', async () => {
+    const mine = note({ frame: await upload() })
+    await post({ put: mine })
+    await post({ remove: { type: 'note', id: mine.id } })
+    // Something else is deleted meanwhile, and clears up what is due.
+    await processDueDeletions(owner.id)
+    expect(await isStored(mine.frame!)).toBe(true)
+    expect(await status({ put: mine })).toBe(204)
+    expect(await notes()).toMatchObject([{ id: mine.id, frame_storage_id: mine.frame }])
+
+    await post({ remove: { type: 'note', id: mine.id } })
+    await makeDue(owner)
+    await processDueDeletions(owner.id)
+    expect(await isStored(mine.frame!)).toBe(false)
+    // Too late for the picture, but not for the words.
+    expect(await status({ put: mine })).toBe(204)
+    expect(await notes()).toMatchObject([{ body_md: mine.body, frame_storage_id: null }])
+  })
+
+  test('someone else’s file, or one that isn’t a picture, doesn’t get in, and the words are kept', async () => {
+    const theirs = note({ frame: await upload() })
+    await post({ put: theirs })
+    as(second.client)
+    const series = await createSeries(second)
+    const episodeId = await createEpisode(second, series.id)
+    for (const frame of [theirs.frame, await upload(owner), await upload(second, 'pdf'), 'nonsense'])
+      expect(await status({ put: note({ episodeId, frame }) })).toBe(204)
+    expect(must(await admin.from('notes').select('frame_storage_id').eq('owner_id', second.id))).toEqual(
+      Array(4).fill({ frame_storage_id: null }),
+    )
+    // The database says the same to someone who doesn't use the app.
+    for (const frame_storage_id of [theirs.frame, await pendingUpload(owner.id)]) {
+      const row = { episode_id: episodeId, at_seconds: 1, body_md: 'Mine now', frame_storage_id }
+      expect((await second.client.from('notes').insert(row)).error).not.toBeNull()
+    }
+    expect(await isStored(theirs.frame!)).toBe(true)
   })
 })
 

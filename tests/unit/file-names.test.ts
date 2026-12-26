@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { byName, mediaKindOf, titleFrom } from '@/lib/uploads/files'
+import { byName, fullLink, materialFileOf, mediaKindOf, titleFrom } from '@/lib/uploads/files'
 
 test.each([
   ['03 - Tools and functions.mp4', 'Tools and functions'],
@@ -49,4 +49,24 @@ test.each([
   ['1000012', '', null],
 ] as const)('%s with type "%s"', (name, type, kind) => {
   expect(mediaKindOf(name, type)).toEqual(kind)
+})
+
+test('a PDF or a picture is known by its name, or by its type when the name says nothing', () => {
+  expect(materialFileOf('Paper.PDF', '')).toEqual({ kind: 'pdf', contentType: 'application/pdf' })
+  expect(materialFileOf('scan.jpeg', '')).toEqual({ kind: 'image', contentType: 'image/jpeg' })
+  expect(materialFileOf('photo', 'image/png')).toEqual({ kind: 'image', contentType: 'image/png' })
+  for (const [name, type] of [
+    ['clip.mp4', 'video/mp4'],
+    ['drawing.svg', 'image/svg+xml'],
+    ['letter.docx', ''],
+    ['', ''],
+  ] as const)
+    expect(materialFileOf(name, type)).toBeNull()
+})
+
+test('a link may be typed without its beginning, and a dangerous one isn’t made to look harmless', () => {
+  expect(fullLink(' example.com/paper ')).toBe('https://example.com/paper')
+  expect(fullLink('http://example.com')).toBe('http://example.com')
+  expect(fullLink('javascript:alert(1)')).toBe('javascript:alert(1)')
+  expect(fullLink('  ')).toBe('')
 })

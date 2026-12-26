@@ -2,8 +2,10 @@ import 'server-only'
 import { cache } from 'react'
 import { storage } from '@/lib/storage'
 import type { Item } from '@/lib/capture/items'
+import type { Material } from '@/lib/materials'
 import { createClient } from '@/lib/supabase/server'
-import { CAPTURED_COLUMNS, capturedOf } from './capture'
+import { CAPTURED_COLUMNS, capturedOf, picturesOf } from './capture'
+import { MATERIAL_COLUMNS, materialsOf } from './material-rows'
 
 export interface SeriesSummary {
   id: string
@@ -41,6 +43,10 @@ export interface SeriesPage {
   episodes: EpisodeSummary[]
   /** The person's notes and unclear moments, by episode and then by time. */
   captured: Item[]
+  /** Addresses of the pictures in the notes, by storage id. */
+  pictures: Record<string, string>
+  /** Those of the whole series, and then by episode. */
+  materials: Material[]
 }
 
 export const PROGRESS_COLUMNS = 'position_seconds, completed_at, recorded_at'
@@ -112,7 +118,8 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
   const { data, error } = await supabase
     .from('series')
     .select(
-      `id, slug, title, description, episodes (${EPISODE_COLUMNS}, episode_origins (${ORIGIN_COLUMNS}), ${CAPTURED_COLUMNS})`,
+      `id, slug, title, description, ${MATERIAL_COLUMNS},
+       episodes (${EPISODE_COLUMNS}, episode_origins (${ORIGIN_COLUMNS}), ${CAPTURED_COLUMNS}, ${MATERIAL_COLUMNS})`,
     )
     .eq('slug', slug)
     .order('position', { referencedTable: 'episodes' })
@@ -122,9 +129,12 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
     throw error
   }
   if (!data) return null
+  const captured = data.episodes.flatMap(capturedOf)
   return {
     ...data,
     episodes: data.episodes.map((episode) => ({ ...summaryOf(episode), origin: originOf(episode.episode_origins) })),
-    captured: data.episodes.flatMap(capturedOf),
+    captured,
+    pictures: picturesOf(captured),
+    materials: [data, ...data.episodes].flatMap(materialsOf),
   }
 }

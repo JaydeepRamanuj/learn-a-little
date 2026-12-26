@@ -8,6 +8,8 @@ export interface Note {
   at: number
   /** Markdown. Never empty. */
   body: string
+  /** The stored picture from the video, or null. Never its address: that is signed, and this is kept on the device. */
+  frame: string | null
 }
 /** A moment someone didn't understand. */
 export interface Mark {

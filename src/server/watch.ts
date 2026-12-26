@@ -2,10 +2,12 @@ import 'server-only'
 import { z } from 'zod'
 import type { PlayablePart } from '@/components/player/controller'
 import type { Item } from '@/lib/capture/items'
+import type { Material } from '@/lib/materials'
 import { storage } from '@/lib/storage'
 import { createClient } from '@/lib/supabase/server'
-import { CAPTURED_COLUMNS, capturedOf } from './capture'
+import { CAPTURED_COLUMNS, capturedOf, picturesOf } from './capture'
 import { ORIGIN_COLUMNS, originOf, PROGRESS_COLUMNS, progressOf, type EpisodeSummary } from './library'
+import { MATERIAL_COLUMNS, materialsOf } from './material-rows'
 
 export interface EpisodePage extends EpisodeSummary {
   parts: PlayablePart[]
@@ -15,6 +17,10 @@ export interface EpisodePage extends EpisodeSummary {
   next: { id: string; title: string } | null
   /** The person's notes and unclear moments, by time. */
   captured: Item[]
+  /** Addresses of the pictures in the notes, by storage id. */
+  pictures: Record<string, string>
+  /** Its own, and then those of the whole series. */
+  materials: Material[]
   series: { id: string; slug: string; title: string }
 }
 
@@ -30,7 +36,8 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
        progress (${PROGRESS_COLUMNS}),
        episode_origins (${ORIGIN_COLUMNS}),
        ${CAPTURED_COLUMNS},
-       series (id, slug, title, episodes (id, title, position))`,
+       ${MATERIAL_COLUMNS},
+       series (id, slug, title, ${MATERIAL_COLUMNS}, episodes (id, title, position))`,
     )
     .eq('id', id)
     .order('part_index', { referencedTable: 'episode_parts' })
@@ -40,7 +47,8 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
     throw error
   }
   if (!data?.episode_parts.length) return null
-  const { episodes, ...series } = data.series
+  const { episodes, materials, ...series } = data.series
+  const captured = capturedOf(data)
   const inOrder = episodes.toSorted((a, b) => a.position - b.position)
   const place = inOrder.findIndex((one) => one.id === id)
   const next = inOrder[place + 1]
@@ -61,7 +69,9 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
     number: place + 1,
     count: inOrder.length,
     next: next ? { id: next.id, title: next.title } : null,
-    captured: capturedOf(data),
+    captured,
+    pictures: picturesOf(captured),
+    materials: [...materialsOf(data), ...materialsOf({ materials })],
     series,
   }
 }

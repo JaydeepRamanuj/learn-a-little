@@ -46,6 +46,10 @@ const UNSAVED = 'learn-a-little:unsaved'
 const same = (a: Item | null, b: Item | null) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Whether what was found on the device can be used. It may have been written by an older version of the app. */
+/** Notes kept by an older version know nothing of pictures. */
+const upToDate = <T>(value: T): T =>
+  isItem(value) && value.type === 'note' ? { ...value, frame: value.frame ?? null } : value
+
 function isItem(value: unknown): value is Item {
   if (typeof value !== 'object' || value === null) return false
   const item = value as Partial<Record<string, unknown>>
@@ -89,7 +93,8 @@ export class CaptureStore {
       if (changedElsewhere && wanted?.type !== 'mark') {
         this.forget(key)
         // Both texts are worth something, so neither replaces the other.
-        if (wanted) this.put({ ...wanted, id: this.options.newId?.() ?? crypto.randomUUID() })
+        // The picture stays with the one that has it: a file can belong to one note only.
+        if (wanted) this.put({ ...wanted, frame: null, id: this.options.newId?.() ?? crypto.randomUUID() })
         continue
       }
       // Cleared or explained here, and deleted elsewhere since.
@@ -265,7 +270,8 @@ export class CaptureStore {
         try {
           const { type, id, base, wanted } = JSON.parse(device!.getItem(key)!)
           const fine = (value: unknown) => value === null || (isItem(value) && value.type === type && value.id === id)
-          if (fine(base) && fine(wanted) && (base || wanted)) found.push({ key, type, id, base, wanted })
+          if (fine(base) && fine(wanted) && (base || wanted))
+            found.push({ key, type, id, base: upToDate(base), wanted: upToDate(wanted) })
           else this.forget(key)
         } catch {
           this.forget(key)

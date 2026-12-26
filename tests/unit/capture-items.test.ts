@@ -21,7 +21,7 @@ test('an unclear moment opens 15 seconds earlier, and never before the start', (
 })
 
 test('a note opens at its own moment', () =>
-  expect(placeOf({ type: 'note', id: 'a', episodeId: 'one', kind: 'note', at: 40, body: 'x' })).toBe(40))
+  expect(placeOf({ type: 'note', id: 'a', episodeId: 'one', kind: 'note', at: 40, body: 'x', frame: null })).toBe(40))
 
 test('pressing again within 3 seconds, before or after, is the same moment', () => {
   const marks = [mark(10), mark(20)]

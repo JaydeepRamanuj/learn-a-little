@@ -69,3 +69,7 @@ export const creditsWith = (usage: StorageUsage, moreBytes: number) => usage.cre
 /** How much of the plan is used: 1 is all of it. */
 export const shareUsed = (usage: StorageUsage, moreBytes = 0) =>
   usage.creditsLimit > 0 ? creditsWith(usage, moreBytes) / usage.creditsLimit : 1
+
+/** For whoever set the app up. The provider doesn't hand out PDF files until it is told to. */
+export const PDF_REFUSED =
+  'Storage refused to hand out this PDF. If no PDF opens, sign in to Cloudinary, go to Settings, then Security, and turn on “Allow delivery of PDF and ZIP files”.'

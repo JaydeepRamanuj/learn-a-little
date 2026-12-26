@@ -9,6 +9,7 @@ const note = (body: string, rest: Partial<Note> = {}): Note => ({
   kind: 'note',
   at: 10,
   body,
+  frame: null,
   ...rest,
 })
 const mark = (rest: Partial<Mark> = {}): Mark => ({
@@ -352,6 +353,22 @@ describe('leaving and coming back', () => {
     ).toEqual(['a from the laptop', 'a from the phone'])
     expect([...api.rows.keys()]).toEqual(['n1', 'new 1'])
     expect(memory.length).toBe(0)
+  })
+
+  test('of two notes made that way, the one on the server keeps the picture', async () => {
+    const api = server([note('a', { frame: 'image/1' })])
+    const store = open(api)
+    api.answer = 'failed'
+    store.put(note('a from the laptop', { frame: 'image/1' }))
+    await store.close()
+    api.answer = 'saved'
+    api.rows.set('n1', note('a from the phone', { frame: 'image/1' }))
+    open(api)
+    await wait()
+    expect([...api.rows.values()]).toMatchObject([
+      { body: 'a from the phone', frame: 'image/1' },
+      { body: 'a from the laptop', frame: null },
+    ])
   })
 
   test('a delete that wasn’t saved doesn’t take words written since', async () => {

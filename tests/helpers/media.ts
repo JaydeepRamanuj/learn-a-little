@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, statSync, truncateSync } from 'node:fs'
+import { appendFileSync, statSync, truncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const make = (path: string, ...args: string[]) => {
@@ -62,5 +62,32 @@ export function pad(path: string, bytes: number) {
   header.write('free', 4)
   appendFileSync(path, header)
   truncateSync(path, bytes)
+  return path
+}
+
+/** A PDF whose pages say "Page 1 of 10" and so on. Its font isn't inside it, as is allowed for the usual ones. */
+export function makePdf(folder: string, name = 'paper.pdf', pages = 1) {
+  const numbers = Array.from({ length: pages }, (_, index) => index + 1)
+  const words = (page: number) => `BT /F1 24 Tf 60 700 Td (Page ${page} of ${pages}) Tj ET`
+  const objects = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    `<</Type/Pages/Count ${pages}/Kids[${numbers.map((page) => `${page * 2 + 2} 0 R`).join(' ')}]>>`,
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+    ...numbers.flatMap((page) => [
+      `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${page * 2 + 3} 0 R>>`,
+      `<</Length ${words(page).length}>>stream\n${words(page)}\nendstream`,
+    ]),
+  ]
+  let text = '%PDF-1.4\n'
+  const places = objects.map((object, index) => {
+    const place = text.length
+    text += `${index + 1} 0 obj${object}endobj\n`
+    return place
+  })
+  const table = places.map((place) => `${String(place).padStart(10, '0')} 00000 n \n`).join('')
+  text += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${table}`
+  text += `trailer<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${text.lastIndexOf('xref')}\n%%EOF\n`
+  const path = join(folder, name)
+  writeFileSync(path, text, 'latin1')
   return path
 }

@@ -85,16 +85,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"notes": {
+                },"materials": {
                   Row: {
-                    "at_seconds": number,"body_md": string,"created_at": string,"episode_id": string,"id": string,"kind": string,"owner_id": string,"updated_at": string
+                    "body_md": string | null,"created_at": string,"episode_id": string | null,"id": string,"kind": string,"owner_id": string,"series_id": string | null,"storage_id": string | null,"title": string,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "at_seconds": number,"body_md": string,"created_at"?: string,"episode_id": string,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
+                    "body_md"?: string | null,"created_at"?: string,"episode_id"?: string | null,"id"?: string,"kind": string,"owner_id"?: string,"series_id"?: string | null,"storage_id"?: string | null,"title": string,"url"?: string | null
                   }
                   Update: {
-                    "at_seconds"?: number,"body_md"?: string,"created_at"?: string,"episode_id"?: string,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
+                    "body_md"?: string | null,"created_at"?: string,"episode_id"?: string | null,"id"?: string,"kind"?: string,"owner_id"?: string,"series_id"?: string | null,"storage_id"?: string | null,"title"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "materials_episode_id_fkey"
+      columns: ["episode_id"]
+isOneToOne: false
+      referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "materials_series_id_fkey"
+      columns: ["series_id"]
+isOneToOne: false
+      referencedRelation: "series"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notes": {
+                  Row: {
+                    "at_seconds": number,"body_md": string,"created_at": string,"episode_id": string,"frame_storage_id": string | null,"id": string,"kind": string,"owner_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at_seconds": number,"body_md": string,"created_at"?: string,"episode_id": string,"frame_storage_id"?: string | null,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "at_seconds"?: number,"body_md"?: string,"created_at"?: string,"episode_id"?: string,"frame_storage_id"?: string | null,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

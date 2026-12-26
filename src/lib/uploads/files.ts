@@ -6,6 +6,8 @@ export type MediaKind = 'video' | 'audio'
 export const ACCEPT =
   '.mp4,.webm,.mov,.m4a,.mp3,.wav,video/mp4,video/webm,video/quicktime,audio/mp4,audio/mpeg,audio/wav'
 
+export const ACCEPT_MATERIAL = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp'
+
 const KINDS = ['video', 'audio'] as const
 
 /** Null when the app can't play it. The name decides, because browsers often give a file no type or an odd one. */
@@ -25,6 +27,25 @@ export function mediaKindOf(name: string, type: string): { kind: MediaKind; cont
     }
   }
   return null
+}
+
+/** The same for a file beside an episode. Its type is asked too, because a photo from a phone may have no ending. */
+export function materialFileOf(name: string, type: string): { kind: 'pdf' | 'image'; contentType: string } | null {
+  for (const path of [name, `.${type.split('/')[1]}`])
+    for (const kind of ['pdf', 'image'] as const) {
+      try {
+        return { kind, contentType: contentTypeOf(kind, path) }
+      } catch {
+        // Not this kind. Try the next.
+      }
+    }
+  return null
+}
+
+/** What someone typed or pasted as a link. Most people leave out the beginning. */
+export const fullLink = (text: string) => {
+  const link = text.trim()
+  return !link || /^[a-z][a-z0-9+.-]*:/i.test(link) ? link : `https://${link}`
 }
 
 /** A leading track number and what separates it from the title. "3.5 turbo" and "7 habits" have none. */

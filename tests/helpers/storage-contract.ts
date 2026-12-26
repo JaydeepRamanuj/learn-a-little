@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
@@ -12,7 +12,7 @@ import {
   type StorageDriver,
   type UploadTicket,
 } from '@/lib/storage/types'
-import { makeAudio, makeAudioWithCover, makeImage, makePlainM4a, makeVideo } from './media'
+import { makeAudio, makeAudioWithCover, makeImage, makePdf, makePlainM4a, makeVideo } from './media'
 
 export type Send = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -123,14 +123,16 @@ export function storageContract(driver: StorageDriver, send: Send) {
       expect((await driver.confirmUpload(storageId)).kind).toBe('video')
     })
 
-    test('a PDF is stored', async () => {
-      const path = join(folder, 'paper.pdf')
-      await writeFile(
-        path,
-        '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
-          '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>endobj\ntrailer<</Root 1 0 R>>\n',
-      )
-      expect((await driver.confirmUpload(await upload('pdf', 'application/pdf', path))).kind).toBe('pdf')
+    test('a PDF is stored, and comes back as it was, for a page to read', async () => {
+      const path = makePdf(folder, 'paper.pdf')
+      const storageId = await upload('pdf', 'application/pdf', path)
+      expect((await driver.confirmUpload(storageId)).kind).toBe('pdf')
+      const read = await send(driver.playbackUrl(storageId))
+      // Cloudinary answers 401 until its setting for PDF files is turned on.
+      expect(read.status).toBe(200)
+      expect(read.headers.get('content-type')).toMatch(/^application\/pdf/)
+      expect(read.headers.get('access-control-allow-origin')).toBe('*')
+      expect(Buffer.from(await read.arrayBuffer()).equals(await readFile(path))).toBe(true)
     })
 
     test('a file whose content is something else is refused, and nothing is kept', async () => {
