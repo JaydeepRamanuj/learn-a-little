@@ -76,3 +76,4 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: shadcn's `switch` is 18 px high as it comes. Changed here to the mockup's 30, with a larger area to press.
 - 2026-12-26: Markdown takes a line that starts with a tag like `<script>` as HTML to the end of the line, links included.
 - 2026-12-26: After switching tabs, the old tab stays in the page for a moment. Going through `locator.all()` then waits for controls that are gone. Measure them in one go with `evaluateAll`.
+- 2026-12-26: `expect.poll` fails at once when the function it calls throws; `expect(…).toPass()` tries again. To find such a test before a slow machine does: `Emulation.setCPUThrottlingRate` through a CDP session.

@@ -9,7 +9,12 @@ export const reaches = (page: Page, time: number) =>
 export const isPlaying = (page: Page) => expect(button(page, 'Pause')).toBeVisible()
 /** The picture on screen is the one that belongs to the time the page shows. */
 export const pictureAt = (page: Page, time: number) =>
-  expect.poll(async () => Math.abs((await inFront(page)).picture - time)).toBeLessThan(0.3)
+  // Not `expect.poll`, which gives up when asking fails: just after loading there is no video yet.
+  // And often, because the video may be playing past that time.
+  expect(async () => expect(Math.abs((await inFront(page)).picture - time)).toBeLessThan(0.3)).toPass({
+    timeout: 5000,
+    intervals: [100],
+  })
 /**
  * In a tab of its own, where nobody has tapped yet, so that the browser refuses to start. Signing in counts as a tap for
  * the pages after it, and so does everything Playwright asks a page; that is why the page itself says when it is ready.
