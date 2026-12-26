@@ -75,7 +75,7 @@ export interface StorageUsage {
 }
 export interface StorageDriver {
   createUploadTicket(input: { kind: AssetKind; contentType: string; bytes: number }): Promise<UploadTicket>
-  /** Asks the provider, never trusts the browser. Throws AssetNotFoundError. */
+  /** Asks the provider, never trusts the browser. Throws AssetNotFoundError, or FileTooLargeError for the real size. */
   confirmUpload(storageId: StorageId): Promise<AssetInfo>
   playbackUrl(storageId: StorageId): string
   uploadFile(input: { path: string; kind: AssetKind; storageId?: StorageId }): Promise<AssetInfo>  // Node only
@@ -90,9 +90,9 @@ export class AssetNotFoundError extends Error {}
 
 Limits use 1 MB = 1,000,000 bytes, which is safe whichever way Cloudinary counts.
 
-**Cloudinary driver.** Every asset is uploaded with `type: 'authenticated'` under the `CLOUDINARY_FOLDER` prefix, with a server-chosen public id. Audio uses resource type `video`. URLs are signed (`sign_url: true, type: 'authenticated'`). Original files only: **no transformations, ever**, because they use credits. That includes posters and thumbnails.
+**Cloudinary driver.** Every asset is uploaded with `type: 'authenticated'` under the `CLOUDINARY_FOLDER` prefix, with a server-chosen public id. Audio uses resource type `video`. URLs are signed (`sign_url: true, type: 'authenticated'`). Original files only: **no transformations, ever**, because they use credits. That includes posters and thumbnails. Playback URLs have **no file extension**: one that differs from the real format makes Cloudinary convert the file. Each upload counts as one transformation by itself (a thousandth of a credit); that can't be avoided.
 
-**Local driver.** For development and tests. Same ticket shape, pointing at `/api/dev-storage/*`, which writes to `.local-storage/`, reads durations with `ffprobe`, and serves files with HTTP range support and `Access-Control-Allow-Origin: *`. Those routes return 404 unless `STORAGE_DRIVER=local`, and the module throws at start-up if `local` is chosen while `VERCEL` is set.
+**Local driver.** For development and tests. Same ticket shape, pointing at `/api/dev-storage`, which checks signatures like the real one, writes to `.local-storage/`, reads durations with `ffprobe`, and serves files with HTTP range support and `Access-Control-Allow-Origin: *`. Those routes return 404 unless `STORAGE_DRIVER=local`, and the module throws at start-up if `local` is chosen while `VERCEL` is set.
 
 ### What signed URLs do and don't protect
 
@@ -102,7 +102,7 @@ Cloudinary's expiring links (`auth_token`) and cookie access need its Advanced p
 - Never log signed URLs, or put them in the MCP output or an export.
 - Removing someone from a shared series stops new URLs, not ones they saved. The share dialog says so.
 
-Whether authenticated delivery works on the free plan is **not stated in Cloudinary's docs**. Session 02 proves it.
+Cloudinary's docs don't say whether authenticated delivery works on the free plan. It does: session 02 proved it, and `pnpm test:live` checks it again.
 
 ## Upload and deletion bookkeeping
 
@@ -158,7 +158,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 |---|---|
 | Cloudinary: 25 credits; 1 credit = 1 GB stored, or 1 GB streamed over a rolling 30 days, or 1,000 transformations | Original files only; storage meter |
 | Cloudinary: 100 MB per video, 10 MB per image or raw file | Compress and split; clear errors |
-| Cloudinary: PDF delivery off by default | Owner turns it on in Settings → Security |
+| Cloudinary: PDF delivery off by default, and off in this account so far | Owner turns it on in Settings → Security |
 | Supabase: paused when database activity is low over 7 days; a few requests a day is enough | Daily job runs several small queries |
 | Supabase: built-in email reaches only the organisation's own team, 2 an hour | No feature may depend on email being sent |
 | Vercel Hobby: scheduled jobs once a day | One daily job |

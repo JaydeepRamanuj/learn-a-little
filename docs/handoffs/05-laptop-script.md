@@ -9,7 +9,12 @@ One command takes a folder of large downloads and turns it into a series that pl
 
 ## State when you arrive
 
-_Written by the session before this one._
+_Written by the session before this one. Session 02 left the notes below, about storage._
+
+- To leave a trace of a file before it is sent, call `createUpload(ownerId, …)` in `src/server/uploads.ts`, then `storage.uploadFile({ path, kind, storageId })` with the id it gave. Without that first step the file can't be claimed, and saving the episode is refused.
+- `uploadFile` returns what the provider found, real duration included. It throws `FileTooLargeError` or `UnsupportedTypeError` before sending anything.
+- A file that was uploaded in an earlier run can be claimed for 24 hours only. After that the daily job may delete it, so a rerun must check with `confirmUpload` and upload it again if it is refused.
+- Scripts that import server code need `tsx --conditions=react-server`. Behind a proxy, Node also needs `NODE_USE_ENV_PROXY=1`.
 
 ## Tasks
 

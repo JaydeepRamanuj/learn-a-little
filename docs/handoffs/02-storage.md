@@ -44,13 +44,13 @@ Surprises:
 
 ## Tasks
 
-- [ ] **1.** `src/lib/timeline` with the signatures in the spec. Tests for every timeline case first.
-- [ ] **2.** Contract tests that run against any `StorageDriver`: ticket, upload, confirm, play with a range request, remove, remove again gives `missing`, confirm after removal throws, too large, wrong type.
-- [ ] **3.** Local driver and `/api/dev-storage/*`, passing the contract. Tests that the routes return 404 with the other driver and that the module refuses `local` when `VERCEL` is set.
-- [ ] **4.** Cloudinary driver, unit tested with recorded responses, then the same contract as a live test plus: unsigned URL refused, `Access-Control-Allow-Origin` present, usage report parsed.
-- [ ] **5.** `POST /api/uploads/ticket` and the server helper that confirms an asset, checks the pending row's owner and clears it in the saving transaction. `processDueDeletions()` for later use by the app and the daily job.
-- [ ] **6.** `PlayerController` with the two-element swap, only as far as proving playback, seeking across a join and speed. Browser test with a two-part ffmpeg fixture that has the time burnt in.
-- [ ] **7.** If keys are set: run the live tests and record every result in `docs/memory.md`.
+- [x] **1.** `src/lib/timeline` with the signatures in the spec. Tests for every timeline case first.
+- [x] **2.** Contract tests that run against any `StorageDriver`: ticket, upload, confirm, play with a range request, remove, remove again gives `missing`, confirm after removal throws, too large, wrong type.
+- [x] **3.** Local driver and `/api/dev-storage/*`, passing the contract. Tests that the routes return 404 with the other driver and that the module refuses `local` when `VERCEL` is set.
+- [x] **4.** Cloudinary driver, unit tested with recorded responses, then the same contract as a live test plus: unsigned URL refused, `Access-Control-Allow-Origin` present, usage report parsed.
+- [x] **5.** `POST /api/uploads/ticket` and the server helper that confirms an asset, checks the pending row's owner and clears it in the saving transaction. `processDueDeletions()` for later use by the app and the daily job.
+- [x] **6.** `PlayerController` with the two-element swap, only as far as proving playback, seeking across a join and speed. Browser test with a two-part ffmpeg fixture that has the time burnt in.
+- [x] **7.** If keys are set: run the live tests and record every result in `docs/memory.md`.
 
 ## Not in this session
 
@@ -73,4 +73,24 @@ Surprises:
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+Both risky ideas are proven on the real free plan: private playback works, and two private files play as one video in a browser. Built: the timeline, the storage module with both drivers, `/api/dev-storage`, `POST /api/uploads/ticket`, the server functions in `src/server/uploads.ts`, and `PlayerController`.
+
+How each "Done when" line was checked:
+
+- **Both drivers pass the same contract.** `tests/helpers/storage-contract.ts` runs 20 cases against each: the local driver in `pnpm test`, the real Cloudinary in `pnpm test:live`. The test folder on Cloudinary was empty afterwards.
+- **Every live check has a recorded result.** See the table in `docs/memory.md`. One is negative: PDF delivery is refused, because the account setting is off.
+- **A two-part episode plays through its join and seeks both ways.** `tests/e2e/player.spec.ts` reads the time from the picture itself, on both sizes. `tests/live/player.test.ts` does the same with Cloudinary's files.
+- **No file is left behind by an upload that is never saved.** `tests/db/uploads.test.ts` makes a day pass and sees the file gone, and still there before that.
+
+To be sure the tests can fail, 14 things were broken one at a time: ownership and expiry checks, signatures, private delivery, clean-up limits, and six in the player. Eleven were caught at once. Two, about a gap at the join, were not, and got a new test that catches them. The last was a line that did nothing, now removed.
+
+Different from the brief:
+
+- "Clears the pending row in the saving transaction" was already done by the claim trigger. `confirmUpload` only checks.
+- A ticket checks the kind of file, not its exact format, and playback URLs have no extension. D27 and D28 say why.
+- The local driver checks signatures too, so a hand-made URL fails in development and not first in production.
+
+Left out:
+
+- The unit tests don't include `PlayerController`: stand-ins for media elements would only have tested themselves. All its cases run in a real browser.
+- Safari and a real iPhone are untested. `play()` prepares both elements during the first tap, which is what Safari is documented to need, but nobody has seen it work.

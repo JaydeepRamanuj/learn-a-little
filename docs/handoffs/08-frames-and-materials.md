@@ -9,7 +9,10 @@ A picture from the video, a PDF or a link sits next to the notes about it.
 
 ## State when you arrive
 
-_Written by the session before this one._
+_Written by the session before this one. Session 02 left the notes below, about storage._
+
+- **PDF delivery is still switched off in the Cloudinary account** (checked 26 December 2026). Uploading and looking up a PDF works, but its signed URL gives 401 with `x-cld-error: deny or ACL failure`. The owner has to turn the setting on.
+- Reading a video's picture through a canvas from a real Cloudinary URL works in Chromium; `tests/live/player.test.ts` does it. The media elements need `crossorigin="anonymous"`.
 
 ## Tasks
 

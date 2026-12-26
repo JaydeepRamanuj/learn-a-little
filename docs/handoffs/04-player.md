@@ -9,7 +9,15 @@ Open the app and be watching where you left off in one or two taps.
 
 ## State when you arrive
 
-_Written by the session before this one._
+_Written by the session before this one. Session 02 left the notes below, because it built the player's core._
+
+- `src/components/player/controller.ts` already does loading ahead, quick seeks, speed across parts, a blocked autoplay, headphones, errors and trying again. `tests/e2e/player.spec.ts` covers these in a real browser, so task 1 is mostly checking.
+- It loads nothing until the first `seek` or `play`. Call `seek(savedPosition)` on opening, also for 0, or no picture appears.
+- `player.state` is the same object until something changes, so it fits `useSyncExternalStore` together with `subscribe`.
+- It sets the `hidden` attribute on the element that is behind. Give both elements the same place on the page, and don't set `hidden` or `src` from React. CSS that sets `display` on them must not undo `hidden`.
+- For a fresh address after an error, `destroy()` it and make a new one with the new URLs, then `seek` to the old position.
+- A state change to `playing` or `paused` can come from outside (headphones, lock screen). Save progress from the state, not from button clicks.
+- `tests/helpers/player-page.ts` reads the time from the picture. Playwright's `evaluate` counts as a tap; use `onOpen` for anything that must happen without one.
 
 ## Tasks
 

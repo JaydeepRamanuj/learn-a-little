@@ -9,7 +9,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | # | Handoff | Status | Last commit |
 |---|---|---|---|
 | 01 | [foundation](01-foundation.md) | done | c8e8501 |
-| 02 | [storage](02-storage.md) | in progress | |
+| 02 | [storage](02-storage.md) | done | edf11f9 |
 | 03 | [library](03-library.md) | planned | |
 | 04 | [player](04-player.md) | planned | |
 | 05 | [laptop script](05-laptop-script.md) | planned | |

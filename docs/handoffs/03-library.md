@@ -9,7 +9,28 @@ The owner can build their library from the browser: series, episodes, uploads an
 
 ## State when you arrive
 
-_Written by the session before this one._
+Sign-in, the shell with an empty library and the phase 1 schema (session 01), and storage, upload tickets and a player without a page (session 02). There are no server functions or screens for series and episodes yet.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`.
+
+What you will use:
+
+- `POST /api/uploads/ticket` with `{ kind, contentType, bytes }`. 201 gives `{ storageId, url, fields }`: send all fields and then the file as `file`, as multipart form data, to `url`. Use `XMLHttpRequest` for progress. 400 and 401 give `{ message }`, ready to show.
+- `confirmUpload(ownerId, storageId, kind)` in `src/server/uploads.ts` gives a `Result<AssetInfo>`. Call it for every file (parts, poster, cover) before saving, and pass **its** duration and bytes to `create_episode`. A kind that differs from the one asked for is already refused. Saving claims the file; there is nothing to clear up.
+- `processDueDeletions(ownerId)` in the same file: call it after deleting a series or episode, or replacing a cover. The database has already queued the files. It doesn't throw when a file fails, but writes that down for the daily job. Next.js `after()` fits, so that the person doesn't wait.
+- `storage.playbackUrl(id)` from `@/lib/storage`, on the server only, after reading the row as the signed-in person.
+- In browser code import `LIMITS`, `limitFor` and the types from `@/lib/storage/types`. `@/lib/storage` itself is `server-only`.
+- `formatTime` and `totalDuration` in `@/lib/timeline`.
+- `tests/helpers/media.ts` makes videos, audio and images with ffmpeg. In a browser test, `createLocalDriver('.local-storage')` reaches the files the app stored; see `tests/e2e/uploads.spec.ts`.
+
+Surprises:
+
+- `createUploadTicket` accepts the content types in `src/lib/storage/formats.ts`. A phone that gives an empty type gets "can't be added", so work the type out from the file name first. `contentTypeOf(kind, name)` in that file does it and is safe in the browser.
+- An `.m4a` or `.mov` that is plain MP4 inside is fine. An `.mp4` without a picture is reported as audio, so uploading it as a video is refused.
+- A ticket works for one hour with Cloudinary. Ask for it when a file's turn comes, not for the whole queue at once.
+- The provider refuses a file whose content is wrong with 400 and `{ error: { message } }`. That text is not written for people.
+- With the local driver, uploads skip `src/proxy.ts`, because Next.js cuts off anything over 10 MB that passes through it.
+- For an oversized file in a test, make a sparse one with `truncate`.
 
 ## Tasks
 

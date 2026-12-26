@@ -4,18 +4,20 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 
 **This repository is public.** No names, email addresses, account details, keys, signed URLs or real video titles here or anywhere else in it.
 
-## Not proven live yet
+## Checked against the real services
 
 | What | Proven? | By |
 |---|---|---|
-| Authenticated Cloudinary upload and signed playback on the free plan | seen in a probe, no test yet | session 02 |
-| Unsigned URL is refused | seen in a probe, no test yet | session 02 |
-| Range requests and cross-origin canvas read from Cloudinary | seen in a probe, no test yet | sessions 02, 08 |
-| PDF delivery from Cloudinary | no | session 08 |
-| Gemini transcription | no | session 10 |
-| Gemini embeddings and answers | no | session 13 |
-
-The probe: on 26 December 2026 the coordinator session uploaded a 4-second H.264 clip to the real free plan the way a browser would, then deleted it. The signed URL gave the original bytes, the unsigned one and a changed signature gave 401, a range request gave 206, and `Access-Control-Allow-Origin` was `*`. Chromium played it with `crossOrigin=anonymous`, seeked, and read a frame through a canvas. Not tried: Safari or a real iPhone.
+| Authenticated Cloudinary upload through a ticket, and signed playback, on the free plan | yes, bytes identical | `pnpm test:live`, session 02 |
+| Unsigned URL, and one with a changed signature, are refused | yes, 401 | `pnpm test:live`, session 02 |
+| Range requests give 206; `Access-Control-Allow-Origin` is `*` | yes | `pnpm test:live`, session 02 |
+| Canvas read of a Cloudinary video, and two parts playing as one | yes, in Chromium | `pnpm test:live`, session 02 |
+| Usage report readable | yes; it is updated about once a day and covers the whole account | `pnpm test:live`, session 02 |
+| Deleting, and deleting again | yes: `ok`, then `not found` | `pnpm test:live`, session 02 |
+| PDF delivery from Cloudinary | **no: 401.** Uploading works. The owner must turn on Settings → Security → Allow delivery of PDF and ZIP files | tried in session 02, needed in 08 |
+| Playback in Safari and on a real iPhone, above all past a join | not tried | needs the owner's phone |
+| Gemini transcription | not tried | session 10 |
+| Gemini embeddings and answers | not tried | session 13 |
 
 ## The cloud container (checked 26 December 2026)
 
@@ -38,3 +40,9 @@ The probe: on 26 December 2026 the coordinator session uploaded a 4-second H.264
 - 2026-12-26: Supabase's own `INSERT … RETURNING` needs the select policy to pass on the new row. See D26 before writing a policy on a table that a `can_view_…` function reads.
 - 2026-12-26: PostgREST upsert sets every column sent, so it needs an update grant on the key too. `user_settings` has none on `owner_id`: insert with `ignoreDuplicates`, then update.
 - 2026-12-26: Database tests that pass at once prove little. Loosen a policy with `psql` on port 54322, see the test fail, then `pnpm exec supabase db reset`.
+- 2026-12-26: Cloudinary goes by content, not by name: an `.m4a` or `.mov` that is plain MP4 inside is reported as `mp4`. Asking for `.m4a` then returned a converted, smaller file.
+- 2026-12-26: Cloudinary's lookup doesn't mark all audio as audio. No width means no picture.
+- 2026-12-26: The owner's Cloudinary account also holds files that aren't this app's. Never list or delete outside this app's folders.
+- 2026-12-26: Node ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set. `pnpm test:live` sets it.
+- 2026-12-26: Next.js cuts off request bodies over 10 MB that pass through `proxy.ts`. Only development uploads are that large, and they skip it.
+- 2026-12-26: `pnpm check` and `pnpm e2e` can run side by side, except that `typecheck` and the build both write `.next`. `pnpm e2e --workers=4` is steady here.

@@ -32,3 +32,7 @@ Format: what was decided, why, and who decided (**owner** or **agent**). The own
 | D24 | 2026-12-26 | `storage_deletions.owner_id` does not reference `auth.users`. | Deleting an account must still leave a record of the files to delete | agent |
 | D25 | 2026-12-26 | Signing out ends the session on that device only. | Signing out on the laptop shouldn't stop the phone | agent |
 | D26 | 2026-12-26 | The policy that lets someone see a series also names the owner directly, beside `can_view_series`. | A row being inserted isn't visible to that function yet, so "insert and return the row" would be refused | agent |
+| D27 | 2026-12-26 | Playback URLs carry no file extension, and storage ids no format. | A wrong extension makes Cloudinary convert the file, which costs credits and isn't the original (seen live) | agent |
+| D28 | 2026-12-26 | An upload is checked for being the right kind (video, audio, image, PDF), not for the exact type the browser named. | Many `.m4a` and `.mov` files are plain MP4 inside and would be refused | agent |
+| D29 | 2026-12-26 | The Cloudinary driver uses the SDK only to sign, and `fetch` for the requests. | Scripts then upload exactly as browsers do, and real answers can be replayed in tests | agent |
+| D30 | 2026-12-26 | `PlayerController` is tested in a real browser only, by reading the time from the picture. | Stand-ins for media elements would test themselves; the bugs are in how browsers behave | agent |
