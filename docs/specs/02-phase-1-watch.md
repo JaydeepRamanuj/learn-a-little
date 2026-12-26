@@ -23,13 +23,18 @@ Column types: seconds are `numeric(10,3)`, sizes `bigint`, times `timestamptz`.
 Database functions, all running as the caller unless noted:
 
 ```sql
-create_episode(p_series_id uuid, p_title text, p_kind text, p_poster text, p_parts jsonb) returns uuid
-  -- p_parts: [{storage_id, duration_seconds, bytes}] in order; computes start_seconds and duration
+create_episode(p_series_id uuid, p_title text, p_kind text, p_parts jsonb, p_poster text default null) returns uuid
+  -- p_parts: [{storage_id, duration_seconds, bytes}] in order. Triggers compute start_seconds and duration.
+  -- Also works with the secret key: the owner is taken from the series
 reorder_series(p_ids uuid[]) returns void            -- must be exactly the owner's series
 reorder_episodes(p_series_id uuid, p_ids uuid[]) returns void
-save_progress(p_episode_id uuid, p_position numeric, p_recorded_at timestamptz, p_complete boolean) returns void
+save_progress(p_episode_id uuid, p_position numeric, p_recorded_at timestamptz, p_complete boolean default null) returns void
 log_watch(p_episode_id uuid, p_day date, p_seconds numeric) returns void
 ```
+
+A new series or episode always goes last: a trigger sets `position`, whatever the caller sends. Parts can be added but not changed, and `duration_seconds` of an episode can't be written through the API.
+
+Not allowed is error code `42501`; a wrong argument is `22023`; a file that can't be claimed, or a part number that leaves a gap, is `23514`.
 
 `save_progress` ignores a save whose `recorded_at` is older than the stored one, clamps the position to the episode, rejects a `recorded_at` more than 5 minutes in the future, and never clears `completed_at` unless `p_complete` is explicitly false.
 

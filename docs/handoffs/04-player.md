@@ -29,6 +29,7 @@ _Written by the session before this one._
 
 ## Watch out for
 
+- Nothing creates a person's `user_settings` row or fills `timezone` yet, except `pnpm owner:create`, which leaves the time zone empty. Watch time needs the person's own day, so do it here, on first load.
 - iPhone needs `playsinline`, allows one playing element at a time, and blocks autoplay on an element the person hasn't started. Start both elements inside the first tap.
 - A tab that was asleep may save an old position when it wakes. The database ignores it because of `recorded_at`; test that.
 - A slider that sends an update on every movement will flood the server.

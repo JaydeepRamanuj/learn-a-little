@@ -26,3 +26,9 @@ Format: what was decided, why, and who decided (**owner** or **agent**). The own
 | D18 | 2026-12-26 | No service worker until phase 4. The manifest alone makes the app installable. | A caching worker before it is needed only causes stale pages | agent |
 | D19 | 2026-12-26 | A coordinator session starts each build session. | Sessions that start each other can only go 8 deep, and there are 16 | agent |
 | D20 | 2026-12-26 | A stored file must be claimed from the person's own pending upload before a row can point to it. | File ids show in playback URLs, so an invited viewer could otherwise attach, and then delete, the owner's video | agent |
+| D21 | 2026-12-26 | Next.js `cacheComponents` is off, although new apps start with it on. | Every page is private and different per person, so there is nothing to prerender. It also keeps left pages mounted but hidden, which is a trap for a video player. The next major version turns it on for everyone; revisit then | agent |
+| D22 | 2026-12-26 | TypeScript 6.0, not 7.1. | `typescript-eslint` and `eslint-config-next` accept only versions below 6.1 | agent |
+| D23 | 2026-12-26 | shadcn/ui on Base UI (`base-nova`), its current default, not Radix. Control sizes, text sizes and radii are changed in `src/components/ui` and `globals.css` to the mockup's. | shadcn's own sizes are 32 px, and touch targets must be 44 px | agent |
+| D24 | 2026-12-26 | `storage_deletions.owner_id` does not reference `auth.users`. | Deleting an account must still leave a record of the files to delete | agent |
+| D25 | 2026-12-26 | Signing out ends the session on that device only. | Signing out on the laptop shouldn't stop the phone | agent |
+| D26 | 2026-12-26 | The policy that lets someone see a series also names the owner directly, beside `can_view_series`. | A row being inserted isn't visible to that function yet, so "insert and return the row" would be refused | agent |

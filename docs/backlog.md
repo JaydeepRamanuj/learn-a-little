@@ -6,3 +6,4 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-26: HLS streaming, if the pause between parts is annoying in real use.
 - 2026-12-26: Give a file a new id when someone is removed from a series, so links they saved stop working.
 - 2026-12-26: Supabase CLI's newer, lighter local stack (`experimental.stack`), which the CLI suggests.
+- 2026-12-26: Anek Devanagari beside Anek Latin, so Devanagari titles use the same family. They use the device's own font now.

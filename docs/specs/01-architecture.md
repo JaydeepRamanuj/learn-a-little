@@ -109,7 +109,7 @@ Whether authenticated delivery works on the free plan is **not stated in Cloudin
 One table, `storage_deletions`, handles both failed deletes and abandoned uploads.
 
 1. Creating a ticket inserts `(storage_id, owner_id, not_before = now() + 24 h)`. Only the server can write this table; signed-in people have no grant on it.
-2. Saving the episode, note or material confirms the asset with the provider first. Then a `before insert or update` trigger, on every table holding a storage id, **claims** the file: it removes the pending row for that id and owner, and refuses the save if there is none. It acts only when the id is new or changed, and a changed id queues the old file for deletion.
+2. Saving the episode, note or material confirms the asset with the provider first. Then a `before insert or update` trigger, on every table holding a storage id, **claims** the file: it removes the pending row for that id and owner, and refuses the save if there is none. It acts only when the id is new or changed, and a changed id queues the old file for deletion. A row that is already due can't be claimed, because the file may be on its way out.
 3. An `after delete` trigger on every table holding a storage id inserts `(storage_id, not_before = now())`, so cascades are covered.
    Each storage id is also unique within its table.
 4. After a delete, the app tries the due rows at once. The daily job retries the rest and records `attempts` and `last_error`.

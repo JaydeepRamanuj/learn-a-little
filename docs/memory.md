@@ -18,7 +18,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 ## The cloud container (checked 26 December 2026)
 
 - Docker is installed but not running. `scripts/session-setup.sh` starts it.
-- Local Supabase works: about 40 seconds on a first start, including the download.
+- Local Supabase works: about 40 seconds on a first start, including the download. `supabase db reset` takes 6.
+- Seeded people: `owner@example.com` and `second@example.com`, password in `supabase/seed.sql`. Local only.
 - `ffmpeg` 6.1 with libx264 and aac, `psql`, pnpm and Node 22 are installed.
 - Playwright 1.63.0 and its browser are installed. That browser plays H.264 MP4 and AAC.
 - Each session gets a new container. Only what is pushed survives.
@@ -30,4 +31,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 
 ## Things learned
 
-(Add dated lines as sessions find them.)
+- 2026-12-26: Supabase CLI commands wait for input when stdin is open (`migration new` hung). Add `</dev/null`.
+- 2026-12-26: ESLint 10 prints unmet-peer warnings for three plugins on install. It works; Next.js ships that combination.
+- 2026-12-26: Supabase's own `INSERT … RETURNING` needs the select policy to pass on the new row. See D26 before writing a policy on a table that a `can_view_…` function reads.
+- 2026-12-26: PostgREST upsert sets every column sent, so it needs an update grant on the key too. `user_settings` has none on `owner_id`: insert with `ignoreDuplicates`, then update.
+- 2026-12-26: Database tests that pass at once prove little. Loosen a policy with `psql` on port 54322, see the test fail, then `pnpm exec supabase db reset`.
