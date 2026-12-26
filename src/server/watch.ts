@@ -1,8 +1,10 @@
 import 'server-only'
 import { z } from 'zod'
 import type { PlayablePart } from '@/components/player/controller'
+import type { Item } from '@/lib/capture/items'
 import { storage } from '@/lib/storage'
 import { createClient } from '@/lib/supabase/server'
+import { CAPTURED_COLUMNS, capturedOf } from './capture'
 import { ORIGIN_COLUMNS, originOf, PROGRESS_COLUMNS, progressOf, type EpisodeSummary } from './library'
 
 export interface EpisodePage extends EpisodeSummary {
@@ -11,6 +13,8 @@ export interface EpisodePage extends EpisodeSummary {
   number: number
   count: number
   next: { id: string; title: string } | null
+  /** The person's notes and unclear moments, by time. */
+  captured: Item[]
   series: { id: string; slug: string; title: string }
 }
 
@@ -25,6 +29,7 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
        episode_parts (part_index, storage_id, start_seconds, duration_seconds),
        progress (${PROGRESS_COLUMNS}),
        episode_origins (${ORIGIN_COLUMNS}),
+       ${CAPTURED_COLUMNS},
        series (id, slug, title, episodes (id, title, position))`,
     )
     .eq('id', id)
@@ -56,6 +61,7 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
     number: place + 1,
     count: inOrder.length,
     next: next ? { id: next.id, title: next.title } : null,
+    captured: capturedOf(data),
     series,
   }
 }

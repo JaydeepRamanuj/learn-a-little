@@ -65,6 +65,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"marks": {
+                  Row: {
+                    "at_seconds": number,"created_at": string,"episode_id": string,"id": string,"owner_id": string,"reason": string,"resolved_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at_seconds": number,"created_at"?: string,"episode_id": string,"id"?: string,"owner_id"?: string,"reason"?: string,"resolved_at"?: string | null
+                  }
+                  Update: {
+                    "at_seconds"?: number,"created_at"?: string,"episode_id"?: string,"id"?: string,"owner_id"?: string,"reason"?: string,"resolved_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "marks_episode_id_fkey"
+      columns: ["episode_id"]
+isOneToOne: false
+      referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notes": {
+                  Row: {
+                    "at_seconds": number,"body_md": string,"created_at": string,"episode_id": string,"id": string,"kind": string,"owner_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at_seconds": number,"body_md": string,"created_at"?: string,"episode_id": string,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "at_seconds"?: number,"body_md"?: string,"created_at"?: string,"episode_id"?: string,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notes_episode_id_fkey"
+      columns: ["episode_id"]
+isOneToOne: false
+      referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"progress": {
                   Row: {
                     "completed_at": string | null,"created_at": string,"episode_id": string,"id": string,"owner_id": string,"position_seconds": number,"recorded_at": string,"tab": string | null

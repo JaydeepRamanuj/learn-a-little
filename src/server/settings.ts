@@ -33,6 +33,22 @@ export async function saveSpeed(input: number): Promise<Result> {
   return error ? TRY_AGAIN : { ok: true, data: undefined }
 }
 
+export async function savePauseWhileTyping(input: boolean): Promise<Result> {
+  const person = await currentPerson()
+  if (!person) return SIGNED_OUT
+  const wanted = z.boolean().safeParse(input)
+  if (!wanted.success) return TRY_AGAIN
+  const supabase = await clientWithRow(person.id)
+  if (!supabase) return TRY_AGAIN
+  const { error } = await supabase
+    .from('user_settings')
+    .update({ pause_while_typing: wanted.data })
+    .eq('owner_id', person.id)
+  if (error) return TRY_AGAIN
+  revalidatePath('/settings')
+  return { ok: true, data: undefined }
+}
+
 const timeZone = z.string().min(1).max(64).refine(isTimeZone)
 
 /** From then on. Days that were counted before stay as they were. */

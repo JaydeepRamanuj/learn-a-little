@@ -23,18 +23,24 @@ export interface Settings {
   /** Null until the browser has told us. */
   timeZone: string | null
   speed: number
+  /** Off until the person turns it on. */
+  pauseWhileTyping: boolean
 }
 
 /** The signed-in person's settings, or the usual ones for someone who never changed any. */
 export const currentSettings = cache(async (): Promise<Settings> => {
   const person = await currentPerson()
-  if (!person) return { timeZone: null, speed: 1 }
+  if (!person) return { timeZone: null, speed: 1, pauseWhileTyping: false }
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('user_settings')
-    .select('timezone, playback_speed')
+    .select('timezone, playback_speed, pause_while_typing')
     .eq('owner_id', person.id)
     .maybeSingle()
   if (error) throw error
-  return { timeZone: data?.timezone ?? null, speed: data?.playback_speed ?? 1 }
+  return {
+    timeZone: data?.timezone ?? null,
+    speed: data?.playback_speed ?? 1,
+    pauseWhileTyping: data?.pause_while_typing ?? false,
+  }
 })

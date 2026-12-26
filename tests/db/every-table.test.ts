@@ -33,7 +33,7 @@ interface Case {
 type Row = Record<string, unknown>
 interface Made {
   seriesId: string
-  /** Has one part, origin details, progress and watch time. */
+  /** Has one part, origin details, progress, watch time, a note and a mark. */
   episodeId: string
   /** Has nothing attached, so that a second row can be added without breaking a unique rule. */
   bareEpisodeId: string
@@ -106,6 +106,28 @@ const cases: Record<string, Case> = {
     }),
     change: { seconds_watched: 1 },
   },
+  notes: {
+    row: async (owner, made) =>
+      must(
+        await owner.client
+          .from('notes')
+          .insert({ episode_id: made.episodeId, at_seconds: 5, body_md: 'Mine' })
+          .select(),
+      ),
+    another: async (owner_id, made) => ({
+      owner_id,
+      episode_id: made.bareEpisodeId,
+      at_seconds: 1,
+      body_md: 'Another',
+    }),
+    change: { body_md: 'Taken' },
+  },
+  marks: {
+    row: async (owner, made) =>
+      must(await owner.client.from('marks').insert({ episode_id: made.episodeId, at_seconds: 5 }).select()),
+    another: async (owner_id, made) => ({ owner_id, episode_id: made.bareEpisodeId, at_seconds: 1 }),
+    change: { reason: 'Taken' },
+  },
   user_settings: {
     row: async (owner) => must(await owner.client.from('user_settings').insert({ timezone: 'Asia/Kolkata' }).select()),
     another: async (owner_id) => ({ owner_id }),
@@ -170,7 +192,7 @@ afterAll(async () => {
   await removePerson(second)
 })
 
-test('there are tables to check', () => expect(tables.length).toBeGreaterThanOrEqual(9))
+test('there are tables to check', () => expect(tables.length).toBeGreaterThanOrEqual(11))
 
 test('every table has row-level security, an owner and a creation time', async () => {
   expect(tables.filter((table) => !table.secured)).toEqual([])

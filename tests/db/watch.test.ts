@@ -197,7 +197,7 @@ test('the library knows how far everything is, for the person looking', async ()
 
 describe('settings', () => {
   test('are the usual ones until something is changed', async () => {
-    expect(await currentSettings()).toEqual({ timeZone: null, speed: 1 })
+    expect(await currentSettings()).toEqual({ timeZone: null, speed: 1, pauseWhileTyping: false })
   })
 
   test('the speed is remembered, and only one that exists', async () => {

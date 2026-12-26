@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { StorageMeter, StorageMeterWaiting } from '@/components/settings/storage-meter'
 import { ThemeChoice } from '@/components/settings/theme-choice'
 import { TimeZoneChoice } from '@/components/settings/time-zone-choice'
+import { TypingChoice } from '@/components/settings/typing-choice'
 import { Card, CardContent } from '@/components/ui/card'
 import { currentSettings, requirePerson } from '@/server/person'
 import { storageReport } from '@/server/storage-usage'
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
   await requirePerson()
-  const { timeZone } = await currentSettings()
+  const { timeZone, pauseWhileTyping } = await currentSettings()
   return (
     <div className="max-w-190">
       <h1 className="mb-6">Settings</h1>
@@ -25,6 +26,9 @@ export default async function SettingsPage() {
         <Section id="theme" title="Theme">
           <p className="mb-3.5 text-muted-foreground">Dark is easier on the eyes at night</p>
           <ThemeChoice />
+        </Section>
+        <Section id="typing" title="Pause while typing">
+          <TypingChoice current={pauseWhileTyping} />
         </Section>
         <Section id="time-zone" title="Time zone">
           <p id="time-zone-about" className="mb-3.5 text-muted-foreground">
