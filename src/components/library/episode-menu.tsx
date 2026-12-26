@@ -73,7 +73,7 @@ export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boole
         // The button that had focus is gone with its row.
         onDeleted={() => document.getElementById('main')?.focus()}
       >
-        Its file, your progress and where it came from are deleted too. This can&apos;t be undone.
+        Its file, your progress, your notes and where it came from are deleted too. This can&apos;t be undone.
       </DeleteDialog>
     </>
   )

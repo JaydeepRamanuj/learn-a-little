@@ -9,7 +9,15 @@ import { SKIP_SECONDS, SPEEDS } from './shortcuts'
 
 const speedLabel = (speed: number) => `${speed}×`
 
-export function Controls({ session, state }: { session: WatchSession; state: SessionState }) {
+export function Controls({
+  session,
+  state,
+  onMark,
+}: {
+  session: WatchSession
+  state: SessionState
+  onMark: () => void
+}) {
   const playing = state.status === 'playing' || (state.status === 'loading' && state.shown)
   const skipButton = (direction: 1 | -1) => {
     const Icon = direction > 0 ? RotateCw : RotateCcw
@@ -29,7 +37,7 @@ export function Controls({ session, state }: { session: WatchSession; state: Ses
     )
   }
   return (
-    <div className="flex items-center gap-0.5 md:gap-1.5">
+    <div className="flex flex-wrap items-center gap-0.5 md:gap-1.5">
       <Button
         size="icon-lg"
         className="rounded-full bg-foreground text-background hover:bg-foreground/85"
@@ -59,6 +67,9 @@ export function Controls({ session, state }: { session: WatchSession; state: Ses
           ))}
         </SelectContent>
       </Select>
+      <Button variant="mark" className="max-md:mt-1.5 max-md:w-full" onClick={onMark}>
+        Didn&apos;t get this
+      </Button>
     </div>
   )
 }

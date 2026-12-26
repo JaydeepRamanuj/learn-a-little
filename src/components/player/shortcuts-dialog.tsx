@@ -8,6 +8,8 @@ const LIST: [keys: string[], does: string][] = [
   [['Space'], 'Play or pause'],
   [['←', '→'], `Back or forward ${SKIP_SECONDS} seconds`],
   [['<', '>'], 'Slower or faster'],
+  [['N'], 'Write a note'],
+  [['M'], 'Save this moment as unclear'],
   [['?'], 'Show this list'],
 ]
 

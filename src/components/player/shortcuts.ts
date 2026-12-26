@@ -1,7 +1,7 @@
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2]
 export const SKIP_SECONDS = 10
 
-export type Shortcut = 'toggle' | 'back' | 'forward' | 'slower' | 'faster' | 'help'
+export type Shortcut = 'toggle' | 'back' | 'forward' | 'slower' | 'faster' | 'help' | 'note' | 'mark'
 
 const KEYS: Record<string, Shortcut> = {
   ' ': 'toggle',
@@ -10,6 +10,8 @@ const KEYS: Record<string, Shortcut> = {
   '<': 'slower',
   '>': 'faster',
   '?': 'help',
+  n: 'note',
+  m: 'mark',
 }
 
 type Press = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'repeat' | 'defaultPrevented'>
@@ -17,7 +19,7 @@ type Press = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'rep
 /** What a key means to the player, if anything. Where it was pressed is up to `isElsewhere`. */
 export function shortcutFor(event: Press): Shortcut | undefined {
   if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
-  const shortcut = KEYS[event.key]
+  const shortcut = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key]
   return event.repeat && shortcut !== 'back' && shortcut !== 'forward' ? undefined : shortcut
 }
 

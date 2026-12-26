@@ -3,15 +3,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { EpisodeStrip, SeriesTabs } from '@/components/capture/series-capture'
 import { DeleteDialog } from '@/components/library/delete-dialog'
 import { Drawing } from '@/components/library/drawing'
 import { EpisodeMenu } from '@/components/library/episode-menu'
-import { LearningStrip } from '@/components/library/learning-strip'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AddEpisodesButton } from '@/components/uploads/uploads'
 import { nextInSeries } from '@/lib/progress/rules'
 import { formatTime } from '@/lib/timeline'
@@ -28,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<'/series/[slug]'>):
 }
 
 export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>) {
-  await requirePerson()
+  const person = await requirePerson()
   const series = await seriesFor((await params).slug)
   if (!series) notFound()
   const { episodes } = series
@@ -37,8 +36,8 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
     episodes.length === 0
       ? 'It has no episodes yet.'
       : episodes.length === 1
-        ? 'Its episode is deleted too, with the file, your progress and where it came from.'
-        : `Its ${episodes.length} episodes are deleted too, with their files, your progress and where they came from.`
+        ? 'Its episode is deleted too, with the file, your progress, your notes and where it came from.'
+        : `Its ${episodes.length} episodes are deleted too, with their files, your progress, your notes and where they came from.`
   return (
     <>
       <Link
@@ -94,45 +93,39 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
           </div>
         </div>
       </div>
-      <Tabs defaultValue="episodes">
-        <TabsList variant="line">
-          <TabsTrigger value="episodes">
-            Episodes
-            {episodes.length > 0 && (
-              <span className="text-sm font-normal text-muted-foreground tabular-nums">{episodes.length}</span>
-            )}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="episodes">
-          {episodes.length === 0 ? (
-            <Empty className="py-12">
-              <EmptyHeader>
-                <EmptyTitle className="text-xl font-semibold">No episodes yet</EmptyTitle>
-                <EmptyDescription className="text-base">
-                  Add videos or audio from this device. Several at once is fine.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <AddEpisodesButton />
-              </EmptyContent>
-            </Empty>
-          ) : (
-            <Reorderable
-              items={episodes.map(({ id, title }) => ({ id, title }))}
-              save={async (ids) => {
-                'use server'
-                return reorderEpisodes({ seriesId: series.id, ids })
-              }}
-            >
-              <ol className="divide-y">
-                {episodes.map((episode, index) => (
-                  <EpisodeRow key={episode.id} episode={episode} number={index + 1} alone={episodes.length === 1} />
-                ))}
-              </ol>
-            </Reorderable>
-          )}
-        </TabsContent>
-      </Tabs>
+      <SeriesTabs
+        personId={person.id}
+        episodes={episodes.map(({ id, title }) => ({ id, title }))}
+        captured={series.captured}
+      >
+        {episodes.length === 0 ? (
+          <Empty className="py-12">
+            <EmptyHeader>
+              <EmptyTitle className="text-xl font-semibold">No episodes yet</EmptyTitle>
+              <EmptyDescription className="text-base">
+                Add videos or audio from this device. Several at once is fine.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <AddEpisodesButton />
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <Reorderable
+            items={episodes.map(({ id, title }) => ({ id, title }))}
+            save={async (ids) => {
+              'use server'
+              return reorderEpisodes({ seriesId: series.id, ids })
+            }}
+          >
+            <ol className="divide-y">
+              {episodes.map((episode, index) => (
+                <EpisodeRow key={episode.id} episode={episode} number={index + 1} alone={episodes.length === 1} />
+              ))}
+            </ol>
+          </Reorderable>
+        )}
+      </SeriesTabs>
     </>
   )
 }
@@ -169,7 +162,7 @@ function EpisodeRow({ episode, number, alone }: { episode: EpisodeSummary; numbe
         </p>
       </div>
       <div className="col-start-2 col-end-4 row-start-2 lg:col-start-3 lg:col-end-4 lg:row-start-1">
-        <LearningStrip position={watched} duration={duration} />
+        <EpisodeStrip id={id} position={watched} duration={duration} />
       </div>
       <div className="col-start-3 row-start-1 lg:col-start-4">
         <EpisodeMenu episode={{ id, title, origin: episode.origin }} alone={alone} />

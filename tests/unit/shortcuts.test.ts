@@ -5,13 +5,16 @@ const press = (key: string, rest: Partial<Parameters<typeof shortcutFor>[0]> = {
   shortcutFor({ key, ctrlKey: false, metaKey: false, altKey: false, repeat: false, defaultPrevented: false, ...rest })
 
 test('each key does its own thing', () => {
-  expect([' ', 'ArrowLeft', 'ArrowRight', '<', '>', '?'].map((key) => press(key))).toEqual([
+  expect([' ', 'ArrowLeft', 'ArrowRight', '<', '>', '?', 'n', 'N', 'm'].map((key) => press(key))).toEqual([
     'toggle',
     'back',
     'forward',
     'slower',
     'faster',
     'help',
+    'note',
+    'note',
+    'mark',
   ])
   expect(press('x')).toBeUndefined()
 })
@@ -23,7 +26,7 @@ test('nothing happens with Ctrl, Cmd or Alt, or when something else took the key
 
 test('holding a key skips on, but doesn’t play and pause over and over', () => {
   expect(press('ArrowRight', { repeat: true })).toBe('forward')
-  expect(press(' ', { repeat: true })).toBeUndefined()
+  for (const key of [' ', 'n', 'm']) expect(press(key, { repeat: true })).toBeUndefined()
 })
 
 test('speed goes one step at a time and stops at both ends', () => {

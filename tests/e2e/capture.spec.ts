@@ -1,0 +1,495 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, type Page } from '@playwright/test'
+import { admin, createSeries, must, type Person } from '../db/helpers'
+import { makeVideo } from '../helpers/media'
+import { addEpisode, test } from './library-person'
+import { button, isPlaying, pictureAt, reaches, seconds } from './watching'
+
+// These tests are about writing while something plays, so the video may start by itself.
+test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
+
+let folder: string
+let start: string
+let end: string
+let long: string
+test.beforeAll(() => {
+  folder = mkdtempSync(join(tmpdir(), 'capture-'))
+  // Together one episode of 9 seconds.
+  start = makeVideo(folder, { name: 'start.mp4', seconds: 5 })
+  end = makeVideo(folder, { name: 'end.mp4', seconds: 4, from: 5 })
+  long = makeVideo(folder, { name: 'long.mp4', seconds: 60 })
+})
+test.afterAll(() => rmSync(folder, { recursive: true, force: true }))
+
+async function series(person: Person, episodes: Record<string, string[]>) {
+  const made = await createSeries(person, 'Agents')
+  const ids: string[] = []
+  for (const [title, files] of Object.entries(episodes))
+    ids.push(await addEpisode(person, made.id, title, files, 'video'))
+  return { ...made, ids }
+}
+const addNote = async (person: Person, episode_id: string, at_seconds: number, body_md: string) =>
+  must(await person.client.from('notes').insert({ episode_id, at_seconds, body_md }).select('id').single()).id
+const addMark = async (person: Person, episode_id: string, at_seconds: number, reason = '') =>
+  must(await person.client.from('marks').insert({ episode_id, at_seconds, reason }).select('id').single()).id
+const notesOf = async (person: Person) =>
+  must(await admin.from('notes').select('id, at_seconds, body_md').eq('owner_id', person.id).order('at_seconds'))
+const marksOf = async (person: Person) =>
+  must(await admin.from('marks').select('id, at_seconds, reason, resolved_at').eq('owner_id', person.id))
+
+const newNote = (page: Page) => page.getByRole('textbox', { name: 'New note' })
+const tab = (page: Page, name: 'Notes' | 'Unclear' | 'Episodes') => page.getByRole('tab', { name })
+const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
+
+test('a note is written with the keyboard while the video plays on, and keeps the time it was begun', async ({
+  page,
+  person,
+}, info) => {
+  test.skip(isPhone(info), 'There is a test for a finger below')
+  const { ids } = await series(person, { One: [long] })
+  await page.goto(`/watch/${ids[0]}?t=10`)
+  await isPlaying(page)
+  await reaches(page, 10.5)
+  await page.keyboard.press('n')
+  await expect(newNote(page)).toBeFocused()
+  // The letter that got one here isn't part of the note.
+  await expect(newNote(page)).toHaveValue('')
+  const begun = await seconds(page)
+  await reaches(page, begun + 2)
+  await page.keyboard.type('Tools are **functions**, m n < >')
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.type('that a model may call')
+  await isPlaying(page)
+  await page.keyboard.press('Enter')
+
+  const notes = page.getByRole('tabpanel', { name: 'Notes' })
+  await expect(notes.getByRole('listitem')).toHaveCount(1)
+  await expect(notes.locator('strong')).toHaveText('functions')
+  await expect(notes.locator('br')).toHaveCount(1)
+  await expect(newNote(page)).toHaveValue('')
+  await isPlaying(page)
+  await expect.poll(async () => (await notesOf(person)).length).toBe(1)
+  const [note] = await notesOf(person)
+  expect(note!.body_md).toBe('Tools are **functions**, m n < >\nthat a model may call')
+  expect(Math.abs(note!.at_seconds - begun)).toBeLessThan(0.7)
+
+  // The keys belong to the player again.
+  await page.keyboard.press('Space')
+  await expect(button(page, 'Play')).toBeVisible()
+  // And the time leads back.
+  await notes.getByRole('button', { name: /^Go to 0:1/ }).click()
+  await expect.poll(() => seconds(page)).toBeCloseTo(note!.at_seconds, 0)
+})
+
+test('with a finger, Enter adds a line, the button saves, and nothing covers the box or the video', async ({
+  page,
+  person,
+}, info) => {
+  test.skip(!isPhone(info), 'Only a phone has a keyboard on its screen')
+  const { ids } = await series(person, { One: [long] })
+  await page.goto(`/watch/${ids[0]}`)
+  await isPlaying(page)
+  await newNote(page).tap()
+  // The keyboard takes the lower part of the screen, and the page gets shorter.
+  await page.setViewportSize({ width: 390, height: 508 })
+  await page.keyboard.type('one')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('two')
+  await expect(newNote(page)).toHaveValue('one\ntwo')
+  await expect(newNote(page)).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeInViewport({ ratio: 1 })
+  const video = (await page.locator('[data-status]').boundingBox())!
+  const box = (await newNote(page).boundingBox())!
+  expect(video.y).toBeGreaterThanOrEqual(-1)
+  expect(box.y).toBeGreaterThan(video.y + video.height)
+  await save.tap()
+  await expect(newNote(page)).not.toBeFocused()
+  await isPlaying(page)
+  await expect.poll(async () => (await notesOf(person)).map((note) => note.body_md)).toEqual(['one\ntwo'])
+})
+
+test('where the keyboard covers the page instead, as in Safari, the box moves above it', async ({
+  page,
+  person,
+}, info) => {
+  test.skip(!isPhone(info), 'Only a phone has a keyboard on its screen')
+  const { ids } = await series(person, { One: [long] })
+  await page.goto(`/watch/${ids[0]}`)
+  await newNote(page).tap()
+  await page.evaluate(() => {
+    // The browser shows 500 of the 844 pixels, and has pushed the page up by 40.
+    const view = window.visualViewport!
+    Object.defineProperty(view, 'height', { value: 500, configurable: true })
+    Object.defineProperty(view, 'offsetTop', { value: 40, configurable: true })
+    view.dispatchEvent(new Event('resize'))
+  })
+  await expect
+    .poll(async () => {
+      const box = (await newNote(page).boundingBox())!
+      return box.y + box.height
+    })
+    .toBeLessThanOrEqual(540)
+  await page.evaluate(() => window.scrollTo(0, 200))
+  await expect.poll(async () => (await page.locator('[data-status]').boundingBox())!.y).toBeCloseTo(40, 0)
+})
+
+test('what is being written survives a reload, with its time, which can be changed to now', async ({
+  page,
+  person,
+}) => {
+  const { ids } = await series(person, { One: [long], Two: [long] })
+  await page.goto(`/watch/${ids[0]}?t=20`)
+  await isPlaying(page)
+  await newNote(page).fill('Half a tho')
+  await expect(page.getByText(/^Note at 0:2\d$/)).toBeVisible()
+  const time = (await page.getByText(/^Note at 0:2\d$/).textContent())!
+  await page.reload()
+  await expect(newNote(page)).toHaveValue('Half a tho')
+  await expect(page.getByText(time, { exact: true })).toBeVisible()
+
+  // Each episode has its own.
+  await page.goto(`/watch/${ids[1]}`)
+  await expect(newNote(page)).toHaveValue('')
+
+  await page.goto(`/watch/${ids[0]}?t=40`)
+  await isPlaying(page)
+  await page.getByRole('button', { name: /^Change to 0:4\d$/ }).click()
+  await expect(page.getByText(/^Note at 0:4\d$/)).toBeVisible()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(async () => (await notesOf(person))[0]?.at_seconds).toBeGreaterThan(39)
+  await page.reload()
+  await expect(page.getByRole('tabpanel', { name: 'Notes' }).getByText('Half a tho')).toBeVisible()
+  await expect(newNote(page)).toHaveValue('')
+})
+
+test('a note that can’t be saved says so, survives a reload, and is saved once the network is back', async ({
+  page,
+  person,
+}) => {
+  const { ids } = await series(person, { One: [long] })
+  const old = await addNote(person, ids[0]!, 3, 'Old')
+  await page.goto(`/watch/${ids[0]}`)
+  // Not with `page.route`: what a closing page sends gets past it.
+  await page.addInitScript(() => {
+    const real = window.fetch
+    window.fetch = (address, options) =>
+      address === '/api/capture' && !('online' in window) ? Promise.reject(new TypeError()) : real(address, options)
+  })
+  await page.reload()
+  await newNote(page).fill('Precious')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Not saved, retrying')).toBeVisible()
+  await page.getByText('Old', { exact: true }).click()
+  await page.getByRole('textbox', { name: 'Note at 0:03' }).fill('Old, but better')
+  await page.reload()
+  await expect(page.getByText('Precious')).toBeVisible()
+  await expect(page.getByText('Old, but better')).toBeVisible()
+  expect(await notesOf(person)).toMatchObject([{ id: old, body_md: 'Old' }])
+
+  await page.evaluate(() => {
+    Object.assign(window, { online: true })
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect
+    .poll(async () => (await notesOf(person)).map((note) => note.body_md).toSorted())
+    .toEqual(['Old, but better', 'Precious'])
+  await expect(page.getByText('Not saved, retrying')).toBeHidden()
+})
+
+test('a note is changed where it stands and saves itself; deleted, it can come back as itself', async ({
+  page,
+  person,
+}) => {
+  const { ids } = await series(person, { One: [long] })
+  const id = await addNote(person, ids[0]!, 12, 'First')
+  await page.goto(`/watch/${ids[0]}`)
+  const menu = page.getByRole('button', { name: 'More for the note at 0:12' })
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  const box = page.getByRole('textbox', { name: 'Note at 0:12' })
+  await expect(box).toBeFocused()
+  await box.fill('First, changed')
+  // Nobody presses anything.
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  expect(await notesOf(person)).toMatchObject([{ id, body_md: 'First, changed' }])
+  await box.fill('')
+  await page.keyboard.press('Escape')
+  await expect(box).toBeHidden()
+  await expect(menu).toBeFocused()
+  await expect(page.getByText('First', { exact: true })).toBeVisible()
+  await expect.poll(async () => (await notesOf(person))[0]?.body_md).toBe('First')
+
+  // Deleting right after typing: the words on their way don't bring it back.
+  await page.getByText('First', { exact: true }).click()
+  await box.fill('First, and last')
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(page.getByText('No notes yet.')).toBeVisible()
+  await expect.poll(() => notesOf(person)).toEqual([])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('First, and last')).toBeVisible()
+  await expect.poll(() => notesOf(person)).toEqual([{ id, at_seconds: 12, body_md: 'First, and last' }])
+})
+
+test('HTML in a note does nothing, and its links open elsewhere', async ({ page, person }) => {
+  const { ids } = await series(person, { One: [long] })
+  const body =
+    '<script>document.title = "taken"</script><img src=x onerror="document.title = \'taken\'">\n\n[bad](javascript:alert(1)) [good](https://example.com/)'
+  await addNote(person, ids[0]!, 1, body)
+  await page.goto(`/watch/${ids[0]}`)
+  const notes = page.getByRole('tabpanel', { name: 'Notes' })
+  await expect(notes.getByRole('link', { name: 'good' })).toHaveAttribute('target', '_blank')
+  await expect(notes.getByRole('link')).toHaveCount(1)
+  await expect(notes.locator('img, script')).toHaveCount(0)
+  await expect(page).toHaveTitle(/One/)
+})
+
+test('one press saves an unclear moment without stopping, a second one asks why', async ({ page, person }, info) => {
+  const { ids } = await series(person, { One: [long] })
+  await page.goto(`/watch/${ids[0]}?t=30`)
+  await isPlaying(page)
+  const press = () => (isPhone(info) ? button(page, "Didn't get this").tap() : page.keyboard.press('m'))
+  await press()
+  await expect(page.getByText(/^Saved 0:3\d to come back to$/)).toBeVisible()
+  await isPlaying(page)
+  await press()
+  const why = page.getByRole('textbox', { name: /^What was unclear at 0:3/ })
+  await expect(why).toBeFocused()
+  await expect(why).toBeInViewport({ ratio: 1 })
+  await page.keyboard.type('Too fast')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Change why: Too fast' })).toBeFocused()
+  await isPlaying(page)
+  await expect.poll(() => marksOf(person)).toMatchObject([{ reason: 'Too fast', resolved_at: null }])
+  expect(await marksOf(person)).toHaveLength(1)
+})
+
+test('an unclear moment can be taken back, or explained, from the message', async ({ page, person }) => {
+  const { ids } = await series(person, { One: [long] })
+  await page.goto(`/watch/${ids[0]}?t=30`)
+  await button(page, "Didn't get this").click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Nothing marked in this episode.')).toBeVisible()
+  await expect.poll(() => marksOf(person)).toEqual([])
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+  await button(page, "Didn't get this").click()
+  await page.getByRole('button', { name: 'Add why', exact: true }).click()
+  await page.getByRole('textbox', { name: /^What was unclear/ }).fill('What is a key?')
+  await expect.poll(async () => (await marksOf(person)).map((mark) => mark.reason)).toEqual(['What is a key?'])
+})
+
+test('marking a moment in the middle of a note leaves the note alone', async ({ page, person }) => {
+  const { ids } = await series(person, { One: [long] })
+  await page.goto(`/watch/${ids[0]}?t=30`)
+  await newNote(page).fill('Half a tho')
+  await button(page, "Didn't get this").click()
+  await expect(tab(page, 'Unclear')).toContainText('1')
+  await expect(newNote(page)).toHaveValue('Half a tho')
+})
+
+test('unclear moments open 15 seconds earlier, are cleared, and are found again among the cleared', async ({
+  page,
+  person,
+}) => {
+  const { ids, slug } = await series(person, { One: [long], Two: [long] })
+  await addMark(person, ids[0]!, 40, 'Keys and values')
+  await addMark(person, ids[0]!, 8)
+  await addNote(person, ids[0]!, 41, 'A note')
+  await page.goto(`/series/${slug}`)
+  await expect(page.getByRole('img', { name: '0% watched, 1 note, 2 unclear moments' })).toBeVisible()
+  await tab(page, 'Unclear').click()
+  await expect(page.getByRole('link', { name: 'Go to 15 seconds before 0:08' })).toHaveAttribute('href', /t=0$/)
+  await page.getByRole('button', { name: 'Clear now, moment at 0:08' }).click()
+  await expect(tab(page, 'Unclear')).toContainText('1')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(tab(page, 'Unclear')).toContainText('2')
+  await page.getByRole('button', { name: 'Clear now, moment at 0:08' }).click()
+  await page.getByRole('button', { name: 'Show cleared (1)' }).click()
+  await expect(page.getByRole('button', { name: 'Still unclear, moment at 0:08' })).toBeVisible()
+  await tab(page, 'Episodes').click()
+  await expect(page.getByRole('img', { name: '0% watched, 1 note, 1 unclear moment' })).toBeVisible()
+
+  await tab(page, 'Unclear').click()
+  await page.getByRole('link', { name: 'Go to 15 seconds before 0:40' }).click()
+  await isPlaying(page)
+  await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(25)
+  expect(await seconds(page)).toBeLessThan(32)
+  // Where it is open already, the same.
+  await tab(page, 'Unclear').click()
+  await reaches(page, 27)
+  await page.getByRole('button', { name: 'Go to 15 seconds before 0:40' }).click()
+  await expect.poll(() => seconds(page)).toBeLessThan(27)
+  expect(await seconds(page)).toBeGreaterThanOrEqual(24.9)
+
+  await page.getByRole('button', { name: 'Clear now, moment at 0:40' }).click()
+  await expect(page.getByText('Nothing marked in this episode.')).toBeVisible()
+  // The page one goes back to was made before that.
+  await page.goBack()
+  await expect(page.getByRole('img', { name: /1 note$/ })).toBeVisible()
+  await expect.poll(async () => (await marksOf(person)).filter((mark) => !mark.resolved_at)).toEqual([])
+})
+
+test('notes just before and just after a join open in the right file', async ({ page, person }) => {
+  const { ids, slug } = await series(person, { One: [start, end] })
+  await addNote(person, ids[0]!, 4.8, 'Before')
+  await addNote(person, ids[0]!, 5.2, 'After')
+  await page.goto(`/watch/${ids[0]}`)
+  await button(page, 'Pause').click()
+  for (const [name, time] of [
+    ['Go to 0:05', 5.2],
+    ['Go to 0:04', 4.8],
+  ] as const) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect.poll(() => seconds(page)).toBeCloseTo(time, 1)
+    await pictureAt(page, time)
+  }
+  await page.goto(`/series/${slug}`)
+  await tab(page, 'Notes').click()
+  await expect(page.getByRole('heading', { level: 3, name: 'One' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Go to 0:05' })).toHaveAttribute('href', `/watch/${ids[0]}?t=5.2`)
+})
+
+test('pins stand along the timeline and lead to their moment, however close they are', async ({
+  page,
+  person,
+}, info) => {
+  const { ids } = await series(person, { One: [long] })
+  await addNote(person, ids[0]!, 15, 'Left')
+  await addNote(person, ids[0]!, 15.2, 'Right beside it')
+  await addMark(person, ids[0]!, 45)
+  await page.goto(`/watch/${ids[0]}?t=2`)
+  await button(page, 'Pause').click()
+  await expect(page.locator('[data-pin="note"]')).toHaveCount(2)
+  await expect(page.getByRole('tabpanel', { name: 'Notes' }).getByRole('listitem')).toHaveCount(2)
+  const line = (await page.locator('[data-slot="slider-track"]').boundingBox())!
+  const pin = (await page.locator('[data-pin="mark"]').boundingBox())!
+  expect((pin.x + pin.width / 2 - line.x) / line.width).toBeCloseTo(0.75, 2)
+  if (isPhone(info)) return
+  await page.locator('[data-pin="mark"]').hover()
+  await expect(page.getByText('0:45 Unclear')).toBeVisible()
+  await page.locator('[data-pin="mark"]').click()
+  await expect.poll(() => seconds(page)).toBeCloseTo(30, 0)
+})
+
+test('the library shows the last note and the latest three moments that are still unclear', async ({
+  page,
+  person,
+}) => {
+  const { ids } = await series(person, { One: [long] })
+  await page.goto('/')
+  await expect(page.getByText('Nothing marked.')).toBeVisible()
+  must(
+    await person.client
+      .from('progress')
+      .insert({ episode_id: ids[0]!, position_seconds: 20, recorded_at: new Date().toISOString() })
+      .select(),
+  )
+  await addNote(person, ids[0]!, 10, 'Tools are **functions**')
+  await addNote(person, ids[0]!, 30, 'Not there yet')
+  for (const [at, reason] of [
+    [50, 'Oldest'],
+    [40, 'Second'],
+    [20, ''],
+    [30, 'Newest'],
+  ] as const)
+    await addMark(person, ids[0]!, at, reason)
+  await page.reload()
+  await expect(page.getByText('Your last note: Tools are functions')).toBeVisible()
+  await expect(page.getByRole('img', { name: '33% watched, 2 notes, 4 unclear moments' })).toBeVisible()
+  const moments = page.getByRole('region', { name: 'Still unclear' }).getByRole('link')
+  await expect(moments).toHaveText([/0:30Newest/, /0:20No reason added/, /0:40Second/])
+  await moments.first().click()
+  await isPlaying(page)
+  expect(await seconds(page)).toBeLessThan(18)
+  expect(await seconds(page)).toBeGreaterThanOrEqual(15)
+})
+
+test('the video waits while someone types only if they asked for that', async ({ page, person }) => {
+  const { ids } = await series(person, { One: [long] })
+  await page.goto(`/watch/${ids[0]}`)
+  await isPlaying(page)
+  await newNote(page).pressSequentially('Plays on')
+  await isPlaying(page)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+  await page.goto('/settings')
+  const choice = page.getByRole('switch', { name: 'Pause while typing' })
+  await expect(choice).not.toBeChecked()
+  await choice.click()
+  await expect
+    .poll(async () => must(await admin.from('user_settings').select('pause_while_typing').eq('owner_id', person.id)))
+    .toEqual([{ pause_while_typing: true }])
+  await page.reload()
+  await expect(choice).toBeChecked()
+
+  await page.goto(`/watch/${ids[0]}`)
+  await isPlaying(page)
+  await newNote(page).click()
+  await isPlaying(page)
+  await newNote(page).pressSequentially('Waits')
+  await expect(button(page, 'Play')).toBeVisible()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await isPlaying(page)
+
+  // Leaving the box, too.
+  await newNote(page).pressSequentially('Half')
+  await expect(button(page, 'Play')).toBeVisible()
+  await tab(page, 'Notes').focus()
+  await isPlaying(page)
+  // And leaving it with the play button plays, not plays and stops again.
+  await newNote(page).pressSequentially(' a thought')
+  await button(page, 'Play').click()
+  await isPlaying(page)
+  const now = await seconds(page)
+  await reaches(page, now + 0.7)
+  await isPlaying(page)
+  // Someone who had stopped the video themselves finds it as they left it.
+  await button(page, 'Pause').click()
+  await newNote(page).pressSequentially(', done')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Half a thought, done')).toBeVisible()
+  await expect(button(page, 'Play')).toBeVisible()
+})
+
+test('going away in the middle of a word still saves it', async ({ page, person }) => {
+  const { ids, slug } = await series(person, { One: [long] })
+  await addNote(person, ids[0]!, 5, 'First')
+  await page.goto(`/series/${slug}`)
+  await tab(page, 'Notes').click()
+  await page.getByText('First', { exact: true }).click()
+  await page.getByRole('textbox', { name: 'Note at 0:05' }).pressSequentially(', more')
+  await page.goto('about:blank')
+  await expect.poll(async () => (await notesOf(person))[0]?.body_md).toBe('First, more')
+})
+
+test('everything about notes fits the screen and a thumb, whatever is written', async ({ page, person }) => {
+  const { ids, slug } = await series(person, { [`${'Long title '.repeat(11)}`.trim()]: [long] })
+  await addNote(person, ids[0]!, 5, `${'x'.repeat(300)}\n\n    ${'code '.repeat(60)}`)
+  await addMark(person, ids[0]!, 20, 'ध्यान कैसे काम करता है? '.repeat(6))
+  await addMark(person, ids[0]!, 30, 'y'.repeat(300))
+  const fits = async () => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    for (const control of await page
+      .getByRole('main')
+      .locator('a:visible:not(p a), button:visible:not([data-pin])')
+      .all()) {
+      const box = (await control.boundingBox())!
+      expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(44)
+    }
+  }
+  await page.goto(`/watch/${ids[0]}`)
+  await fits()
+  await tab(page, 'Unclear').click()
+  await fits()
+  await page.goto(`/series/${slug}`)
+  await tab(page, 'Notes').click()
+  await fits()
+  await tab(page, 'Unclear').click()
+  await fits()
+  await page.goto('/')
+  await fits()
+})

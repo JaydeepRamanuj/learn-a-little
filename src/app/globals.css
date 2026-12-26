@@ -37,6 +37,8 @@
   --color-mark: var(--mark);
   --color-mark-soft: var(--mark-soft);
   --color-mark-ink: var(--mark-ink);
+  /* On --mark itself. The same in both themes. */
+  --color-mark-foreground: #2b1a00;
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-destructive-soft: var(--destructive-soft);
@@ -201,6 +203,34 @@
     outline-width: 3px;
     outline-style: solid;
     outline-offset: 2px;
+  }
+}
+
+/* What sticks to the bottom of the screen stays above this. */
+:root {
+  --above-dock: 0px;
+}
+@media (width < 48rem) {
+  :root {
+    --above-dock: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  /* While someone types beside a video, the keyboard leaves room for the video and the box, and nothing else.
+     --keyboard is set by src/components/capture/keyboard.ts. */
+  :root:has([data-watching] textarea:focus) {
+    --above-dock: var(--keyboard, 0px);
+  }
+  :root:has([data-watching] textarea:focus) [data-dock] {
+    display: none;
+  }
+  /* Free of the list, which may begin below what is left of the screen. */
+  [data-composer]:has(textarea:focus) {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: calc(var(--above-dock) + 0.5rem);
+  }
+  /* Above the box for a new note. */
+  :root:has([data-composer]) [data-sonner-toaster] {
+    --mobile-offset-bottom: calc(9.5rem + env(safe-area-inset-bottom)) !important;
   }
 }
 

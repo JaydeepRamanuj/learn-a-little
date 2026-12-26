@@ -1,0 +1,107 @@
+'use client'
+
+import { memo, useRef, useSyncExternalStore, type RefObject } from 'react'
+import type { WatchSession } from '@/components/player/session'
+import { Card } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import type { Draft } from '@/lib/capture/draft'
+import type { CaptureStore } from '@/lib/capture/store'
+import { formatTime } from '@/lib/timeline'
+import { Composer } from './composer'
+import { MarkList, NoteList } from './lists'
+import { useTypingPause } from './use-typing-pause'
+
+export type PanelTab = 'notes' | 'unclear'
+
+const PANE =
+  'min-h-55 px-0 pt-1 pb-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-4.5 focus-visible:-outline-offset-3'
+
+/** Beside the video on a laptop, below it on a phone. */
+export const Panel = memo(function Panel({
+  episodeId,
+  session,
+  store,
+  draft,
+  box,
+  tab,
+  onTab,
+  explaining,
+  onExplain,
+  pauseWhileTyping,
+}: {
+  episodeId: string
+  session: WatchSession
+  store: CaptureStore
+  draft: Draft
+  box: RefObject<HTMLTextAreaElement | null>
+  tab: PanelTab
+  onTab: (tab: PanelTab) => void
+  explaining: string | undefined
+  onExplain: (id: string | undefined) => void
+  pauseWhileTyping: boolean
+}) {
+  const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
+  const typing = useTypingPause(session, pauseWhileTyping)
+  const pane = useRef<HTMLDivElement>(null)
+  const saved = useRef<HTMLParagraphElement>(null)
+  const list = {
+    store,
+    status,
+    typing,
+    onGo: session.seek,
+    onGone: () => pane.current?.focus({ preventScroll: true }),
+  }
+  const unclear = marks.filter((mark) => !mark.cleared).length
+  const count = (number: number) =>
+    number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
+
+  return (
+    <aside aria-label="Notes" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
+      <Card className="gap-0 overflow-visible py-0 text-base max-lg:rounded-none max-lg:bg-transparent max-lg:ring-0 lg:h-[calc(100dvh-6.75rem)] lg:min-h-115 lg:overflow-hidden">
+        <Tabs value={tab} onValueChange={(next) => onTab(next as PanelTab)} className="min-h-0 flex-1 gap-0">
+          <TabsList variant="line" className="shrink-0 lg:px-2">
+            <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
+            <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
+          </TabsList>
+          <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
+            {notes.length ? (
+              <NoteList notes={notes} {...list} />
+            ) : (
+              <p className="py-4 text-muted-foreground">
+                No notes yet. Write the first one below. It saves with the current time.
+              </p>
+            )}
+          </TabsContent>
+          <TabsContent ref={tab === 'unclear' ? pane : undefined} value="unclear" className={PANE}>
+            <MarkList
+              marks={marks}
+              empty="Nothing marked in this episode."
+              explaining={explaining}
+              onExplain={onExplain}
+              {...list}
+            />
+          </TabsContent>
+        </Tabs>
+        {tab === 'notes' && (
+          <Composer
+            box={box}
+            session={session}
+            draft={draft}
+            typing={typing}
+            onSave={(at, body) => {
+              const id = crypto.randomUUID()
+              store.put({ type: 'note', id, episodeId, kind: 'note', at: Math.round(at * 1000) / 1000, body })
+              if (saved.current) saved.current.textContent = `Note added at ${formatTime(at)}`
+              // The new note may be anywhere in the list, which goes by time.
+              requestAnimationFrame(() => {
+                const row = pane.current?.querySelector(`[data-item="${id}"]`)
+                if (window.matchMedia('(min-width: 64rem)').matches) row?.scrollIntoView({ block: 'nearest' })
+              })
+            }}
+          />
+        )}
+        <p ref={saved} role="status" className="sr-only" />
+      </Card>
+    </aside>
+  )
+})

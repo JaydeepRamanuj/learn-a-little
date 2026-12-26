@@ -42,6 +42,7 @@ export function Dock() {
   return (
     <nav
       aria-label="Main"
+      data-dock=""
       className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t bg-card px-1.5 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden"
     >
       {SCREENS.map((screen) => (

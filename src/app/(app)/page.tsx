@@ -1,16 +1,20 @@
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
+import { rewatchFrom } from '@/lib/capture/items'
 import { ContinueWatching } from '@/components/library/continue'
 import { Drawing } from '@/components/library/drawing'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
 import { LogoMark } from '@/components/shell/logo'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
 import { continueWatching, seriesProgress } from '@/lib/progress/rules'
 import { listSeries, type SeriesSummary } from '@/server/library'
+import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
+import { capturedIn, latestUnclear, type UnclearMoment } from '@/server/capture'
 import { requirePerson } from '@/server/person'
 import { reorderSeries } from '@/server/series'
 
@@ -18,6 +22,7 @@ export default async function LibraryPage() {
   await requirePerson()
   const series = await listSeries()
   const next = continueWatching(series)
+  const [captured, unclear] = await Promise.all([next ? capturedIn(next.episode.id) : [], latestUnclear()])
   const newSeries = (
     <SeriesDialog
       trigger={
@@ -35,7 +40,8 @@ export default async function LibraryPage() {
     <>
       {/* What to continue with says enough to the eye. */}
       <h1 className={next ? 'sr-only' : 'mb-6'}>Library</h1>
-      {next && <ContinueWatching {...next} />}
+      {next && <ContinueWatching {...next} captured={captured} />}
+      {series.some(({ episodes }) => episodes.length > 0) && <StillUnclear moments={unclear} />}
       {series.length === 0 ? (
         <Empty className="rounded-xl border border-dashed bg-card py-16">
           <EmptyHeader>
@@ -68,6 +74,46 @@ export default async function LibraryPage() {
         </section>
       )}
     </>
+  )
+}
+
+function StillUnclear({ moments }: { moments: UnclearMoment[] }) {
+  return (
+    <section aria-labelledby="still-unclear" className="mb-9 md:mb-13">
+      <Card className="text-base [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(4.5)]">
+        <CardContent>
+          <h2 id="still-unclear" className="mb-1.5">
+            Still unclear
+          </h2>
+          {moments.length ? (
+            <ul className="divide-y">
+              {moments.map(({ id, episodeId, episodeTitle, at, reason }) => (
+                <li key={id}>
+                  <Link
+                    href={`/watch/${episodeId}?t=${rewatchFrom(at)}`}
+                    className="group flex min-h-12 items-start gap-3.5 rounded-lg py-3"
+                  >
+                    <span className="min-w-11.5 shrink-0 font-semibold text-mark-ink tabular-nums">
+                      {formatTime(at)}
+                    </span>
+                    <span className="min-w-0 wrap-anywhere">
+                      <span className="line-clamp-2 leading-snug font-medium group-hover:text-brand-text">
+                        {reason || 'No reason added'}
+                      </span>
+                      <span className="line-clamp-2 text-sm text-muted-foreground">{episodeTitle}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-2.5 text-muted-foreground">
+              Nothing marked. Tap “Didn&apos;t get this” while watching to save a moment.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   )
 }
 

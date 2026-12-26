@@ -14,12 +14,21 @@ export async function generateMetadata({ params }: PageProps<'/watch/[id]'>): Pr
 }
 
 export default async function WatchPage({ params, searchParams }: PageProps<'/watch/[id]'>) {
-  await requirePerson()
-  const [episode, { speed }, { t }] = await Promise.all([
+  const person = await requirePerson()
+  const [episode, { speed, pauseWhileTyping }, { t }] = await Promise.all([
     params.then(({ id }) => episodeFor(id)),
     currentSettings(),
     searchParams,
   ])
   if (!episode) notFound()
-  return <Watch key={episode.id} episode={episode} start={startAt({ t, ...episode })} speed={speed} />
+  return (
+    <Watch
+      key={episode.id}
+      personId={person.id}
+      episode={episode}
+      start={startAt({ t, ...episode })}
+      speed={speed}
+      pauseWhileTyping={pauseWhileTyping}
+    />
+  )
 }

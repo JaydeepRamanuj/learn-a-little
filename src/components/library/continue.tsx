@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { Drawing } from '@/components/library/drawing'
 import { LearningStrip } from '@/components/library/learning-strip'
 import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { formatTime } from '@/lib/timeline'
+import { lastNoteBefore, plainText, type Item } from '@/lib/capture/items'
 import type { SeriesSummary } from '@/server/library'
 
 /** The one thing to do next, in one tap. */
@@ -11,14 +13,18 @@ export function ContinueWatching({
   series,
   episode,
   number,
+  captured,
 }: {
   series: SeriesSummary
   episode: SeriesSummary['episodes'][number]
   number: number
+  /** What the person wrote down and marked in this episode. */
+  captured: Item[]
 }) {
   const { id, title, position, duration, posterUrl } = episode
   const address = `/watch/${id}`
   const started = position > 0
+  const lastNote = lastNoteBefore(captured, position)
   return (
     <section
       aria-labelledby="continue"
@@ -48,11 +54,16 @@ export function ContinueWatching({
         <h2 id="continue" className="mt-2 mb-3.5 text-[clamp(1.875rem,5vw,2.75rem)] wrap-anywhere">
           {title}
         </h2>
-        <LearningStrip position={position} duration={duration} />
-        <p className="mt-1 mb-5.5 text-muted-foreground tabular-nums">
+        <LearningStrip position={position} duration={duration} captured={captured} />
+        <p className="mt-1 text-muted-foreground tabular-nums">
           {started ? `${formatTime(position)} of ${formatTime(duration)}` : formatTime(duration)}
         </p>
-        <Link href={address} className={buttonVariants()}>
+        {lastNote && (
+          <p className="mt-4.5 line-clamp-3 wrap-anywhere">
+            <span className="text-muted-foreground">Your last note:</span> {plainText(lastNote.body)}
+          </p>
+        )}
+        <Link href={address} className={cn(buttonVariants(), 'mt-5.5')}>
           <Play data-icon="inline-start" className="fill-current" />
           {started ? 'Resume' : 'Start'}
         </Link>

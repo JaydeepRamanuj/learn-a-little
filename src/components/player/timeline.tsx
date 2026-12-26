@@ -9,10 +9,13 @@ export function Timeline({
   seconds,
   duration,
   onSeek,
+  children,
 }: {
   seconds: number
   duration: number
   onSeek: (seconds: number) => void
+  /** What stands along it. */
+  children?: React.ReactNode
 }) {
   const [held, setHeld] = useState<number>()
 
@@ -49,6 +52,7 @@ export function Timeline({
         }}
         className="py-1 md:py-2"
       />
+      {children}
       {held !== undefined && (
         <span
           aria-hidden="true"
