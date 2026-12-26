@@ -40,12 +40,22 @@ export function zonesWith(current: string | null): string[] {
 }
 
 const longNames = new Map<string, string>()
-/** "India Standard Time". Worked out when first asked for: hundreds at once would be felt. */
+/** "India Standard Time", in winter and in summer. Worked out when first asked for: hundreds at once would be felt. */
 function longName(zone: string): string {
   let name = longNames.get(zone)
   if (name === undefined) {
-    const parts = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'long' }).formatToParts(0)
-    name = parts.find((part) => part.type === 'timeZoneName')?.value ?? ''
+    try {
+      const format = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'long' })
+      // This year, because places have changed their time since long ago.
+      const year = new Date().getFullYear()
+      name = [0, 6]
+        .map((month) => format.formatToParts(Date.UTC(year, month, 1)).find((part) => part.type === 'timeZoneName'))
+        .map((part) => part?.value ?? '')
+        .join(' ')
+    } catch {
+      // A zone from another device that this browser doesn't know yet.
+      name = ''
+    }
     longNames.set(zone, name)
   }
   return name

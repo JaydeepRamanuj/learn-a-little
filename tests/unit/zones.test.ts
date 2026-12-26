@@ -32,8 +32,18 @@ describe('time zones to choose from', () => {
     expect(zoneMatches('America/New_York', 'new york')).toBe(true)
     expect(zoneMatches('America/New_York', 'new_york')).toBe(true)
     expect(zoneMatches('Europe/Paris', 'India')).toBe(false)
+    // These had another time, or no name for it, in 1970.
+    expect(zoneMatches('Asia/Karachi', 'pakistan')).toBe(true)
+    expect(zoneMatches('America/Anchorage', 'alaska')).toBe(true)
+    expect(zoneMatches('Europe/Paris', 'summer')).toBe(true)
     expect(zoneMatches('Indian/Mauritius', 'India')).toBe(false)
     expect(zoneMatches('Indian/Mauritius', 'Indian Ocean')).toBe(true)
     expect(zoneMatches('Indian/Mauritius', '')).toBe(true)
+  })
+
+  test('one that only another device knows is still shown, and breaks nothing', () => {
+    expect(zonesWith('Mars/Olympus_Mons')).toContain('Mars/Olympus_Mons')
+    expect(zoneMatches('Mars/Olympus_Mons', 'paris')).toBe(false)
+    expect(zoneMatches('Mars/Olympus_Mons', 'olympus')).toBe(true)
   })
 })

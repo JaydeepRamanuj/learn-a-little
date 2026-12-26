@@ -9,6 +9,9 @@ const KEEP = 6 * HOUR
 /** The provider counts about once a day, so its report doesn't know the newest files. */
 const BEHIND = 24 * HOUR
 
+/** Less than the page waits before an upload, so that it still gets the last report. */
+const PATIENCE = 3000
+
 const amount = z.number().min(0)
 const kept = z.object({
   creditsUsed: amount,
@@ -26,8 +29,17 @@ export interface StorageReport {
   old: boolean
 }
 
+/** An error once it takes too long. */
+async function within<T>(milliseconds: number, answer: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('no answer in time')), milliseconds)
+  })
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer))
+}
+
 /** How much of the storage plan is used. Asked for at most every six hours. Null when nothing is known. */
-export async function storageReport(now = new Date()): Promise<StorageReport | null> {
+export async function storageReport(now = new Date(), patience = PATIENCE): Promise<StorageReport | null> {
   const person = await currentPerson()
   if (!person) return null
   const supabase = await createClient()
@@ -44,7 +56,8 @@ export async function storageReport(now = new Date()): Promise<StorageReport | n
 
   let usage: StorageUsage
   try {
-    usage = await storage.usage()
+    // With nothing to fall back on, it's worth the wait.
+    usage = await (last ? within(patience, storage.usage()) : storage.usage())
   } catch (problem) {
     console.error('Storage report:', problem instanceof Error ? problem.message : problem)
     return last && { ...last, old: true }

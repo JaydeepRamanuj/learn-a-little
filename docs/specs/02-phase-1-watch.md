@@ -138,10 +138,10 @@ One failed file does not stop the others. The end prints a table of uploaded, sk
 
 ## Session 06: finishing phase 1
 
-- **Storage meter** in Settings: credits used of 25, split into stored and streamed, warning at 80%. From `storage.usage()`, cached 6 hours in `storage_usage`. If the provider fails, show the last value with its age. The add dialog warns when an upload would pass 80%.
+- **Storage meter** in Settings: credits used of 25, split into stored and streamed, warning at 80%. From `storage.usage()`, cached 6 hours in `storage_usage`. If the provider fails, show the last value with its age. The add dialog asks before an upload would pass 80% (D47).
 - **Daily job** `GET /api/cron/daily`: constant-time check of `CRON_SECRET`; retries due `storage_deletions`; runs several small queries to keep Supabase awake; returns counts. Scheduled once a day in `vercel.json`. One failing step does not stop the others.
 - **Installable:** `app/manifest.ts`, icons (including maskable and Apple touch) drawn from the mockup's logo. No service worker until phase 4.
-- Settings: theme, pause while typing (when notes exist), time zone.
+- Settings: theme (same as device, light, dark), pause while typing (when notes exist), time zone.
 - Run the `phase-check` skill for phase 1.
 
 ## Tests this phase must have

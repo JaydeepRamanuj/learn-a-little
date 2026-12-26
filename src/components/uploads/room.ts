@@ -37,6 +37,13 @@ export function useRoomCheck(queue: UploadQueue, onHeld: () => void) {
   const agreed = useRef(false)
   const waiting = useRef<Held['batches']>([])
   const busy = useRef(false)
+  /** What the open question was based on. */
+  const known = useRef<StorageRoom>(null)
+
+  const close = () => {
+    known.current = null
+    setHeld(undefined)
+  }
 
   const release = () => {
     const batches = waiting.current
@@ -51,15 +58,17 @@ export function useRoomCheck(queue: UploadQueue, onHeld: () => void) {
     if (busy.current) return
     busy.current = true
     setChecking(true)
-    const room = await askRoom()
+    // Without an answer files are simply added, but not those someone was already asked about.
+    const room = (await askRoom()) ?? known.current
     busy.current = false
     setChecking(false)
     const bytes = waiting.current.reduce((sum, batch) => sum + bytesToSend(batch.files), 0)
     const more = (room?.recentBytes ?? 0) + queue.unsavedBytes + bytes
     if (!room || shareUsed(room.usage, more) < WARN_AT) {
-      setHeld(undefined)
+      close()
       return release()
     }
+    known.current = room
     setHeld({
       batches: [...waiting.current],
       credits: creditsWith(room.usage, more),
@@ -70,7 +79,7 @@ export function useRoomCheck(queue: UploadQueue, onHeld: () => void) {
   }
 
   const answer = (upload: boolean) => {
-    setHeld(undefined)
+    close()
     if (!upload) return void (waiting.current = [])
     agreed.current = true
     release()
@@ -78,7 +87,8 @@ export function useRoomCheck(queue: UploadQueue, onHeld: () => void) {
 
   const askAgain = () => void (agreed.current = false)
 
-  return { add, held, checking, answer, askAgain }
+  // No question while its numbers are being looked up again: it would be about fewer files than there are.
+  return { add, held: checking ? undefined : held, checking, answer, askAgain }
 }
 
 export type RoomCheck = ReturnType<typeof useRoomCheck>

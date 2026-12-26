@@ -66,6 +66,12 @@ describe('the storage report', () => {
     expect(await storageReport(later(9.1))).toMatchObject({ usage: usage(12), old: false })
   })
 
+  test('is the last one when the provider takes too long', async () => {
+    await storageReport(NOW)
+    provider.mockReturnValue(new Promise(() => {}))
+    expect(await storageReport(later(7), 20)).toEqual({ usage: usage(10.3), fetchedAt: NOW, old: true })
+  })
+
   test('is missing, and not a failure, when there never was one', async () => {
     provider.mockRejectedValue(new Error('away'))
     expect(await storageReport(NOW)).toBeNull()

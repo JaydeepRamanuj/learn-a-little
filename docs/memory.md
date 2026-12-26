@@ -19,6 +19,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | PDF delivery from Cloudinary | **no: 401.** Uploading works. The owner must turn on Settings → Security → Allow delivery of PDF and ZIP files | tried in session 02, needed in 08 |
 | Playback in Safari and on a real iPhone, above all past a join, into the next episode, and audio with the screen locked | not tried | needs the owner's phone |
 | Uploading, and taking a picture from a video, on a real iPhone | not tried. Without a picture the episode is saved with a drawing | needs the owner's phone |
+| Installing the app on a real phone | not tried. Chromium reports no problem with the manifest | needs the owner's phone |
+| The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
 | Gemini transcription | not tried | session 10 |
 | Gemini embeddings and answers | not tried | session 13 |
 
@@ -62,3 +64,9 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: x264 puts a keyframe at least every 250 pictures: 10 seconds at 25 a second. Video can only be split there, so test clips shorter than that stay whole.
 - 2026-12-26: Node's `fetch` doesn't cut off an upload that takes longer than 5 minutes (tried with 351 seconds), although its limit for an answer is 300.
 - 2026-12-26: A sparse `free` box makes an MP4 of any size without using the disk (`pad` in `tests/helpers/media.ts`).
+- 2026-12-26: Playwright's usual small browser reports no installability problems, whatever the manifest is. `tests/e2e/install.spec.ts` starts the full one (`channel: 'chromium'`) with a profile of its own.
+- 2026-12-26: Browsers and Node still list old time zone names (`Asia/Calcutta`). `src/lib/progress/zones.ts` turns them into today's.
+- 2026-12-26: Base UI's Combobox leaves its box empty when someone clears it and walks away. `time-zone-choice.tsx` controls `inputValue` to prevent that.
+- 2026-12-26: Icons are drawn by `node scripts/make-icons.mjs` from `src/app/icon.svg`. Files a browser asks for without signing in must be left out in `src/proxy.ts`.
+- 2026-12-26: The daily job works for everyone, so a test that runs it for real would take files other tests wait for. `tests/db/daily.test.ts` narrows it to one person.
+- 2026-12-26: The `security-review` skill needs `origin/HEAD`: `git fetch origin main && git remote set-head origin main`. It changes only this container.

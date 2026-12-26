@@ -38,7 +38,7 @@ src/components/<area>/   player, library, series, notes, review, settings
 src/lib/storage/         the ONLY place that knows Cloudinary
 src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
-src/lib/progress/        when to save a place, what to continue with, whose day it is
+src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
 src/lib/review/          spaced review rules (pure)
 src/server/              queries and server actions, one file per area
 scripts/                 ingest (its parts in scripts/ingest/), transcribe, owner:create, docs check
@@ -126,9 +126,9 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 ## Data access
 
 - Server Components read through `src/server/*` using the person's cookie client, so row-level security applies.
-- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), export, the daily job, MCP and dev storage.
+- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), the room left before an upload (actions wait for each other, and the provider can be slow), export, the daily job, MCP and dev storage.
 - Every action validates input with zod and returns `{ ok: true, data } | { ok: false, message }`. `message` is written for the person using the app.
-- The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly.
+- The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly, except in the daily job, which works for everyone.
 
 ## Database rules
 
@@ -147,7 +147,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 | `STORAGE_DRIVER` | server, scripts | `local` or `cloudinary` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | server, scripts | in the cloud environment for live tests |
 | `CLOUDINARY_FOLDER` | server, scripts | `learn-a-little`; live tests use `learn-a-little-test` |
-| `CRON_SECRET` | server | Vercel sends it as `Authorization: Bearer …` |
+| `CRON_SECRET` | server | 16 or more random characters. Vercel sends it as `Authorization: Bearer …`. Without it the daily job refuses everyone |
 | `INGEST_OWNER_EMAIL` | laptop | whose library the script writes to |
 | `GEMINI_API_KEY` | laptop, server | phases 3 and 4 only; optional |
 

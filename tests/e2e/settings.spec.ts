@@ -145,6 +145,43 @@ test('adding episodes asks first when storage would get nearly full', async ({ p
   }
 })
 
+test('files someone was asked about wait for the answer, whatever happens to a later look-up', async ({
+  page,
+  person,
+}) => {
+  const folder = mkdtempSync(join(tmpdir(), 'room-'))
+  try {
+    await createSeries(person, 'Agents')
+    await report(person, 21)
+    await page.reload()
+    await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add episodes' })
+    const question = dialog.getByRole('alert')
+    const choose = (name: string) =>
+      page.getByLabel('Videos or audio', { exact: true }).setInputFiles(makeVideo(folder, { name }))
+    await choose('1 - Tools.mp4')
+    await expect(question).toContainText('With this file')
+
+    let fail = () => {}
+    const held = new Promise<void>((resolve) => (fail = resolve))
+    await page.route('**/api/storage-usage', async (route) => {
+      await held
+      await route.abort()
+    })
+    await choose('2 - Memory.mp4')
+    await expect(dialog.getByText('Checking how much room is left')).toBeVisible()
+    await expect(question).toBeHidden()
+    fail()
+    await expect(question).toContainText('With these 2 files')
+    await question.getByRole('button', { name: 'Don’t upload' }).click()
+    await expect(question).toBeHidden()
+    await expect(dialog.getByRole('list', { name: 'Files' })).toBeHidden()
+    expect(await filesOf(person)).toEqual([])
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
 test('closing the dialog while the room is looked up loses no files', async ({ page, person }) => {
   const folder = mkdtempSync(join(tmpdir(), 'room-'))
   try {

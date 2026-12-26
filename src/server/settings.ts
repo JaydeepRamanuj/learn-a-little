@@ -7,11 +7,13 @@ import { createClient } from '@/lib/supabase/server'
 import { currentPerson } from './person'
 import { no, SIGNED_OUT, TRY_AGAIN, type Result } from './result'
 
-/** The row may not be there yet. An upsert can't be used: it would need the right to change whose row it is. */
+/** Null when that failed. The row may not be there yet, and changing one that isn't there looks like success. An upsert can't be used: it would need the right to change whose row it is. */
 async function clientWithRow(ownerId: string) {
   const supabase = await createClient()
-  await supabase.from('user_settings').upsert({ owner_id: ownerId }, { ignoreDuplicates: true, onConflict: 'owner_id' })
-  return supabase
+  const { error } = await supabase
+    .from('user_settings')
+    .upsert({ owner_id: ownerId }, { ignoreDuplicates: true, onConflict: 'owner_id' })
+  return error ? null : supabase
 }
 
 const speed = z.literal([0.75, 1, 1.25, 1.5, 1.75, 2])
@@ -23,6 +25,7 @@ export async function saveSpeed(input: number): Promise<Result> {
   const wanted = speed.safeParse(input)
   if (!wanted.success) return no("This speed can't be used.")
   const supabase = await clientWithRow(person.id)
+  if (!supabase) return TRY_AGAIN
   const { error } = await supabase
     .from('user_settings')
     .update({ playback_speed: wanted.data })
@@ -39,6 +42,7 @@ export async function saveTimeZone(input: string): Promise<Result> {
   const wanted = timeZone.safeParse(input)
   if (!wanted.success) return no("This time zone isn't known.")
   const supabase = await clientWithRow(person.id)
+  if (!supabase) return TRY_AGAIN
   const { error } = await supabase.from('user_settings').update({ timezone: wanted.data }).eq('owner_id', person.id)
   if (error) return TRY_AGAIN
   revalidatePath('/settings')
@@ -52,6 +56,7 @@ export async function noticeTimeZone(input: string): Promise<Result> {
   const wanted = timeZone.safeParse(input)
   if (!wanted.success) return no("This time zone isn't known.")
   const supabase = await clientWithRow(person.id)
+  if (!supabase) return TRY_AGAIN
   const { error } = await supabase
     .from('user_settings')
     .update({ timezone: wanted.data })

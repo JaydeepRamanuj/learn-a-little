@@ -227,6 +227,17 @@ describe('settings', () => {
     expect(await currentSettings()).toMatchObject({ timeZone: 'Europe/Paris' })
   })
 
+  test('nothing claims to be saved when the settings couldn’t be made', async () => {
+    const from = owner.client.from.bind(owner.client)
+    const spy = vi
+      .spyOn(owner.client, 'from')
+      .mockImplementation(((name: 'user_settings') =>
+        Object.assign(from(name), { upsert: async () => ({ error: new Error('no') }) })) as never)
+    expect(await saveTimeZone('Asia/Tokyo')).toMatchObject({ ok: false })
+    expect(await saveSpeed(2)).toMatchObject({ ok: false })
+    spy.mockRestore()
+  })
+
   test('noticing the time zone leaves the owner the owner', async () => {
     must(await admin.from('user_settings').insert({ owner_id: owner.id, is_owner: true }).select())
     await noticeTimeZone('Asia/Kolkata')

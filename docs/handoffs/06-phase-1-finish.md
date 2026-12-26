@@ -24,12 +24,12 @@ Everything in phase 1 works except what this handoff lists: library, uploads in 
 
 ## Tasks
 
-- [ ] **1.** Storage meter with 6-hour cache, warning at 80%, and the last value with its age when the provider fails. Tests with a fixed clock.
-- [ ] **2.** `GET /api/cron/daily` and `vercel.json`. Tests: no secret, wrong secret, one step failing, a retry that succeeds, counts returned.
-- [ ] **3.** Settings page: storage, theme, time zone. Only what works.
-- [ ] **4.** Manifest and icons. Check installability in the browser.
-- [ ] **5.** Add episodes warns before an upload would pass 80%.
-- [ ] **6.** Run `phase-check` for phase 1.
+- [x] **1.** Storage meter with 6-hour cache, warning at 80%, and the last value with its age when the provider fails. Tests with a fixed clock.
+- [x] **2.** `GET /api/cron/daily` and `vercel.json`. Tests: no secret, wrong secret, one step failing, a retry that succeeds, counts returned.
+- [x] **3.** Settings page: storage, theme, time zone. Only what works.
+- [x] **4.** Manifest and icons. Check installability in the browser.
+- [x] **5.** Add episodes warns before an upload would pass 80%.
+- [x] **6.** Run `phase-check` for phase 1.
 
 ## Not in this session
 
@@ -47,4 +47,44 @@ Everything in phase 1 works except what this handoff lists: library, uploads in 
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- `storageReport()` and `storageRoom()` in `src/server/storage-usage.ts`: the provider's report, kept 6 hours. When the provider fails or takes over 3 seconds, the last report with its age.
+- `GET /api/cron/daily` (`src/server/daily.ts`), and `vercel.json` with one run a day.
+- `/settings`: storage, theme, time zone. shadcn's Combobox and InputGroup were added.
+- Manifest, icons, and the colour of the bar above the installed app.
+- "Add episodes" asks before an upload would pass 80% (`src/components/uploads/room.ts`, D47).
+
+**Phase 1's "Done when"**, walked through with one new account, from login on:
+
+| Behaviour | Checked how | Result |
+|---|---|---|
+| A series is made and a video uploaded in the browser | by script in a real browser, phone size, Devanagari title | works |
+| `pnpm ingest` adds a second video; a second run skips it | the real command, local storage | works |
+| Laptop stops at 4.5 s, the phone goes on from there | laptop size, then phone size | 4.5 s |
+| Phone leaves at 9.4 s, the laptop goes on from there | phone size, then laptop size | 9.2 s |
+| Errors in the console | both, all the way | none |
+
+**Phase check**
+
+| Behaviour | Checked how | Result |
+|---|---|---|
+| Foundation: shell, login, `next`, access, owner's account | `shell`, `login` (browser), `every-table`, `owner-create` (database) | covered |
+| Storage: both drivers, tickets, claims, clean-up | `storage-*` (unit), `uploads` (database), `pnpm test:live` run again: 23 of 23 | covered, also live |
+| Library: order, slugs, uploads, origin details | `library`, `episodes` (database), `upload-queue`, `file-names`, `slug` (unit), `library` (browser) | covered |
+| Player: joins, resuming, two devices, countdown, shortcuts, audio | `player`, `watch` (browser), `progress`, `watch` (database), `timeline`, `watch-rules`, `progress-saver` (unit) | covered |
+| Laptop script | `ingest*` (database), `ingest-plan` (unit), `ingest` (browser, live) | covered |
+| Storage meter, age, 80% | `storage-usage` (database, fixed clock), `storage-room` (unit), `settings` (browser) | covered |
+| Daily job: no or wrong secret, a failing step, a retry, counts | `daily` (database), `install` (browser) | covered |
+| Installable | `install` (browser): Chromium finds no problem, and does with a broken manifest | covered; not tried on a real phone |
+| Security review of the whole phase | read by hand, without subagents, as `CLAUDE.md` asks | nothing found |
+| Code review of this session | six findings, all real, all fixed. Five have a test; the page crash on an unknown time zone is tested in the rule, not in the page | fixed |
+
+Settings and the question in "Add episodes" were looked at on phone and laptop size, light and dark.
+
+**Left out, or not tried**
+
+- `pnpm ingest` gives no warning about space. It is in the backlog.
+- "Pause while typing" comes with the notes in session 07.
+- The text shown when the provider is away was tested as data, not looked at in a browser.
+- Real iPhone and Android: see the table in `docs/memory.md`.

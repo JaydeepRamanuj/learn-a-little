@@ -9,7 +9,17 @@ While watching, a thought or a moment of confusion can be saved without breaking
 
 ## State when you arrive
 
-_Written by the session before this one. Session 04 left the notes below._
+Phase 1 is complete and checked. There are no notes or marks yet: no tables, no side panel.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`.
+
+From session 06:
+
+- Settings is `src/app/(app)/settings/page.tsx`. "Pause while typing" is one more `Section` there. The column `pause_while_typing` exists, on by default; add it to `currentSettings()` and an action to `src/server/settings.ts` like `saveSpeed`. shadcn's `switch` isn't installed yet: it comes 18 px high, and touch targets here are 44.
+- `tests/db/every-table.test.ts` fails for a new table until it has an entry in `cases`.
+- `node_modules/.bin/next start` with a copy of `playwright.config.ts` that has `reuseExistingServer: true` makes trying single browser tests quick. Delete the copy.
+
+Session 04 left the notes below.
 
 - Everything about playing is in `WatchSession` (`src/components/player/session.ts`): `getState()`, `subscribe`, `seek`, `pause`, `play`. The side panel can use the same object as `Timeline` and `Controls` do.
 - `Watch` is one column with a largest width that keeps the controls on the screen. The mockup's second column goes beside it from laptop size.

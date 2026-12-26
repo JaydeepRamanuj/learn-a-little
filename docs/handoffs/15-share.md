@@ -9,7 +9,9 @@ One other person can watch one series and keep their own notes, and sees nothing
 
 ## State when you arrive
 
-_Written by the session before this one._
+_Written by the session before this one. Session 06 left the note below._
+
+- The storage report (`/settings`, `/api/storage-usage`) covers the owner's whole Cloudinary account, and anyone signed in can ask for it. Give it to the owner of the app only.
 
 ## Tasks
 
