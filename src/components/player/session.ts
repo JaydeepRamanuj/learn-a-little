@@ -1,4 +1,5 @@
 import { ProgressSaver, type Outcome, type Place, type Save } from '@/lib/progress/saver'
+import { drawFrame } from '@/lib/uploads/frame'
 import type { Result } from '@/server/result'
 import { PlayerController, type PlayablePart, type PlayerState } from './controller'
 import { mediaPair } from './media'
@@ -52,6 +53,9 @@ async function send(save: Save): Promise<Outcome> {
 
 const beacon = (save: Save) =>
   navigator.sendBeacon(ADDRESS, new Blob([JSON.stringify(save)], { type: 'application/json' }))
+
+/** Enough to read a slide by, and small to keep. */
+const WIDEST_FRAME = 1280
 
 const TAB = 'learn-a-little-tab'
 let tab: string | undefined
@@ -156,6 +160,15 @@ export class WatchSession {
     // Going through several speeds is one choice.
     clearTimeout(this.speedTimer)
     this.speedTimer = setTimeout(() => this.sendSpeed(), 600)
+  }
+
+  /** What is on the screen now, and when that is. Null while there is no picture. */
+  readonly frame = (): { at: number; picture: Promise<Blob> } | null => {
+    const now = this.player?.picture
+    if (!now) return null
+    // Safari can't write WebP.
+    const picture = drawFrame(now.video, WIDEST_FRAME, ['image/webp', 'image/jpeg'])
+    return { at: Math.round(now.seconds * 1000) / 1000, picture }
   }
 
   readonly finish = () => {

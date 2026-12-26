@@ -12,9 +12,11 @@ import { Panel, type PanelTab } from '@/components/capture/panel'
 import { OriginButton } from '@/components/library/origin-dialog'
 import { Button } from '@/components/ui/button'
 import { Draft } from '@/lib/capture/draft'
+import { Frames } from '@/lib/capture/frames'
 import { markNear, type Mark } from '@/lib/capture/items'
 import { CaptureStore } from '@/lib/capture/store'
 import { formatTime } from '@/lib/timeline'
+import { sendFile } from '@/lib/uploads/send'
 import { freshParts } from '@/server/episodes'
 import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
@@ -26,6 +28,10 @@ import { isElsewhere, nextSpeed, shortcutFor } from './shortcuts'
 import { ShortcutsDialog } from './shortcuts-dialog'
 import { Stage } from './stage'
 import { Timeline } from './timeline'
+
+/** Goes on when someone leaves the page: the note waits for it. */
+const sendPicture = (picture: Blob) =>
+  sendFile(picture, { kind: 'image', contentType: picture.type }, { signal: AbortSignal.timeout(60_000) })
 
 /** The watch page. Give it the episode's id as `key`: one of these is one visit. */
 export function Watch({
@@ -42,13 +48,15 @@ export function Watch({
   pauseWhileTyping: boolean
 }) {
   const router = useRouter()
-  const { id, title, series, posterUrl, captured } = episode
+  const { id, title, series, posterUrl, captured, pictures, materials } = episode
+  const audio = episode.kind === 'audio'
   const [session] = useState(
     () => new WatchSession({ episode, start, speed, freshParts: () => freshParts(id), saveSpeed }),
   )
   const [store] = useState(
     () => new CaptureStore({ personId, episodeIds: [id], items: captured, send, device: deviceStorage() }),
   )
+  const [frames] = useState(() => new Frames({ store, send: sendPicture }))
   const [draft] = useState(() => new Draft(personId, id, deviceStorage()))
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState)
   const [help, setHelp] = useState(false)
@@ -65,17 +73,28 @@ export function Watch({
     const leave = connect(store)
     draft.open()
     const forgetKeyboard = followKeyboard()
+    const ask = (event: BeforeUnloadEvent) => frames.busy && event.preventDefault()
+    window.addEventListener('beforeunload', ask)
     // Otherwise reloading would go back to that moment instead of to where one is now.
     if (new URLSearchParams(window.location.search).has('t'))
       window.history.replaceState(null, '', window.location.pathname)
     return () => {
       forgetKeyboard()
+      window.removeEventListener('beforeunload', ask)
       // "Add why" needs this page. A deleted note can still be brought back from the next one.
       toast.dismiss(asked.current)
       // The page one goes to was made before the last save, and pages one goes back to long before.
-      void Promise.all([session.close(), leave()]).then((saved) => saved.some(Boolean) && router.refresh())
+      // A picture on its way joins its note when it arrives, and then the note is saved again.
+      const { isSending } = frames
+      const pictureSaved = frames.settled().then(() => {
+        frames.close()
+        return isSending && store.close()
+      })
+      void Promise.all([session.close(), leave(), pictureSaved]).then(
+        (saved) => saved.some(Boolean) && router.refresh(),
+      )
     }
-  }, [session, store, draft, router])
+  }, [session, store, frames, draft, router])
 
   useEffect(() => store.receive(captured), [store, captured])
 
@@ -114,6 +133,24 @@ export function Watch({
     })
   }, [session, store, draft, id])
 
+  const frame = useCallback(async () => {
+    if (audio) return
+    const taken = session.frame()
+    if (!taken) return void toast('The picture is still loading. Try again in a moment.')
+    const { at } = taken
+    try {
+      const picture = await taken.picture
+      frames.add(
+        { type: 'note', id: crypto.randomUUID(), episodeId: id, kind: 'note', at, body: 'Saved frame', frame: null },
+        picture,
+      )
+      setTab('notes')
+      toast(`Frame at ${formatTime(at)} added to your notes`)
+    } catch {
+      toast.error('This picture couldn’t be taken. Reload the page, then try again.')
+    }
+  }, [session, frames, id, audio])
+
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       const shortcut = shortcutFor(event)
@@ -127,11 +164,12 @@ export function Watch({
       else if (shortcut === 'help') setHelp(true)
       else if (shortcut === 'note') write()
       else if (shortcut === 'mark') mark()
+      else if (shortcut === 'frame') void frame()
       else session.setSpeed(nextSpeed(session.getState().rate, shortcut === 'faster' ? 1 : -1))
     }
     window.addEventListener('keydown', press, true)
     return () => window.removeEventListener('keydown', press, true)
-  }, [session, write, mark])
+  }, [session, write, mark, frame])
 
   return (
     // The page's own header makes room for the video on a phone when it sees this.
@@ -142,7 +180,7 @@ export function Watch({
           <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
             <Pins store={store} duration={state.duration} onSeek={session.seek} />
           </Timeline>
-          <Controls session={session} state={state} onMark={mark} />
+          <Controls session={session} state={state} onMark={mark} onFrame={audio ? undefined : frame} />
           <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
             {state.failing
               ? "Your place isn't being saved right now. Trying again."
@@ -196,6 +234,10 @@ export function Watch({
       </div>
       <Panel
         episodeId={id}
+        seriesId={series.id}
+        materials={materials}
+        pictures={pictures}
+        frames={frames}
         session={session}
         store={store}
         draft={draft}
@@ -206,7 +248,7 @@ export function Watch({
         onExplain={setExplaining}
         pauseWhileTyping={pauseWhileTyping}
       />
-      <ShortcutsDialog open={help} onOpenChange={setHelp} />
+      <ShortcutsDialog open={help} onOpenChange={setHelp} audio={audio} />
     </div>
   )
 }

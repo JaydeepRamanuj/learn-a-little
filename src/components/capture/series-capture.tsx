@@ -2,10 +2,12 @@
 
 import { useRouter } from 'next/navigation'
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Materials } from '@/components/materials/materials'
 import { LearningStrip } from '@/components/library/learning-strip'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Item } from '@/lib/capture/items'
 import { CaptureStore, type Captured } from '@/lib/capture/store'
+import type { Material } from '@/lib/materials'
 import { connect, deviceStorage, send } from './connect'
 import { MarkList, NoteList } from './lists'
 
@@ -14,13 +16,20 @@ const CapturedInSeries = createContext<Captured>({ notes: [], marks: [], status:
 /** The tabs of a series: its episodes, and everything written down or marked in them. */
 export function SeriesTabs({
   personId,
+  seriesId,
   episodes,
   captured,
+  pictures,
+  materials,
   children,
 }: {
   personId: string
+  seriesId: string
   episodes: { id: string; title: string }[]
   captured: Item[]
+  /** Addresses of pictures in notes, by storage id. */
+  pictures: Record<string, string>
+  materials: Material[]
   /** The list of episodes. */
   children: React.ReactNode
 }) {
@@ -67,6 +76,7 @@ export function SeriesTabs({
           <TabsTrigger value="episodes">Episodes {count(episodes.length)}</TabsTrigger>
           <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
           <TabsTrigger value="unclear">Unclear {count(marks.filter((mark) => !mark.cleared).length)}</TabsTrigger>
+          <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
         </TabsList>
         <TabsContent value="episodes">{children}</TabsContent>
         <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className="max-w-190">
@@ -79,7 +89,7 @@ export function SeriesTabs({
                     <h3 id={`notes-${id}`} className="mt-5 mb-0.5 wrap-anywhere">
                       {title}
                     </h3>
-                    <NoteList notes={inEpisode} {...rest} />
+                    <NoteList notes={inEpisode} pictures={pictures} {...rest} />
                   </section>
                 )
               )
@@ -99,6 +109,14 @@ export function SeriesTabs({
             explaining={explaining}
             onExplain={setExplaining}
             {...rest}
+          />
+        </TabsContent>
+        <TabsContent value="materials">
+          <Materials
+            className="gap-4 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]"
+            materials={materials}
+            beside={{ seriesId }}
+            belongsTo={({ episodeId }) => (episodeId ? titles[episodeId] : undefined)}
           />
         </TabsContent>
       </Tabs>

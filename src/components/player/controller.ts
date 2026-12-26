@@ -56,6 +56,14 @@ export class PlayerController {
   }
 
   /** The same object until something changes. */
+  /** The video that can be seen and the time its picture belongs to. Null while it is still on its way there. */
+  get picture(): { video: HTMLVideoElement; seconds: number } | null {
+    const { element } = this.front
+    if (!(element instanceof HTMLVideoElement) || !element.videoWidth) return null
+    if (this.target !== null || element.seeking || element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null
+    return { video: element, seconds: this.position() }
+  }
+
   get state(): PlayerState {
     return this.current
   }

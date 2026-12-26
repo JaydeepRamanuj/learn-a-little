@@ -6,10 +6,12 @@ import { memo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import type { FrameState } from '@/lib/capture/frames'
 import { placeOf, type Item, type Mark, type Note } from '@/lib/capture/items'
 import type { CaptureStore, Status } from '@/lib/capture/store'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
+import { Frame } from './frame'
 import { Markdown } from './markdown'
 import { TextBox, type Typing } from './text-box'
 
@@ -63,7 +65,22 @@ const SaveStatus = ({ status }: { status?: Status }) => (
   </p>
 )
 
-export const NoteRow = memo(function NoteRow({ item: note, store, status, typing, onGo, onGone }: RowProps<Note>) {
+export const NoteRow = memo(function NoteRow({
+  item: note,
+  store,
+  status,
+  typing,
+  onGo,
+  onGone,
+  picture,
+  frame,
+  onRetryFrame,
+}: RowProps<Note> & {
+  /** Where its picture is. */
+  picture?: string
+  frame?: FrameState
+  onRetryFrame?: (id: string) => void
+}) {
   const [editing, setEditing] = useState(false)
   const menu = useRef<HTMLButtonElement>(null)
   /** Choosing "Edit" must not give the focus back to the button of the menu. */
@@ -76,31 +93,34 @@ export const NoteRow = memo(function NoteRow({ item: note, store, status, typing
   return (
     <li className={ROW} data-item={note.id}>
       <Time item={note} onGo={onGo} />
-      {editing ? (
-        <TextBox
-          label={`Note at ${time}`}
-          text={note.body}
-          typing={typing}
-          onChange={(body, options) => store.put({ ...note, body }, options)}
-          onDone={(how) => {
-            setEditing(false)
-            toBox.current = false
-            if (how === 'keyboard') menu.current?.focus()
-          }}
-        />
-      ) : (
-        // A shortcut for a mouse or a finger. The menu does the same for everyone.
-        <div
-          className="cursor-text py-2.5"
-          onClick={(event) => {
-            const onLink = (event.target as HTMLElement).closest('a')
-            if (!onLink && window.getSelection()?.isCollapsed !== false) edit()
-          }}
-        >
-          {note.kind === 'recap' && <p className="text-sm text-muted-foreground">Recap</p>}
-          <Markdown>{note.body}</Markdown>
-        </div>
-      )}
+      <div className="min-w-0">
+        {picture && <Frame url={picture} time={time} state={frame} onRetry={() => onRetryFrame?.(note.id)} />}
+        {editing ? (
+          <TextBox
+            label={`Note at ${time}`}
+            text={note.body}
+            typing={typing}
+            onChange={(body, options) => store.put({ ...note, body }, options)}
+            onDone={(how) => {
+              setEditing(false)
+              toBox.current = false
+              if (how === 'keyboard') menu.current?.focus()
+            }}
+          />
+        ) : (
+          // A shortcut for a mouse or a finger. The menu does the same for everyone.
+          <div
+            className="cursor-text py-2.5"
+            onClick={(event) => {
+              const onLink = (event.target as HTMLElement).closest('a')
+              if (!onLink && window.getSelection()?.isCollapsed !== false) edit()
+            }}
+          >
+            {note.kind === 'recap' && <p className="text-sm text-muted-foreground">Recap</p>}
+            <Markdown>{note.body}</Markdown>
+          </div>
+        )}
+      </div>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={

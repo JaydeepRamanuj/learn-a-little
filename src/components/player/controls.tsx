@@ -1,6 +1,6 @@
 'use client'
 
-import { Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
+import { Camera, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatTime } from '@/lib/timeline'
@@ -13,10 +13,13 @@ export function Controls({
   session,
   state,
   onMark,
+  onFrame,
 }: {
   session: WatchSession
   state: SessionState
   onMark: () => void
+  /** Left out for audio, which has no picture. */
+  onFrame?: () => void
 }) {
   const playing = state.status === 'playing' || (state.status === 'loading' && state.shown)
   const skipButton = (direction: 1 | -1) => {
@@ -67,9 +70,24 @@ export function Controls({
           ))}
         </SelectContent>
       </Select>
-      <Button variant="mark" className="max-md:mt-1.5 max-md:w-full" onClick={onMark}>
-        Didn&apos;t get this
-      </Button>
+      {/* On a phone these two have a row of their own, with the larger one first. */}
+      <div className="flex gap-1.5 max-md:mt-1.5 max-md:w-full max-md:flex-row-reverse">
+        {onFrame && (
+          <Button
+            variant="outline"
+            className="max-md:w-12 max-md:px-0"
+            aria-label="Save this frame to notes"
+            disabled={!state.shown}
+            onClick={onFrame}
+          >
+            <Camera />
+            <span className="max-md:hidden">Save frame</span>
+          </Button>
+        )}
+        <Button variant="mark" className="max-md:flex-1" onClick={onMark}>
+          Didn&apos;t get this
+        </Button>
+      </div>
     </div>
   )
 }

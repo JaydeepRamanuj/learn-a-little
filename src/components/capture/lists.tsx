@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
+import type { Frames } from '@/lib/capture/frames'
 import type { Mark, Note } from '@/lib/capture/items'
 import type { Captured, CaptureStore } from '@/lib/capture/store'
 import { MarkRow, NoteRow } from './rows'
@@ -15,11 +16,39 @@ interface ListProps {
   onGone: () => void
 }
 
-export function NoteList({ notes, status, ...rest }: ListProps & { notes: Note[] }) {
+const NONE = {}
+const nothing = () => () => {}
+
+export function NoteList({
+  notes,
+  status,
+  pictures,
+  frames,
+  ...rest
+}: ListProps & {
+  notes: Note[]
+  /** Addresses, by storage id. */
+  pictures: Record<string, string>
+  /** Pictures taken during this visit. */
+  frames?: Frames
+}) {
+  const taken = useSyncExternalStore(
+    frames?.subscribe ?? nothing,
+    frames?.getState ?? (() => NONE as ReturnType<Frames['getState']>),
+    () => NONE as ReturnType<Frames['getState']>,
+  )
   return (
     <ul className="divide-y">
       {notes.map((note) => (
-        <NoteRow key={note.id} item={note} status={status[note.id]} {...rest} />
+        <NoteRow
+          key={note.id}
+          item={note}
+          status={status[note.id]}
+          picture={taken[note.id]?.url ?? (note.frame ? pictures[note.frame] : undefined)}
+          frame={taken[note.id]}
+          onRetryFrame={frames?.retry}
+          {...rest}
+        />
       ))}
     </ul>
   )

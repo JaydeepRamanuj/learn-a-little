@@ -9,17 +9,27 @@ const LIST: [keys: string[], does: string][] = [
   [['←', '→'], `Back or forward ${SKIP_SECONDS} seconds`],
   [['<', '>'], 'Slower or faster'],
   [['N'], 'Write a note'],
+  [['F'], 'Save this picture to your notes'],
   [['M'], 'Save this moment as unclear'],
   [['?'], 'Show this list'],
 ]
 
-export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ShortcutsDialog({
+  open,
+  onOpenChange,
+  audio,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** There is no picture to save then. */
+  audio: boolean
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <dl className="divide-y">
-          {LIST.map(([keys, does]) => (
+          {LIST.filter(([keys]) => !audio || keys[0] !== 'F').map(([keys, does]) => (
             <div key={does} className="flex min-h-12 items-center justify-between gap-4">
               <dt>{does}</dt>
               <dd className="flex gap-1.5">

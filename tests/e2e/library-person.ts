@@ -5,14 +5,18 @@ import type { AssetKind } from '@/lib/storage'
 
 /** The files stored for a person: those in use, and those waiting to be deleted. */
 export async function filesOf(person: Person) {
-  const [parts, posters, waiting] = await Promise.all([
+  const [parts, posters, frames, materials, waiting] = await Promise.all([
     admin.from('episode_parts').select('storage_id').eq('owner_id', person.id),
     admin.from('episodes').select('poster_storage_id').eq('owner_id', person.id).not('poster_storage_id', 'is', null),
+    admin.from('notes').select('frame_storage_id').eq('owner_id', person.id).not('frame_storage_id', 'is', null),
+    admin.from('materials').select('storage_id').eq('owner_id', person.id).not('storage_id', 'is', null),
     admin.from('storage_deletions').select('storage_id').eq('owner_id', person.id),
   ])
   return [
     ...must(parts).map((row) => row.storage_id),
     ...must(posters).map((row) => row.poster_storage_id!),
+    ...must(frames).map((row) => row.frame_storage_id!),
+    ...must(materials).map((row) => row.storage_id!),
     ...must(waiting).map((row) => row.storage_id),
   ]
 }

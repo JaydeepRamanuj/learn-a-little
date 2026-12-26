@@ -34,10 +34,12 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   const next = nextInSeries(episodes)
   const what =
     episodes.length === 0
-      ? 'It has no episodes yet.'
+      ? series.materials.length
+        ? 'It has no episodes yet. Its materials are deleted too.'
+        : 'It has no episodes yet.'
       : episodes.length === 1
-        ? 'Its episode is deleted too, with the file, your progress, your notes and where it came from.'
-        : `Its ${episodes.length} episodes are deleted too, with their files, your progress, your notes and where they came from.`
+        ? 'Its episode is deleted too, with the file, its materials, your progress, your notes and where it came from.'
+        : `Its ${episodes.length} episodes are deleted too, with their files, the materials, your progress, your notes and where they came from.`
   return (
     <>
       <Link
@@ -95,8 +97,11 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
       </div>
       <SeriesTabs
         personId={person.id}
+        seriesId={series.id}
         episodes={episodes.map(({ id, title }) => ({ id, title }))}
         captured={series.captured}
+        pictures={series.pictures}
+        materials={series.materials}
       >
         {episodes.length === 0 ? (
           <Empty className="py-12">

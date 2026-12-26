@@ -2,16 +2,19 @@
 
 import { memo, useRef, useSyncExternalStore, type RefObject } from 'react'
 import type { WatchSession } from '@/components/player/session'
+import { Materials } from '@/components/materials/materials'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Draft } from '@/lib/capture/draft'
+import type { Frames } from '@/lib/capture/frames'
 import type { CaptureStore } from '@/lib/capture/store'
+import type { Material } from '@/lib/materials'
 import { formatTime } from '@/lib/timeline'
 import { Composer } from './composer'
 import { MarkList, NoteList } from './lists'
 import { useTypingPause } from './use-typing-pause'
 
-export type PanelTab = 'notes' | 'unclear'
+export type PanelTab = 'notes' | 'unclear' | 'materials'
 
 const PANE =
   'min-h-55 px-0 pt-1 pb-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-4.5 focus-visible:-outline-offset-3'
@@ -19,6 +22,10 @@ const PANE =
 /** Beside the video on a laptop, below it on a phone. */
 export const Panel = memo(function Panel({
   episodeId,
+  seriesId,
+  materials,
+  pictures,
+  frames,
   session,
   store,
   draft,
@@ -30,6 +37,11 @@ export const Panel = memo(function Panel({
   pauseWhileTyping,
 }: {
   episodeId: string
+  seriesId: string
+  materials: Material[]
+  /** Addresses of pictures in notes, by storage id. */
+  pictures: Record<string, string>
+  frames: Frames
   session: WatchSession
   store: CaptureStore
   draft: Draft
@@ -56,16 +68,17 @@ export const Panel = memo(function Panel({
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
 
   return (
-    <aside aria-label="Notes" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
+    <aside aria-label="Notes and materials" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
       <Card className="gap-0 overflow-visible py-0 text-base max-lg:rounded-none max-lg:bg-transparent max-lg:ring-0 lg:h-[calc(100dvh-6.75rem)] lg:min-h-115 lg:overflow-hidden">
         <Tabs value={tab} onValueChange={(next) => onTab(next as PanelTab)} className="min-h-0 flex-1 gap-0">
           <TabsList variant="line" className="shrink-0 lg:px-2">
             <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
             <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
+            <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
           </TabsList>
           <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
             {notes.length ? (
-              <NoteList notes={notes} {...list} />
+              <NoteList notes={notes} pictures={pictures} frames={frames} {...list} />
             ) : (
               <p className="py-4 text-muted-foreground">
                 No notes yet. Write the first one below. It saves with the current time.
@@ -81,6 +94,13 @@ export const Panel = memo(function Panel({
               {...list}
             />
           </TabsContent>
+          <TabsContent value="materials" className={PANE}>
+            <Materials
+              materials={materials}
+              beside={{ seriesId, episodeId }}
+              belongsTo={(material) => (material.episodeId ? undefined : 'for the whole series')}
+            />
+          </TabsContent>
         </Tabs>
         {tab === 'notes' && (
           <Composer
@@ -90,7 +110,15 @@ export const Panel = memo(function Panel({
             typing={typing}
             onSave={(at, body) => {
               const id = crypto.randomUUID()
-              store.put({ type: 'note', id, episodeId, kind: 'note', at: Math.round(at * 1000) / 1000, body })
+              store.put({
+                type: 'note',
+                id,
+                episodeId,
+                kind: 'note',
+                at: Math.round(at * 1000) / 1000,
+                body,
+                frame: null,
+              })
               if (saved.current) saved.current.textContent = `Note added at ${formatTime(at)}`
               // The new note may be anywhere in the list, which goes by time.
               requestAnimationFrame(() => {

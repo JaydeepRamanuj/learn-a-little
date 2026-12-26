@@ -1,7 +1,7 @@
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2]
 export const SKIP_SECONDS = 10
 
-export type Shortcut = 'toggle' | 'back' | 'forward' | 'slower' | 'faster' | 'help' | 'note' | 'mark'
+export type Shortcut = 'toggle' | 'back' | 'forward' | 'slower' | 'faster' | 'help' | 'note' | 'mark' | 'frame'
 
 const KEYS: Record<string, Shortcut> = {
   ' ': 'toggle',
@@ -12,6 +12,7 @@ const KEYS: Record<string, Shortcut> = {
   '?': 'help',
   n: 'note',
   m: 'mark',
+  f: 'frame',
 }
 
 type Press = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'repeat' | 'defaultPrevented'>
