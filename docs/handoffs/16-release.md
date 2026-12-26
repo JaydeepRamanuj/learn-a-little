@@ -21,7 +21,7 @@ _Written by the session before this one._
 - [ ] **6.** `docs/guides/deploy.md`, for the owner to follow by hand: Supabase project, migrations, sign-up off, owner account; Cloudinary PDF setting; Vercel project, variables, daily job; first ingest; adding the MCP server; how to roll back.
 - [ ] **7.** Update `README.md`: what it is, how to run it, screenshots with sample data only.
 - [ ] **8.** Open the pull request into `main`. Top of the description: what is unproven, what the owner must do, what was left out. Then the features by phase.
-- [ ] **9.** **Stop.** Don't merge, don't deploy, don't start another session. Tell the owner.
+- [ ] **9.** **Stop.** Don't merge, don't deploy, and report to the coordinator, who tells the owner. No session follows.
 
 ## Not in this session
 

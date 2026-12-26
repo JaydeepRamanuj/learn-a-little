@@ -2,7 +2,7 @@
 
 **Goal:** all five phases of Learn-a-little on one branch, then a pull request. Deployment is the owner's step and is not part of this build.
 
-**How it runs:** one session at a time, each doing one handoff, each starting the next. See `docs/handoffs/README.md` for the status table and the rules.
+**How it runs:** one session at a time, each doing one handoff. A coordinator session checks each result and starts the next. See `docs/handoffs/README.md` for the status table and the rules.
 
 | Session | Delivers | Spec | Needs from the owner |
 |---|---|---|---|

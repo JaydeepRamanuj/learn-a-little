@@ -1,6 +1,6 @@
 ---
 name: finish-session
-description: Use when a build session's tasks are done, when context is running low, or when the session is blocked. Verifies the work, writes the handoff, pushes, and starts the next session.
+description: Use when a build session's tasks are done, when context is running low, or when the session is blocked. Verifies the work, writes the handoff, pushes, and reports to the coordinator, who starts the next session.
 ---
 
 # Finish a session
@@ -24,28 +24,28 @@ If something isn't done, finish it, or split it: copy `docs/handoffs/TEMPLATE.md
 
 Look through the diff for secrets and personal details. Commit, push, and check that `git status` is clean and the branch matches the remote. If GitHub Actions is running, wait for it with a background check; a red result is not finished.
 
-## 4. Start the next session, or stop
+## 4. Report, then end
 
-**Stop, and tell the owner plainly what is needed, when:**
+Your prompt names a **coordinator session**. It starts every build session, because sessions that start each other are limited to 8 deep and this build has 16. Don't start sessions yourself.
 
-- this was session 16
-- the next step needs something only the owner can give or decide, and no other work can go ahead
+Send it one message with `send_message`:
+
+```
+Build session NN: done | split | blocked
+Last commit: <hash>, pushed. GitHub Actions: green | red | not run
+Checked: <pnpm check, pnpm e2e, and what was tried by hand>
+Left over: <or "nothing">
+Needed from the owner: <or "nothing">
+```
+
+Send it only after everything is pushed, because the next session starts from the branch at once. Then end the turn and push nothing more.
+
+If the message can't be delivered, or no coordinator was named, end with the same report to the owner.
+
+**Report "blocked", with a plain explanation, when:**
+
+- the work needs something only the owner can give or decide, and nothing else in the handoff can go ahead
 - the same problem has survived three different attempts
 - continuing would mean deploying, spending money, pushing to `main`, or changing a decision marked **owner**
-- 24 build sessions have been started. Something is wrong if it takes that many
 
-A missing Cloudinary or Gemini key is **not** a reason to stop. See "If a key is missing" in `docs/plan.md`.
-
-**Otherwise start exactly one session:**
-
-1. Use `list_sessions` to make sure no session titled `learn-a-little NN` for the next number is already active.
-2. Call `create_session` with:
-   - `title`: `learn-a-little NN <name>`
-   - `source_url`: `https://github.com/JaydeepRamanuj/learn-a-little`
-   - `source_revision` and `outcome_branch`: `claude/cool-fermat-4pidmx`
-   - `tags`: `["learn-a-little"]`
-   - `prompt`: the text under "Prompt for the next session" in `docs/handoffs/README.md`, with the number filled in
-   - Leave model, effort, environment and permission mode alone, so they carry over.
-3. End the turn. Push nothing after creating it, because the new session starts from the branch at once. Don't watch it or do its work.
-
-The next session must never start before everything is pushed.
+Set the status to `blocked` with the reason, and push what is safe. A missing Cloudinary or Gemini key is **not** a reason to block. See "If a key is missing" in `docs/plan.md`.

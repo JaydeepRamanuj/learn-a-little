@@ -24,3 +24,5 @@ Format: what was decided, why, and who decided (**owner** or **agent**). The own
 | D16 | 2026-12-26 | The weekly goal counts real time spent, not video time. | 30 minutes of video at 2x is 15 minutes of learning time | agent |
 | D17 | 2026-12-26 | Invited people don't get quizzes, tags, Ask or MCP. | Quizzes are written from the owner's private notes and marks; Ask uses the owner's key | agent |
 | D18 | 2026-12-26 | No service worker until phase 4. The manifest alone makes the app installable. | A caching worker before it is needed only causes stale pages | agent |
+| D19 | 2026-12-26 | A coordinator session starts each build session. | Sessions that start each other can only go 8 deep, and there are 16 | agent |
+| D20 | 2026-12-26 | A stored file must be claimed from the person's own pending upload before a row can point to it. | File ids show in playback URLs, so an invited viewer could otherwise attach, and then delete, the owner's video | agent |
