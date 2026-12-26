@@ -8,7 +8,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 
 | # | Handoff | Status | Last commit |
 |---|---|---|---|
-| 01 | [foundation](01-foundation.md) | planned | |
+| 01 | [foundation](01-foundation.md) | in progress | |
 | 02 | [storage](02-storage.md) | planned | |
 | 03 | [library](03-library.md) | planned | |
 | 04 | [player](04-player.md) | planned | |
