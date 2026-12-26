@@ -1,0 +1,8 @@
+# Backlog
+
+Ideas that are **not** being built. Add one line each, with the date. Only the owner moves something from here into a spec.
+
+- 2026-12-26: Custom email sending, so invitations and password resets can go by email.
+- 2026-12-26: HLS streaming, if the pause between parts is annoying in real use.
+- 2026-12-26: Give a file a new id when someone is removed from a series, so links they saved stop working.
+- 2026-12-26: Supabase CLI's newer, lighter local stack (`experimental.stack`), which the CLI suggests.

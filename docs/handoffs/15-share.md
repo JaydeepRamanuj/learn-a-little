@@ -1,0 +1,43 @@
+# Handoff 15: share
+
+**Spec:** [`06-phase-5-share.md`](../specs/06-phase-5-share.md)
+**Size:** one session. If it runs long, split it with `finish-session`; don't rush the end.
+
+## Goal
+
+One other person can watch one series and keep their own notes, and sees nothing else.
+
+## State when you arrive
+
+_Written by the session before this one._
+
+## Tasks
+
+- [ ] **1.** Access tests first, as a grid: five kinds of person, every table, every operation, every function.
+- [ ] **2.** Migration: `series_members`, wider `can_view_series`, `is_app_owner` on creating series and upload tickets, owner's notes rule.
+- [ ] **3.** Invitations: create, copy, renew, cancel. `/join/[token]` for new and existing people.
+- [ ] **4.** Share dialog from the mockup.
+- [ ] **5.** Viewer version of library, series and watch pages.
+- [ ] **6.** Removing someone, and removing their downloads.
+- [ ] **7.** Run `phase-check` for phase 5.
+
+## Not in this session
+
+- Sending email
+- Public links
+
+## Watch out for
+
+- Hiding a button isn't access control. The grid test is the real check.
+- Functions with definer's rights must check membership themselves.
+- Search, export, offline and MCP were written for one owner. Look at each again.
+
+## Done when
+
+- The whole grid passes
+- An invited person goes from link to watching at phone size
+- Phase 5's "Done when" is walked through
+
+## Outcome
+
+_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._

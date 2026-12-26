@@ -1,0 +1,164 @@
+# Architecture
+
+Read this before touching code in any session. Phase specs say what to build; this says how the pieces fit.
+
+## Shape
+
+```mermaid
+flowchart LR
+  L[Owner's laptop] -->|pnpm ingest: compress, split, upload| C[(Cloudinary)]
+  L -->|episode rows| S[(Supabase)]
+  B[App in browser] -->|direct upload, signed| C
+  C -->|video, audio, PDF, images| B
+  B <-->|pages, actions| N[Next.js on Vercel]
+  N <-->|row-level security| S
+  A[Claude] <-->|MCP| N
+```
+
+Files never pass through Vercel. The server signs uploads and playback URLs, nothing more.
+
+## Stack
+
+Next.js 16 (App Router), TypeScript strict, Tailwind 4, shadcn/ui, Supabase (Postgres, Auth), Cloudinary, Vitest, Playwright, pnpm. Versions seen on 26 December 2026: next 16.5, react 19.3, @supabase/ssr 0.12, supabase CLI 3.8, cloudinary 2.12, vitest 5.1, zod 4.6.
+
+Things in this stack that catch people out:
+
+- Next 16 uses `proxy.ts` with an exported `proxy`, not `middleware.ts`. It must sit beside `app/` (so `src/proxy.ts`). In the wrong folder it silently never runs.
+- `params`, `searchParams`, `cookies()` and `headers()` are async only.
+- Supabase keys are named publishable (`sb_publishable_…`) and secret (`sb_secret_…`). There is no need for the old anon and service-role JWT keys.
+- The Supabase CLI writes `supabase/config.jsonc`.
+- **Pin `@playwright/test` to exactly 1.63.0.** That is the version whose browser is already in the container. Do not run `playwright install`. The browser does play H.264 MP4 (checked).
+
+## Folders
+
+```
+src/app/                 routes only; thin
+src/components/ui/       shadcn components
+src/components/<area>/   player, library, series, notes, review, settings
+src/lib/storage/         the ONLY place that knows Cloudinary
+src/lib/supabase/        server, browser and admin clients
+src/lib/timeline/        part and episode time arithmetic (pure)
+src/lib/review/          spaced review rules (pure)
+src/server/              queries and server actions, one file per area
+scripts/                 ingest, transcribe, owner:create, docs check
+supabase/migrations/     schema, append-only once pushed
+tests/unit  tests/db  tests/e2e  tests/live
+```
+
+## Storage module
+
+`src/lib/storage/index.ts` exports one `storage: StorageDriver`, chosen by `STORAGE_DRIVER` (`cloudinary` or `local`). No other file builds a media URL or imports the Cloudinary SDK.
+
+```ts
+export type AssetKind = 'video' | 'audio' | 'image' | 'pdf'
+/** Opaque outside this module. Stored in the database as text. */
+export type StorageId = string
+
+export interface UploadTicket {
+  storageId: StorageId
+  url: string                       // POST multipart/form-data here
+  fields: Record<string, string>    // send all of these, then the file as "file"
+}
+export interface AssetInfo {
+  storageId: StorageId
+  kind: AssetKind
+  bytes: number
+  durationSeconds: number | null    // null for image and pdf
+}
+export interface StorageUsage {
+  creditsUsed: number
+  creditsLimit: number
+  storageCredits: number
+  bandwidthCredits: number
+  storageBytes: number
+  bandwidthBytes: number            // rolling 30 days
+}
+export interface StorageDriver {
+  createUploadTicket(input: { kind: AssetKind; contentType: string; bytes: number }): Promise<UploadTicket>
+  /** Asks the provider, never trusts the browser. Throws AssetNotFoundError. */
+  confirmUpload(storageId: StorageId): Promise<AssetInfo>
+  playbackUrl(storageId: StorageId): string
+  uploadFile(input: { path: string; kind: AssetKind; storageId?: StorageId }): Promise<AssetInfo>  // Node only
+  remove(storageId: StorageId): Promise<'deleted' | 'missing'>
+  usage(): Promise<StorageUsage>
+}
+export const LIMITS = { mediaBytes: 100_000_000, imageBytes: 10_000_000, pdfBytes: 10_000_000 } as const
+export class FileTooLargeError extends Error {}
+export class UnsupportedTypeError extends Error {}
+export class AssetNotFoundError extends Error {}
+```
+
+Limits use 1 MB = 1,000,000 bytes, which is safe whichever way Cloudinary counts.
+
+**Cloudinary driver.** Every asset is uploaded with `type: 'authenticated'` under the `CLOUDINARY_FOLDER` prefix, with a server-chosen public id. Audio uses resource type `video`. URLs are signed (`sign_url: true, type: 'authenticated'`). Original files only: **no transformations, ever**, because they use credits. That includes posters and thumbnails.
+
+**Local driver.** For development and tests. Same ticket shape, pointing at `/api/dev-storage/*`, which writes to `.local-storage/`, reads durations with `ffprobe`, and serves files with HTTP range support and `Access-Control-Allow-Origin: *`. Those routes return 404 unless `STORAGE_DRIVER=local`, and the module throws at start-up if `local` is chosen while `VERCEL` is set.
+
+### What signed URLs do and don't protect
+
+Cloudinary's expiring links (`auth_token`) and cookie access need its Advanced plan. The free-plan option is a signature that is **not time-limited**: a URL that has been handed out keeps working until the file is deleted. Consequences:
+
+- Sign only after reading the row through the signed-in person's row-level-security client.
+- Never log signed URLs, or put them in the MCP output or an export.
+- Removing someone from a shared series stops new URLs, not ones they saved. The share dialog says so.
+
+Whether authenticated delivery works on the free plan is **not stated in Cloudinary's docs**. Session 02 proves it.
+
+## Upload and deletion bookkeeping
+
+One table, `storage_deletions`, handles both failed deletes and abandoned uploads.
+
+1. Creating a ticket inserts `(storage_id, owner_id, not_before = now() + 24 h)`. Only the server can write this table; signed-in people have no grant on it.
+2. Saving the episode, note or material confirms the asset with the provider first. Then a `before insert or update` trigger, on every table holding a storage id, **claims** the file: it removes the pending row for that id and owner, and refuses the save if there is none. It acts only when the id is new or changed, and a changed id queues the old file for deletion.
+3. An `after delete` trigger on every table holding a storage id inserts `(storage_id, not_before = now())`, so cascades are covered.
+   Each storage id is also unique within its table.
+4. After a delete, the app tries the due rows at once. The daily job retries the rest and records `attempts` and `last_error`.
+
+The claim in step 2 is a security rule, not only bookkeeping. File ids are visible inside playback URLs. Without the claim, an invited viewer could attach the owner's file to a row of their own through the API, and deleting that row would delete the owner's video.
+
+## Time
+
+- Everything is stored in **episode seconds**, `numeric(10,3)`. Never part seconds.
+- A part's `start_seconds` is the sum of the durations before it, computed by the database function that saves parts, never by the caller.
+- Calendar days ("due on", "watched on") use the person's time zone from `user_settings.timezone`, filled from the browser on first load.
+
+## Data access
+
+- Server Components read through `src/server/*` using the person's cookie client, so row-level security applies.
+- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), export, the daily job, MCP and dev storage.
+- Every action validates input with zod and returns `{ ok: true, data } | { ok: false, message }`. `message` is written for the person using the app.
+- The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly.
+
+## Database rules
+
+- Every table: `id uuid`, `owner_id uuid not null default auth.uid()`, `created_at`. Exceptions keyed by owner alone: `user_settings`, `storage_usage`.
+- Row-level security on every table, with explicit `grant`s in the migration; do not rely on new tables being exposed by default.
+- On personal tables (`progress`, `notes`, `marks`, `attempts`, `review_items`, `watch_log`) the owner is the person who made the record, not the owner of the series.
+- Policies go through `can_view_series(series_id)` and `owns_series(series_id)`, `security definer` SQL functions with `set search_path = ''`. In phase 1 both mean "is the owner". Phase 5 widens only `can_view_series`.
+- A child row's policy checks its parent, so nobody can attach a row to someone else's episode.
+
+## Environment variables
+
+| Name | Where | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | app | |
+| `SUPABASE_SECRET_KEY` | server, scripts | |
+| `STORAGE_DRIVER` | server, scripts | `local` or `cloudinary` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | server, scripts | in the cloud environment for live tests |
+| `CLOUDINARY_FOLDER` | server, scripts | `learn-a-little`; live tests use `learn-a-little-test` |
+| `CRON_SECRET` | server | Vercel sends it as `Authorization: Bearer …` |
+| `INGEST_OWNER_EMAIL` | laptop | whose library the script writes to |
+| `GEMINI_API_KEY` | laptop, server | phases 3 and 4 only; optional |
+
+`src/lib/env.ts` parses them with zod. A missing optional key hides its feature; it never crashes a page.
+
+## Free-plan limits (checked 26 December 2026)
+
+| Limit | Effect |
+|---|---|
+| Cloudinary: 25 credits; 1 credit = 1 GB stored, or 1 GB streamed over a rolling 30 days, or 1,000 transformations | Original files only; storage meter |
+| Cloudinary: 100 MB per video, 10 MB per image or raw file | Compress and split; clear errors |
+| Cloudinary: PDF delivery off by default | Owner turns it on in Settings → Security |
+| Supabase: paused when database activity is low over 7 days; a few requests a day is enough | Daily job runs several small queries |
+| Supabase: built-in email reaches only the organisation's own team, 2 an hour | No feature may depend on email being sent |
+| Vercel Hobby: scheduled jobs once a day | One daily job |

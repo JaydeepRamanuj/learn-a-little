@@ -1,0 +1,42 @@
+# Handoffs
+
+One file per session. The brief part (goal, tasks, done when) was written at the start. "State when you arrive" is filled in by the session before, and "Outcome" by the session itself.
+
+## Status
+
+`planned` → `in progress` → `done`. Or `blocked`, with the reason.
+
+| # | Handoff | Status | Last commit |
+|---|---|---|---|
+| 01 | [foundation](01-foundation.md) | planned | |
+| 02 | [storage](02-storage.md) | planned | |
+| 03 | [library](03-library.md) | planned | |
+| 04 | [player](04-player.md) | planned | |
+| 05 | [laptop script](05-laptop-script.md) | planned | |
+| 06 | [phase 1 finish](06-phase-1-finish.md) | planned | |
+| 07 | [notes and marks](07-notes-and-marks.md) | planned | |
+| 08 | [frames and materials](08-frames-and-materials.md) | planned | |
+| 09 | [find and export](09-find-and-export.md) | planned | |
+| 10 | [recap and transcript](10-recap-and-transcript.md) | planned | |
+| 11 | [mcp](11-mcp.md) | planned | |
+| 12 | [review](12-review.md) | planned | |
+| 13 | [ask and goal](13-ask-and-goal.md) | planned | |
+| 14 | [offline](14-offline.md) | planned | |
+| 15 | [share](15-share.md) | planned | |
+| 16 | [release](16-release.md) | planned | |
+
+## How sessions follow each other
+
+- One at a time, in number order, all on `claude/cool-fermat-4pidmx`.
+- Each session uses `start-session` first and `finish-session` last. `finish-session` starts the next one, and lists when to stop instead.
+- The owner asked for this on 26 December 2026: continue in new sessions, one by one, until the app is complete; when it comes to deployment, stop and open a pull request.
+- The brief part of a handoff is a plan, not a law. When the work shows it to be wrong, change it and record why in `docs/decisions.md`.
+- To split a session, copy [the template](TEMPLATE.md) to `NNb-<name>.md` and add a row.
+
+## Prompt for the next session
+
+```
+Continue building Learn-a-little. This is build session NN.
+
+Check out the branch claude/cool-fermat-4pidmx, read CLAUDE.md, then use the start-session skill and do handoff NN in docs/handoffs/. When it is done, use the finish-session skill, which pushes the work and starts the next session. Work on that branch only. Do not deploy, and do not open a pull request before session 16.
+```
