@@ -9,7 +9,23 @@ A picture from the video, a PDF or a link sits next to the notes about it.
 
 ## State when you arrive
 
-_Written by the session before this one. Session 02 left the notes below, about storage._
+Notes and unclear moments work on the watch page, the series page and the library. There are no frames and no materials.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`.
+
+From session 07:
+
+- `Item` (`Note` or `Mark`) and the rules are in `src/lib/capture/items.ts`. `CaptureStore` (`store.ts`) holds one page's items: `put(item, { later })`, `remove(item)`, `receive(items)`, `getState()`. Its tests are the best description.
+- Saving goes through `POST /api/capture` to `applyChange()` in `src/server/capture.ts`. `getEpisode()` and `getSeries()` give `captured: Item[]`.
+- **`notes` has no `frame_storage_id` yet.** Add it with the claim and deletion triggers. `body_md` must hold words now; give a frame's note a text such as "Saved frame", or change that check.
+- **Undo brings a deleted note back under the same id, by adding the row again.** The deletion trigger queues a file as due at once, and a due file can't be claimed. So a deleted frame needs some time first: for instance, a second argument to `queue_stored_file_deletion` for how long to wait.
+- `getEpisode()` runs before addresses are signed, so a frame's address belongs in `capturedOf()`. Never put a signed address into local storage; `CaptureStore` keeps whole items there while they are unsaved.
+- The watch page's tabs are in `src/components/capture/panel.tsx`, the series page's in `series-capture.tsx`. Add "Materials" to both. `PanelTab` names the first ones.
+- `Markdown` (`src/components/capture/markdown.tsx`) is safe to use for a markdown material. It leaves out pictures.
+- "Save frame" goes in `controls.tsx`, before "Didn't get this". On a phone that button has a row of its own; the mockup puts the camera beside it.
+- On a phone, whatever sticks to the bottom uses `--above-dock` (`globals.css`).
+
+Session 02 left the notes below, about storage.
 
 - **PDF delivery is still switched off in the Cloudinary account** (checked 26 December 2026). Uploading and looking up a PDF works, but its signed URL gives 401 with `x-cld-error: deny or ACL failure`. The owner has to turn the setting on.
 - Reading a video's picture through a canvas from a real Cloudinary URL works in Chromium; `tests/live/player.test.ts` does it. The media elements need `crossorigin="anonymous"`.

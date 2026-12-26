@@ -2,8 +2,9 @@
 paths:
   - "src/lib/timeline/**"
   - "src/lib/review/**"
+  - "src/lib/capture/**"
   - "src/components/player/**"
-  - "src/components/notes/**"
+  - "src/components/capture/**"
 ---
 
 # Time

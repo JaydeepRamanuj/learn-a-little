@@ -10,3 +10,5 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-26: Choose a cover picture for a series. The database column exists; covers are drawings now.
 - 2026-12-26: `pnpm ingest` says when storage is nearly full. Only the browser asks now; the script can't know sizes before shrinking.
 - 2026-12-26: Full screen for the video. Neither the spec nor the mockup has it; a phone turned sideways shows the video small.
+- 2026-12-26: Notes that couldn't be saved go out from any page, not only when their episode or series is opened again.
+- 2026-12-26: Bare web addresses in a note become links. Now only `[text](https://…)` and `<https://…>` do.

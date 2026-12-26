@@ -30,13 +30,13 @@ Session 04 left the notes below.
 
 ## Tasks
 
-- [ ] **1.** Migration for `notes` and `marks`, access tests first.
-- [ ] **2.** Notes panel: time captured at first key, save, edit in place with autosave, draft kept across reload, delete with undo, markdown.
-- [ ] **3.** "Didn't get this": button, `M`, toast with "Add why" and undo, no duplicate within 3 seconds.
-- [ ] **4.** Unclear tab on the watch and series pages, 15 seconds earlier, clear now, show cleared.
-- [ ] **5.** Pins on the timeline and on every learning strip. Notes tab on the series page.
-- [ ] **6.** Library: still unclear, and the last note in the continue watching hero.
-- [ ] **7.** `N` shortcut. "Pause while typing" setting.
+- [x] **1.** Migration for `notes` and `marks`, access tests first.
+- [x] **2.** Notes panel: time captured at first key, save, edit in place with autosave, draft kept across reload, delete with undo, markdown.
+- [x] **3.** "Didn't get this": button, `M`, toast with "Add why" and undo, no duplicate within 3 seconds.
+- [x] **4.** Unclear tab on the watch and series pages, 15 seconds earlier, clear now, show cleared.
+- [x] **5.** Pins on the timeline and on every learning strip. Notes tab on the series page.
+- [x] **6.** Library: still unclear, and the last note in the continue watching hero.
+- [x] **7.** `N` shortcut. "Pause while typing" setting.
 
 ## Not in this session
 
@@ -56,4 +56,27 @@ Session 04 left the notes below.
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- "Pause while typing" is off by default, by a new migration with a test (D50). The switch is in Settings.
+- `notes` and `marks`, with access rules. Loosening three of the rules made five tests fail, so the tests do notice.
+- `CaptureStore` and `Draft` in `src/lib/capture`, `POST /api/capture`, and the panel, lists and note box in `src/components/capture`.
+- Pins on the timeline and on every learning strip. Notes and Unclear tabs on the series page. "Still unclear" and the last note in the library.
+- `N` and `M`. shadcn's Switch and Tooltip, `react-markdown` and `remark-breaks` were added.
+
+**Done when**
+
+| Line | Checked how | Result |
+|---|---|---|
+| Notes and marks work by keyboard and by touch while the video plays on | `capture` (browser): keys on laptop size, taps on phone size, with the video playing before and after | works |
+| No text is lost by a reload or a failed save | `capture-store`, `capture-draft` (unit); in the browser: a reload with half a note, saves that fail and then a reload, closing the page in the middle of a word | nothing lost |
+| The phase 2 tests about notes and marks pass | 15 s earlier and never below 0, one mark for a double press, notes on both sides of a join, the draft, someone else's episode, a `javascript:` link, `<script>` and `onerror` | pass |
+
+The watch, series, library and settings pages were looked at on phone and laptop size, light and dark, and the watch page at tablet size and with a phone's keyboard open. No errors in the console.
+
+**Left out, or not tried**
+
+- `frame_storage_id` and the search column are left to sessions 08 and 09, which use them.
+- A real phone's keyboard. It is imitated in Chromium; see the table in `docs/memory.md`.
+- Enter while a Devanagari word is being put together is handled in code, but no test types that way.
+- A time that was saved can't be changed afterwards. The spec asks only for changing it before saving.

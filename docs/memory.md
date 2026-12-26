@@ -20,6 +20,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Playback in Safari and on a real iPhone, above all past a join, into the next episode, and audio with the screen locked | not tried | needs the owner's phone |
 | Uploading, and taking a picture from a video, on a real iPhone | not tried. Without a picture the episode is saved with a drawing | needs the owner's phone |
 | Installing the app on a real phone | not tried. Chromium reports no problem with the manifest | needs the owner's phone |
+| Writing a note on a real phone: the box above the keyboard, the video still in sight | not tried. Imitated in Chromium, for Android's way and for Safari's | needs the owner's phone |
 | The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
 | Gemini transcription | not tried | session 10 |
 | Gemini embeddings and answers | not tried | session 13 |
@@ -70,3 +71,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: Icons are drawn by `node scripts/make-icons.mjs` from `src/app/icon.svg`. Files a browser asks for without signing in must be left out in `src/proxy.ts`.
 - 2026-12-26: The daily job works for everyone, so a test that runs it for real would take files other tests wait for. `tests/db/daily.test.ts` narrows it to one person.
 - 2026-12-26: The `security-review` skill needs `origin/HEAD`: `git fetch origin main && git remote set-head origin main`. It changes only this container.
+- 2026-12-26: `page.route` in Playwright doesn't catch what a closing page sends with `keepalive`. Replace `window.fetch` in an init script instead (`tests/e2e/capture.spec.ts`).
+- 2026-12-26: After `pnpm build`, a `next start` that was already running serves broken pages. Stop it first; its process is called `next-server`.
+- 2026-12-26: shadcn's `switch` is 18 px high as it comes. Changed here to the mockup's 30, with a larger area to press.
+- 2026-12-26: Markdown takes a line that starts with a tag like `<script>` as HTML to the end of the line, links included.
