@@ -1,11 +1,12 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { admin, createPerson, createSeries, must, removePerson, type Person } from '../db/helpers'
 import { makeAudio, makeVideo } from '../helpers/media'
 import { inFront } from '../helpers/player-page'
 import { addEpisode, signIn, test } from './library-person'
+import { button, isPlaying, openPaused, pictureAt, reaches, seconds, timeline } from './watching'
 
 // As strict as a phone: nothing plays until the page has been tapped.
 test.use({ launchOptions: { args: ['--autoplay-policy=document-user-activation-required'] } })
@@ -27,38 +28,10 @@ test.beforeAll(() => {
 })
 test.afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
-const button = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true })
-const timeline = (page: Page) => page.getByRole('slider', { name: 'Position' })
-const seconds = async (page: Page) => Number(await timeline(page).inputValue())
-const reaches = (page: Page, time: number) =>
-  expect.poll(() => seconds(page), { timeout: 15_000 }).toBeGreaterThan(time)
-const isPlaying = (page: Page) => expect(button(page, 'Pause')).toBeVisible()
-/** The picture on screen is the one that belongs to the time the page shows. */
-const pictureAt = (page: Page, time: number) =>
-  expect.poll(async () => Math.abs((await inFront(page)).picture - time)).toBeLessThan(0.3)
 const saved = async (episodeId: string) =>
   must(await admin.from('progress').select('position_seconds, completed_at').eq('episode_id', episodeId))[0]
 const savedAt = (episodeId: string, time: number) =>
   expect.poll(async () => Math.abs(((await saved(episodeId))?.position_seconds ?? -99) - time)).toBeLessThan(1)
-
-/**
- * In a tab of its own, where nobody has tapped yet, so that the browser refuses to start. Signing in counts as a tap for
- * the pages after it, and so does everything Playwright asks a page; that is why the page itself says when it is ready.
- */
-async function openPaused(page: Page, address: string) {
-  const fresh = await page.context().newPage()
-  await fresh.addInitScript(() => {
-    const timer = setInterval(() => {
-      if (!document.querySelector('[data-status="paused"]')) return
-      clearInterval(timer)
-      console.log('paused')
-    }, 50)
-  })
-  const paused = fresh.waitForEvent('console', { predicate: (message) => message.text() === 'paused' })
-  await fresh.goto(address)
-  await paused
-  return fresh
-}
 
 async function series(person: Person, episodes: Record<string, string[]>, kind: 'video' | 'audio' = 'video') {
   const made = await createSeries(person, 'Agents')

@@ -25,7 +25,7 @@ Database functions, all running as the caller unless noted:
 ```sql
 create_episode(p_series_id uuid, p_title text, p_kind text, p_parts jsonb, p_poster text default null) returns uuid
   -- p_parts: [{storage_id, duration_seconds, bytes}] in order. Triggers compute start_seconds and duration.
-  -- Also works with the secret key: the owner is taken from the series
+  -- Also works with the secret key: the owner is taken from the series. So does reorder_episodes (D44)
 reorder_series(p_ids uuid[]) returns void            -- must be exactly the owner's series
 reorder_episodes(p_series_id uuid, p_ids uuid[]) returns void
 save_progress(p_episode_id uuid, p_position numeric, p_recorded_at timestamptz, p_complete boolean default null,
@@ -118,12 +118,14 @@ export class PlayerController {
 pnpm ingest <folder> --series <slug> [--create "<title>"] [--dry-run]
 ```
 
+For the owner: [`docs/guides/ingest.md`](../guides/ingest.md). With `--create` alone, the series with that title is used, or made.
+
 For each media file in natural name order:
 
 1. `ffprobe` reads duration and size.
 2. 95 MB (95,000,000 bytes) or less: upload as is.
 3. Larger: compress. If the result is 95 MB or less, upload it.
-   `ffmpeg -i in.mp4 -c:v libx264 -crf 26 -preset slow -vf scale=-2:720 -c:a aac -b:a 96k -movflags +faststart small.mp4`. Never scale up: use `scale=-2:'min(720,ih)'`.
+   `ffmpeg -i in.mp4 -c:v libx264 -crf 26 -preset slow -pix_fmt yuv420p -vf scale=-2:720 -c:a aac -b:a 96k -movflags +faststart small.mp4`. Never scale up: use `scale=-2:'min(720,ih)'`.
 4. Still larger: split the compressed file on keyframes, starting at 600-second parts.
    `ffmpeg -i small.mp4 -c copy -f segment -segment_time 600 -reset_timestamps 1 -segment_format_options movflags=+faststart part_%02d.mp4`
    Check the size of **every** part. If any is over 95 MB, retry with 70% of the length. Below 30 seconds, fail that file with a clear message.

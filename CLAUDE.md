@@ -40,6 +40,7 @@ pnpm test:live               real Cloudinary and Gemini; needs keys
 pnpm format                  Prettier; `pnpm check` fails without it
 pnpm db:types                after a migration: TypeScript types from the local database
 pnpm owner:create <email>    make the owner's account
+pnpm ingest <folder> --series <slug>   add a folder of videos; docs/guides/ingest.md
 pnpm docs:check              handoffs complete, links work, no secrets
 ```
 

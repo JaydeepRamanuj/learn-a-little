@@ -20,7 +20,8 @@
     "db:types": "supabase gen types typescript --schema public > src/lib/supabase/database.types.ts",
     "docs:check": "node scripts/check-docs.mjs && node --test scripts/check-docs.test.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm docs:check",
-    "owner:create": "tsx --conditions=react-server scripts/owner-create.ts"
+    "owner:create": "tsx --conditions=react-server scripts/owner-create.ts",
+    "ingest": "tsx --conditions=react-server scripts/ingest.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

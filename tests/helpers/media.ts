@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { appendFileSync, statSync, truncateSync } from 'node:fs'
 import { join } from 'node:path'
 
 const make = (path: string, ...args: string[]) => {
@@ -14,10 +15,10 @@ const STEP = 20
  * A video whose picture shows the time: as grey that gets lighter, for tests to read, and as digits, for people.
  * `from` is where the clip begins in a longer episode.
  */
-export const makeVideo = (folder: string, { name = 'clip.mp4', seconds = 2, from = 0 } = {}) =>
+export const makeVideo = (folder: string, { name = 'clip.mp4', seconds = 2, from = 0, rate = 25 } = {}) =>
   make(
     join(folder, name),
-    ...['-f', 'lavfi', '-i', `color=black:size=320x180:rate=25:duration=${seconds}`, ...tone(seconds)],
+    ...['-f', 'lavfi', '-i', `color=black:size=320x180:rate=${rate}:duration=${seconds}`, ...tone(seconds)],
     '-vf',
     `geq=lum='16+(T+${from})*${STEP}':cb=128:cr=128,drawtext=text='%{pts\\:hms\\:${from}}':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black`,
     ...['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-pix_fmt', 'yuv420p', '-g', '25'],
@@ -43,3 +44,23 @@ export const makeAudioWithCover = (folder: string) =>
     ...['-i', makeAudio(folder, 'plain.mp3'), '-i', makeImage(folder, 'cover.jpg')],
     ...['-map', '0', '-map', '1', '-c', 'copy', '-disposition:v', 'attached_pic'],
   )
+
+/** A video with a lot going on in it, saved wastefully, so that compressing makes a difference. */
+export const makeBusyVideo = (folder: string, name: string, seconds: number) =>
+  make(
+    join(folder, name),
+    ...['-f', 'lavfi', '-i', `testsrc2=size=96x54:rate=25:duration=${seconds}`, ...tone(seconds)],
+    ...['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '4', '-pix_fmt', 'yuv420p'],
+    ...['-c:a', 'aac', '-shortest', '-movflags', '+faststart', '-f', 'mp4'],
+  )
+
+/** Makes an MP4 larger without adding anything to it, and without using the disk space. */
+export function pad(path: string, bytes: number) {
+  const extra = bytes - statSync(path).size
+  const header = Buffer.alloc(8)
+  header.writeUInt32BE(extra)
+  header.write('free', 4)
+  appendFileSync(path, header)
+  truncateSync(path, bytes)
+  return path
+}

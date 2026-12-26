@@ -41,7 +41,7 @@ src/lib/timeline/        part and episode time arithmetic (pure)
 src/lib/progress/        when to save a place, what to continue with, whose day it is
 src/lib/review/          spaced review rules (pure)
 src/server/              queries and server actions, one file per area
-scripts/                 ingest, transcribe, owner:create, docs check
+scripts/                 ingest (its parts in scripts/ingest/), transcribe, owner:create, docs check
 supabase/migrations/     schema, append-only once pushed
 tests/unit  tests/db  tests/e2e  tests/live
 ```
