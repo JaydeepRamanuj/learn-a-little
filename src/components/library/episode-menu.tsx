@@ -1,19 +1,17 @@
 'use client'
 
-import { Ellipsis, ExternalLink, Info, Pencil, Trash2 } from 'lucide-react'
+import { Ellipsis, Info, Pencil, Trash2 } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
-import { CopyButton } from '@/components/copy-button'
 import { FormMessage } from '@/components/form-message'
 import { DeleteDialog } from '@/components/library/delete-dialog'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { OriginDialog } from '@/components/library/origin-dialog'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { useSave } from '@/hooks/use-save'
-import { deleteEpisode, renameEpisode, saveOrigin } from '@/server/episodes'
+import { deleteEpisode, renameEpisode } from '@/server/episodes'
 import type { EpisodeSummary } from '@/server/library'
 
 type Episode = Pick<EpisodeSummary, 'id' | 'title' | 'origin'>
@@ -121,128 +119,5 @@ function RenameDialog({ episode, open, onOpenChange, returnFocusTo }: DialogProp
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function OriginDialog({ episode, open, onOpenChange, returnFocusTo, alone }: DialogProps & { alone: boolean }) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent finalFocus={returnFocusTo}>
-        <DialogTitle>Where this came from</DialogTitle>
-        <OriginForm episode={episode} alone={alone} onSaved={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** On its own, because it is made anew each time the dialog opens, with what is saved by then. */
-function OriginForm({ episode, alone, onSaved }: { episode: Episode; alone: boolean; onSaved: () => void }) {
-  const { save, pending, message } = useSave()
-  const { origin } = episode
-  const [prompt, setPrompt] = useState(origin.prompt)
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        const form = new FormData(event.currentTarget)
-        const text = (name: string) => String(form.get(name) ?? '')
-        save(
-          () =>
-            saveOrigin({
-              episodeId: episode.id,
-              googleAccount: text('account'),
-              notebookUrl: text('notebook').trim(),
-              generatedAt: text('created'),
-              prompt: text('prompt'),
-              wholeSeries: form.has('whole'),
-            }),
-          onSaved,
-        )
-      }}
-      // The server checks the link too, and says it in the app's own words.
-      noValidate
-    >
-      <FieldGroup>
-        <FormMessage>{message}</FormMessage>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="origin-account" className="text-base font-semibold">
-              Google account
-            </FieldLabel>
-            <Input
-              id="origin-account"
-              name="account"
-              defaultValue={origin.googleAccount}
-              maxLength={320}
-              autoComplete="off"
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="origin-created" className="text-base font-semibold">
-              Created on
-            </FieldLabel>
-            <Input id="origin-created" name="created" type="date" defaultValue={origin.generatedAt} />
-          </Field>
-        </div>
-        <Field>
-          <FieldLabel htmlFor="origin-notebook" className="text-base font-semibold">
-            Notebook link
-          </FieldLabel>
-          <div className="flex gap-2">
-            <Input
-              id="origin-notebook"
-              name="notebook"
-              type="url"
-              inputMode="url"
-              placeholder="https://"
-              defaultValue={origin.notebookUrl}
-              maxLength={2000}
-            />
-            {/^https?:\/\//i.test(origin.notebookUrl) && (
-              <a
-                href={origin.notebookUrl}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Open the notebook"
-                className={buttonVariants({ variant: 'outline', size: 'icon' })}
-              >
-                <ExternalLink />
-              </a>
-            )}
-          </div>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="origin-prompt" className="text-base font-semibold">
-            Prompt used
-          </FieldLabel>
-          <Textarea
-            id="origin-prompt"
-            name="prompt"
-            rows={4}
-            className="max-h-60"
-            maxLength={50_000}
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-          />
-        </Field>
-        {!alone && (
-          <Field orientation="horizontal">
-            <Checkbox id="origin-whole" name="whole" />
-            <FieldContent>
-              <FieldLabel htmlFor="origin-whole" className="text-base">
-                Apply to all episodes in this series
-              </FieldLabel>
-              <FieldDescription>This replaces what the others have now.</FieldDescription>
-            </FieldContent>
-          </Field>
-        )}
-        <DialogFooter>
-          <CopyButton text={prompt} label="Copy prompt" />
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Saving…' : 'Save'}
-          </Button>
-        </DialogFooter>
-      </FieldGroup>
-    </form>
   )
 }

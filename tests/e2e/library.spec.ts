@@ -295,8 +295,65 @@ test('a series and an episode can be renamed, and an episode deleted', async ({ 
   await expect(rows(page)).toHaveCount(1)
 })
 
+test('the day an episode was made can be chosen with the keyboard alone, and cleared', async ({ page, person }) => {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00'))
+  const series = await createSeries(person, 'Days')
+  await createEpisode(person, series.id, [60], 'One')
+  await page.goto(`/series/${series.slug}`)
+  const saved = async () =>
+    must(await admin.from('episode_origins').select('generated_at').eq('owner_id', person.id))[0]?.generated_at
+  const dialog = page.getByRole('dialog', { name: 'Where this came from' })
+  const day = dialog.getByRole('button', { name: 'Created on' })
+  const calendar = page.getByRole('dialog', { name: 'Choose a day' })
+  const open = async () => {
+    await page.getByRole('button', { name: 'More for One' }).click()
+    await page.getByRole('menuitem', { name: 'Where this came from' }).click()
+    await day.focus()
+    await page.keyboard.press('Enter')
+    await expect(calendar).toBeVisible()
+  }
+  await open()
+  // It fits on the screen, with every day large enough for a thumb.
+  const box = (await calendar.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  for (const button of await calendar.getByRole('button').all()) {
+    // Not boundingBox, which measures it while it is still growing into place.
+    const size = await button.evaluate((it: HTMLElement) => Math.min(it.offsetWidth, it.offsetHeight))
+    expect(size, await button.innerText()).toBeGreaterThanOrEqual(44)
+  }
+  // Escape closes only the calendar.
+  await page.keyboard.press('Escape')
+  await expect(calendar).toBeHidden()
+  await expect(day).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(calendar.getByRole('button', { name: 'December 26th' })).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(calendar.getByRole('button', { name: 'December 19th' })).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(calendar.getByRole('button', { name: 'December 18th' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(calendar).toBeHidden()
+  await expect(day).toBeFocused()
+  await expect(day).toHaveAccessibleName('Created on 18 Dec 2026')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  expect(await saved()).toBe('2026-12-18')
+
+  await open()
+  await expect(calendar.getByRole('button', { name: 'December 18th' })).toBeFocused()
+  await calendar.getByRole('button', { name: 'Clear the day' }).click()
+  await expect(day).toHaveAccessibleName('Created on Choose a day')
+  await expect(day).toBeFocused()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  expect(await saved()).toBeNull()
+})
+
 test('where an episode came from is kept, copied and given to the whole series', async ({ page, person, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00'))
   const series = await createSeries(person, 'Origins')
   for (const title of ['One', 'Two']) await createEpisode(person, series.id, [60], title)
   await page.goto(`/series/${series.slug}`)
@@ -307,7 +364,14 @@ test('where an episode came from is kept, copied and given to the whole series',
   const dialog = page.getByRole('dialog', { name: 'Where this came from' })
   await open('One')
   await dialog.getByLabel('Google account').fill('Account 1')
-  await dialog.getByLabel('Created on').fill('2026-12-20')
+  const day = dialog.getByRole('button', { name: 'Created on' })
+  await expect(day).toHaveAccessibleName('Created on Choose a day')
+  await day.click()
+  const calendar = page.getByRole('dialog', { name: 'Choose a day' })
+  await calendar.getByRole('button', { name: 'Previous Month' }).click()
+  await calendar.getByRole('button', { name: '20th' }).click()
+  await expect(calendar).toBeHidden()
+  await expect(day).toHaveAccessibleName('Created on 20 Nov 2026')
   await dialog.getByLabel('Notebook link').fill('example.com')
   await dialog.getByLabel('Prompt used').fill('Explain tokens slowly.')
   await dialog.getByRole('button', { name: 'Copy prompt' }).click()
@@ -325,7 +389,7 @@ test('where an episode came from is kept, copied and given to the whole series',
 
   await open('Two')
   await expect(dialog.getByLabel('Prompt used')).toHaveValue('Explain tokens slowly.')
-  await expect(dialog.getByLabel('Created on')).toHaveValue('2026-12-20')
+  await expect(day).toHaveAccessibleName('Created on 20 Nov 2026')
   await expect(dialog.getByRole('link', { name: 'Open the notebook' })).toHaveAttribute(
     'href',
     'https://example.com/notebook',
