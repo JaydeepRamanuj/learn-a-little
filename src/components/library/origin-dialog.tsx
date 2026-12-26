@@ -1,7 +1,7 @@
 'use client'
 
-import { ExternalLink } from 'lucide-react'
-import { useState, type RefObject } from 'react'
+import { ExternalLink, Info } from 'lucide-react'
+import { useRef, useState, type RefObject } from 'react'
 import { CopyButton } from '@/components/copy-button'
 import { DatePicker } from '@/components/date-picker'
 import { FormMessage } from '@/components/form-message'
@@ -151,5 +151,26 @@ function OriginForm({ episode, alone, onSaved }: { episode: Episode; alone: bool
         </DialogFooter>
       </FieldGroup>
     </form>
+  )
+}
+
+/** Opens the dialog from the watch page. */
+export function OriginButton({ episode, alone }: { episode: Episode; alone: boolean }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <Button
+        ref={button}
+        variant="ghost"
+        size="icon"
+        className="text-muted-foreground"
+        aria-label="Where this episode came from"
+        onClick={() => setOpen(true)}
+      >
+        <Info />
+      </Button>
+      <OriginDialog episode={episode} open={open} onOpenChange={setOpen} returnFocusTo={button} alone={alone} />
+    </>
   )
 }

@@ -1,0 +1,25 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { Watch } from '@/components/player/watch'
+import { startAt } from '@/lib/progress/rules'
+import { currentSettings, requirePerson } from '@/server/person'
+import { getEpisode } from '@/server/watch'
+
+const episodeFor = cache(getEpisode)
+
+export async function generateMetadata({ params }: PageProps<'/watch/[id]'>): Promise<Metadata> {
+  await requirePerson()
+  return { title: (await episodeFor((await params).id))?.title }
+}
+
+export default async function WatchPage({ params, searchParams }: PageProps<'/watch/[id]'>) {
+  await requirePerson()
+  const [episode, { speed }, { t }] = await Promise.all([
+    params.then(({ id }) => episodeFor(id)),
+    currentSettings(),
+    searchParams,
+  ])
+  if (!episode) notFound()
+  return <Watch key={episode.id} episode={episode} start={startAt({ t, ...episode })} speed={speed} />
+}

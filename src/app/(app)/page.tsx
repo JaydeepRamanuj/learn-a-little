@@ -1,34 +1,41 @@
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
+import { ContinueWatching } from '@/components/library/continue'
 import { Drawing } from '@/components/library/drawing'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
 import { LogoMark } from '@/components/shell/logo'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Progress } from '@/components/ui/progress'
+import { continueWatching, seriesProgress } from '@/lib/progress/rules'
 import { listSeries, type SeriesSummary } from '@/server/library'
+import { cn } from '@/lib/utils'
 import { requirePerson } from '@/server/person'
 import { reorderSeries } from '@/server/series'
 
 export default async function LibraryPage() {
   await requirePerson()
   const series = await listSeries()
+  const next = continueWatching(series)
   const newSeries = (
     <SeriesDialog
       trigger={
-        <Button variant={series.length ? 'outline' : 'default'}>
+        <Button
+          variant={series.length ? 'outline' : 'default'}
+          className={cn(series.length && 'max-sm:w-11 max-sm:px-0 max-sm:has-data-[icon=inline-start]:pl-0')}
+        >
           <Plus data-icon="inline-start" />
-          New series
+          <span className={cn(series.length && 'max-sm:sr-only')}>New series</span>
         </Button>
       }
     />
   )
   return (
     <>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1>Library</h1>
-        {series.length > 0 && newSeries}
-      </div>
+      {/* What to continue with says enough to the eye. */}
+      <h1 className={next ? 'sr-only' : 'mb-6'}>Library</h1>
+      {next && <ContinueWatching {...next} />}
       {series.length === 0 ? (
         <Empty className="rounded-xl border border-dashed bg-card py-16">
           <EmptyHeader>
@@ -46,6 +53,7 @@ export default async function LibraryPage() {
         <section aria-labelledby="your-series">
           <Reorderable
             heading={<h2 id="your-series">Your series</h2>}
+            action={newSeries}
             items={series.map(({ id, title }) => ({ id, title }))}
             save={reorderSeries}
           >
@@ -63,13 +71,16 @@ export default async function LibraryPage() {
   )
 }
 
-function countOf({ episodeCount, onlyAudio }: SeriesSummary) {
-  if (!episodeCount) return 'No episodes yet'
-  const one = episodeCount === 1
-  return `${episodeCount} ${onlyAudio ? (one ? 'audio part' : 'audio parts') : one ? 'episode' : 'episodes'}`
+function countOf({ episodes, onlyAudio }: SeriesSummary) {
+  const count = episodes.length
+  if (!count) return 'No episodes yet'
+  const finished = episodes.filter((episode) => episode.finished).length
+  const what = onlyAudio ? (count === 1 ? 'audio part' : 'audio parts') : count === 1 ? 'episode' : 'episodes'
+  return `${count} ${what}${finished ? `, ${finished} finished` : ''}`
 }
 
 function SeriesCard({ series }: { series: SeriesSummary }) {
+  const progress = seriesProgress(series.episodes)
   return (
     <Link
       href={`/series/${series.slug}`}
@@ -81,6 +92,9 @@ function SeriesCard({ series }: { series: SeriesSummary }) {
       <div>
         <h3 className="mb-0.75 line-clamp-3 text-xl wrap-anywhere">{series.title}</h3>
         <p className="text-sm text-muted-foreground">{countOf(series)}</p>
+        {progress !== null && (
+          <Progress value={Math.round(progress * 100)} aria-label={`Progress in ${series.title}`} className="mt-2.75" />
+        )}
       </div>
     </Link>
   )

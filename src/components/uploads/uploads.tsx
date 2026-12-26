@@ -78,12 +78,19 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
 }
 
 /** Opens the dialog. In the top bar it is only an icon on a phone, and shows how many files are still on their way. */
-export function AddEpisodesButton({ inTopBar = false }: { inTopBar?: boolean }) {
+export function AddEpisodesButton({
+  inTopBar = false,
+  variant,
+}: {
+  inTopBar?: boolean
+  variant?: 'default' | 'outline'
+}) {
   const { open, left } = use(Uploads)!
   const busy = inTopBar && left > 0
   const label = busy ? `${left} uploading` : 'Add episodes'
   return (
     <Button
+      variant={variant}
       onClick={open}
       aria-label={busy ? `Add episodes, ${label}` : undefined}
       className={cn(inTopBar && 'max-md:min-w-11 max-md:px-2.5')}

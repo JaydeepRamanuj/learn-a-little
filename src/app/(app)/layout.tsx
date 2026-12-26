@@ -3,16 +3,17 @@ import Link from 'next/link'
 import { Logo } from '@/components/shell/logo'
 import { Dock, TopNavigation } from '@/components/shell/navigation'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
+import { NoticeTimeZone } from '@/components/shell/time-zone'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { AddEpisodesButton, UploadsProvider } from '@/components/uploads/uploads'
 import { signOut } from '@/server/auth'
 import { listSeries } from '@/server/library'
-import { requirePerson } from '@/server/person'
+import { currentSettings, requirePerson } from '@/server/person'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requirePerson()
-  const series = await listSeries()
+  const [series, { timeZone }] = await Promise.all([listSeries(), currentSettings()])
   return (
     <UploadsProvider series={series.map(({ id, slug, title }) => ({ id, slug, title }))}>
       <a
@@ -21,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md max-md:has-[~main_[data-watching]]:hidden">
         <div className="mx-auto flex min-h-14.5 max-w-310 items-center gap-1.5 px-4 md:min-h-16 md:gap-5 md:px-6">
           <Link href="/" aria-label="Learn-a-little, go to library" className="flex min-h-11 items-center rounded-lg">
             <Logo />
@@ -40,10 +41,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-310 px-4 pt-5 pb-28 outline-none md:px-6 md:pt-9 md:pb-18">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto max-w-310 px-4 pt-5 pb-28 outline-none max-md:has-[[data-watching]]:pt-0 md:px-6 md:pt-9 md:pb-18"
+      >
         {children}
       </main>
       <Dock />
+      {!timeZone && <NoticeTimeZone />}
       <Toaster position="bottom-center" mobileOffset={{ bottom: '92px' }} />
     </UploadsProvider>
   )

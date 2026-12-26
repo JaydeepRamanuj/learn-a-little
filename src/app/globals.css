@@ -40,6 +40,8 @@
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-destructive-soft: var(--destructive-soft);
+  /* Behind a video, and on the white buttons over it. The same in both themes. */
+  --color-stage: #07262b;
   --shadow-raised: var(--raised);
   /* A little larger than Tailwind's sizes: this font looks small for its size. */
   --text-xs: 0.875rem;

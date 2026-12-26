@@ -1,4 +1,4 @@
-import { ChevronLeft, Pencil, Trash2 } from 'lucide-react'
+import { ChevronLeft, Pencil, Play, Trash2 } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -9,10 +9,11 @@ import { EpisodeMenu } from '@/components/library/episode-menu'
 import { LearningStrip } from '@/components/library/learning-strip'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AddEpisodesButton } from '@/components/uploads/uploads'
+import { nextInSeries } from '@/lib/progress/rules'
 import { formatTime } from '@/lib/timeline'
 import { reorderEpisodes } from '@/server/episodes'
 import { getSeries, type EpisodeSummary } from '@/server/library'
@@ -31,6 +32,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   const series = await seriesFor((await params).slug)
   if (!series) notFound()
   const { episodes } = series
+  const next = nextInSeries(episodes)
   const what =
     episodes.length === 0
       ? 'It has no episodes yet.'
@@ -58,7 +60,15 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
             </p>
           )}
           <div className="mt-4.5 flex flex-wrap gap-2.5">
-            {episodes.length > 0 && <AddEpisodesButton />}
+            {next && (
+              <>
+                <Link href={`/watch/${next.id}`} className={buttonVariants()}>
+                  <Play data-icon="inline-start" className="fill-current" />
+                  {next.position > 0 && !next.finished ? 'Resume' : 'Play'} episode {episodes.indexOf(next) + 1}
+                </Link>
+                <AddEpisodesButton variant="outline" />
+              </>
+            )}
             <SeriesDialog
               series={{ id: series.id, title: series.title, description: series.description }}
               trigger={
@@ -135,7 +145,6 @@ function EpisodeRow({ episode, number, alone }: { episode: EpisodeSummary; numbe
       {/* The title is the link people meet; this one only makes the picture work too. */}
       <Link
         href={`/watch/${id}`}
-        prefetch={false}
         tabIndex={-1}
         aria-hidden="true"
         className="row-span-2 block aspect-video overflow-hidden rounded-lg bg-muted lg:row-span-1"
@@ -151,7 +160,6 @@ function EpisodeRow({ episode, number, alone }: { episode: EpisodeSummary; numbe
       <div className="min-w-0">
         <Link
           href={`/watch/${id}`}
-          prefetch={false}
           className="block rounded-sm py-3 text-[1.0625rem] leading-tight font-semibold wrap-anywhere hover:text-brand-text md:text-lg"
         >
           {number}. {title}

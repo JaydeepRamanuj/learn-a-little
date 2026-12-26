@@ -35,11 +35,14 @@ interface Item {
 /** Shows `children`, or, after "Change order", the same things as a list that can be put in another order. */
 export function Reorderable({
   heading,
+  action,
   items,
   save,
   children,
 }: {
   heading?: ReactNode
+  /** Stands beside "Change order". */
+  action?: ReactNode
   items: Item[]
   save: (ids: string[]) => Promise<Result>
   children: ReactNode
@@ -48,14 +51,17 @@ export function Reorderable({
   const canOrder = items.length > 1
   return (
     <>
-      <div className="mb-3 flex min-h-11 items-center justify-between gap-4 empty:hidden">
+      <div className="mb-3 flex min-h-11 items-center justify-between gap-x-2 not-has-[h2,button]:hidden">
         {heading}
-        {canOrder && (
-          <Button variant="ghost" className="ml-auto text-brand-text" onClick={() => setOrdering(!ordering)}>
-            {ordering ? <Check data-icon="inline-start" /> : <ArrowUpDown data-icon="inline-start" />}
-            {ordering ? 'Done' : 'Change order'}
-          </Button>
-        )}
+        <div className="ml-auto flex gap-2 empty:hidden">
+          {canOrder && (
+            <Button variant="ghost" className="text-brand-text" onClick={() => setOrdering(!ordering)}>
+              {ordering ? <Check data-icon="inline-start" /> : <ArrowUpDown data-icon="inline-start" />}
+              {ordering ? 'Done' : 'Change order'}
+            </Button>
+          )}
+          {action}
+        </div>
       </div>
       {ordering && canOrder ? <SortableList items={items} save={save} /> : children}
     </>
