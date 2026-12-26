@@ -1,7 +1,9 @@
+import { cn } from '@/lib/utils'
+
 /** A progress rail with a note above it and an unclear moment: the app's learning strip, made small. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 34 26" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 34 26" aria-hidden="true" className={cn('overflow-visible', className)}>
       <rect x="1" y="14" width="32" height="5" rx="2.5" className="fill-border" />
       <rect x="1" y="14" width="20" height="5" rx="2.5" className="fill-primary" />
       <rect x="8" y="3" width="4" height="8" rx="2" className="fill-primary" />
