@@ -1,12 +1,15 @@
 'use client'
 
-import { MonitorPlay } from 'lucide-react'
+import { MonitorPlay, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
-/** Only screens that exist. Add Review, Search and Settings here when they are built. */
-const SCREENS = [{ href: '/', label: 'Library', icon: MonitorPlay, inside: ['/series', '/watch'] }]
+/** Only screens that exist. Add Review and Search here when they are built. */
+const SCREENS = [
+  { href: '/', label: 'Library', icon: MonitorPlay, inside: ['/series', '/watch'] },
+  { href: '/settings', label: 'Settings', icon: Settings, inside: [] as string[] },
+]
 
 const isCurrent = (path: string, screen: (typeof SCREENS)[number]) =>
   path === screen.href || screen.inside.some((start) => path === start || path.startsWith(`${start}/`))

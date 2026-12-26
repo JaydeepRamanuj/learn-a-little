@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { isTimeZone } from '@/lib/progress/day'
 import { createClient } from '@/lib/supabase/server'
@@ -29,11 +30,26 @@ export async function saveSpeed(input: number): Promise<Result> {
   return error ? TRY_AGAIN : { ok: true, data: undefined }
 }
 
+const timeZone = z.string().min(1).max(64).refine(isTimeZone)
+
+/** From then on. Days that were counted before stay as they were. */
+export async function saveTimeZone(input: string): Promise<Result> {
+  const person = await currentPerson()
+  if (!person) return SIGNED_OUT
+  const wanted = timeZone.safeParse(input)
+  if (!wanted.success) return no("This time zone isn't known.")
+  const supabase = await clientWithRow(person.id)
+  const { error } = await supabase.from('user_settings').update({ timezone: wanted.data }).eq('owner_id', person.id)
+  if (error) return TRY_AGAIN
+  revalidatePath('/settings')
+  return { ok: true, data: undefined }
+}
+
 /** Keeps what the browser says only while nothing is known, so that a journey doesn't move someone's days. */
 export async function noticeTimeZone(input: string): Promise<Result> {
   const person = await currentPerson()
   if (!person) return SIGNED_OUT
-  const wanted = z.string().min(1).max(64).refine(isTimeZone).safeParse(input)
+  const wanted = timeZone.safeParse(input)
   if (!wanted.success) return no("This time zone isn't known.")
   const supabase = await clientWithRow(person.id)
   const { error } = await supabase

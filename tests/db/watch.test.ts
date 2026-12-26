@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 import { POST } from '@/app/api/progress/route'
 import { currentSettings } from '@/server/person'
 import { getSeries, listSeries } from '@/server/library'
-import { noticeTimeZone, saveSpeed } from '@/server/settings'
+import { noticeTimeZone, saveSpeed, saveTimeZone } from '@/server/settings'
 import { freshParts } from '@/server/episodes'
 import { getEpisode } from '@/server/watch'
 import {
@@ -215,6 +215,18 @@ describe('settings', () => {
     expect(await currentSettings()).toMatchObject({ timeZone: 'Asia/Kolkata' })
   })
 
+  test('the time zone can be changed by hand, and then stays', async () => {
+    await noticeTimeZone('Asia/Kolkata')
+    expect(await saveTimeZone('Europe/Paris')).toMatchObject({ ok: true })
+    expect(await saveTimeZone('Nowhere/Land')).toMatchObject({ ok: false })
+    await noticeTimeZone('Asia/Kolkata')
+    expect(await currentSettings()).toMatchObject({ timeZone: 'Europe/Paris' })
+    as(second.client)
+    expect(await saveTimeZone('Asia/Tokyo')).toMatchObject({ ok: true })
+    as(owner.client)
+    expect(await currentSettings()).toMatchObject({ timeZone: 'Europe/Paris' })
+  })
+
   test('noticing the time zone leaves the owner the owner', async () => {
     must(await admin.from('user_settings').insert({ owner_id: owner.id, is_owner: true }).select())
     await noticeTimeZone('Asia/Kolkata')
@@ -228,5 +240,6 @@ describe('settings', () => {
     as(signedOut())
     expect(await saveSpeed(2)).toMatchObject({ ok: false })
     expect(await noticeTimeZone('Asia/Kolkata')).toMatchObject({ ok: false })
+    expect(await saveTimeZone('Asia/Kolkata')).toMatchObject({ ok: false })
   })
 })

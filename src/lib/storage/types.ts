@@ -57,3 +57,15 @@ export class UnsupportedTypeError extends Error {
 export class AssetNotFoundError extends Error {
   override name = 'AssetNotFoundError'
 }
+
+/** From this share on, the app says that storage is getting full. */
+export const WARN_AT = 0.8
+/** One credit is a gigabyte stored. Counted as 1,000,000,000 bytes, which warns a little early at worst. */
+const CREDIT_BYTES = 1_000_000_000
+
+/** Credits in use once this many more bytes are stored. */
+export const creditsWith = (usage: StorageUsage, moreBytes: number) => usage.creditsUsed + moreBytes / CREDIT_BYTES
+
+/** How much of the plan is used: 1 is all of it. */
+export const shareUsed = (usage: StorageUsage, moreBytes = 0) =>
+  usage.creditsLimit > 0 ? creditsWith(usage, moreBytes) / usage.creditsLimit : 1
