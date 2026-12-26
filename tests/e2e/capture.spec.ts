@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { admin, createSeries, must, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { addEpisode, test } from './library-person'
@@ -471,25 +471,33 @@ test('everything about notes fits the screen and a thumb, whatever is written', 
   await addNote(person, ids[0]!, 5, `${'x'.repeat(300)}\n\n    ${'code '.repeat(60)}`)
   await addMark(person, ids[0]!, 20, 'ध्यान कैसे काम करता है? '.repeat(6))
   await addMark(person, ids[0]!, 30, 'y'.repeat(300))
-  const fits = async () => {
+  const fits = async (shown: Locator) => {
+    // A tab that was left is still there for a moment, and would go away in the middle of measuring.
+    await expect(shown).toBeVisible()
+    await expect.poll(() => page.getByRole('tabpanel').count()).toBeLessThanOrEqual(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
-    for (const control of await page
+    const small = await page
       .getByRole('main')
       .locator('a:visible:not(p a), button:visible:not([data-pin])')
-      .all()) {
-      const box = (await control.boundingBox())!
-      expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(44)
-    }
+      .evaluateAll((controls) =>
+        controls
+          .filter((control) => {
+            const { width, height } = control.getBoundingClientRect()
+            return Math.min(width, height) < 44
+          })
+          .map((control) => control.outerHTML),
+      )
+    expect(small).toEqual([])
   }
   await page.goto(`/watch/${ids[0]}`)
-  await fits()
+  await fits(page.getByText(/^x+$/))
   await tab(page, 'Unclear').click()
-  await fits()
+  await fits(page.getByText(/^(Change why: )?y+$/))
   await page.goto(`/series/${slug}`)
   await tab(page, 'Notes').click()
-  await fits()
+  await fits(page.getByText(/^x+$/))
   await tab(page, 'Unclear').click()
-  await fits()
+  await fits(page.getByText(/^(Change why: )?y+$/))
   await page.goto('/')
-  await fits()
+  await fits(page.getByRole('region', { name: 'Still unclear' }))
 })
