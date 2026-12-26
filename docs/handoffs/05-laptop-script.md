@@ -9,7 +9,18 @@ One command takes a folder of large downloads and turns it into a series that pl
 
 ## State when you arrive
 
-_Written by the session before this one. Sessions 02 and 03 left the notes below._
+Episodes can be watched (session 04): resume, several parts as one, the next episode, audio. The script doesn't exist yet.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`.
+
+From session 04:
+
+- For "an episode made by the script plays across its joins", use `openPaused` and `reaches` from `tests/e2e/watch.spec.ts` (move them to a helper) and `inFront` from `tests/helpers/player-page.ts`, which reads the time from a `makeVideo` picture. Those pictures only tell the time for about 10 seconds.
+- `addEpisode(person, seriesId, title, paths, kind)` in `tests/e2e/library-person.ts` does what the script must do: upload each part, leave a pending row, call `create_episode`.
+- `create_episode` works with the secret key too; the owner comes from the series.
+- `pendingUpload` in `tests/db/helpers.ts` makes ids that look like the local driver's, but there is no file behind them.
+
+Sessions 02 and 03 left the notes below.
 
 - The browser already tells people to run `pnpm ingest ./downloads --series <slug>`. The text is in `src/components/uploads/add-episodes-dialog.tsx`; keep the two the same.
 - `titleFrom`, `byName` and `mediaKindOf` in `src/lib/uploads/files.ts` give titles, order and kind. Use them, so that both ways of adding agree. `slugFrom` and `freeSlug` in `src/lib/library/slug.ts` do the same for `--create`.

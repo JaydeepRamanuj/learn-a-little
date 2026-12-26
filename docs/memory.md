@@ -16,7 +16,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Usage report readable | yes; it is updated about once a day and covers the whole account | `pnpm test:live`, session 02 |
 | Deleting, and deleting again | yes: `ok`, then `not found` | `pnpm test:live`, session 02 |
 | PDF delivery from Cloudinary | **no: 401.** Uploading works. The owner must turn on Settings → Security → Allow delivery of PDF and ZIP files | tried in session 02, needed in 08 |
-| Playback in Safari and on a real iPhone, above all past a join | not tried | needs the owner's phone |
+| Playback in Safari and on a real iPhone, above all past a join, into the next episode, and audio with the screen locked | not tried | needs the owner's phone |
 | Uploading, and taking a picture from a video, on a real iPhone | not tried. Without a picture the episode is saved with a drawing | needs the owner's phone |
 | Gemini transcription | not tried | session 10 |
 | Gemini embeddings and answers | not tried | session 13 |
@@ -52,3 +52,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: A dialog opened by its `open` prop doesn't call `onOpenChange` on opening. Put a form's state in a component inside `DialogContent`, which is made anew each time.
 - 2026-12-26: `shadcn add` offers to overwrite `button.tsx`, which is changed here (D23). Answer no, or restore it afterwards. New parts come with 32 px controls; make them 44.
 - 2026-12-26: `next start` can be left running for several test runs: a copy of `playwright.config.ts` with `reuseExistingServer: true`. Delete the copy afterwards.
+- 2026-12-26: Playwright counts as a tap: every `evaluate`, and even a locator check, gives the page permission to autoplay. `openPaused` in `tests/e2e/watch.spec.ts` waits for a message from the page instead. After signing in, Chrome also lets later pages of the same tab start by themselves.
+- 2026-12-26: shadcn's `calendar.tsx` came without the `ref` on its day button, so the arrow keys did nothing. Fixed here; mind it if the file is ever added again.
+- 2026-12-26: Base UI's Select keeps its closed list in the page, hidden. To ask "is a menu open?", check that it can be seen.
+- 2026-12-26: shadcn's Slider draws two thumbs for a single number, and gives no way to name them. Changed here: `thumbProps`.
+- 2026-12-26: A screenshot right after switching the theme catches colours halfway. Wait for the transition.

@@ -98,14 +98,14 @@ export class PlayerController {
 - Seeking across a join while playing keeps playing at the same speed. Seeking quickly several times lands on the last target.
 - Speeds 0.75, 1, 1.25, 1.5, 1.75, 2, in a shadcn Select. Remembered in `user_settings`.
 - **Saving position:** every 10 seconds while playing, on pause, on seek, and when the page is hidden (`sendBeacon`). A failed save retries with the next one.
-- **Complete** when playback (not a seek) reaches 90%, or by "Finish episode". Rewatching keeps it complete. "Mark as not finished" clears it.
+- **Complete** when playback (not a seek) reaches 90% or runs on to the end (D35), or by "Finish episode". Rewatching keeps it complete. "Mark as not finished" clears it.
 - Opening an episode resumes at the saved position; a completed one starts from 0. `?t=` wins over both.
 - When an episode ends: 5-second countdown to the next, cancellable, with "Play now". The last episode ends with a link back to the series.
 - If the browser blocks autoplay, show the play button rather than an error.
 - Audio uses the same controller with the series cover in place of video. Lock-screen controls through Media Session, including skip.
 - Watch time adds elapsed real time while playing, not content time, to `watch_log`, sent together with progress saves.
 - **Series progress** = seconds covered / total seconds, where a completed episode counts in full and others count their position. A series with no episodes shows none.
-- **Continue watching** = the most recently recorded unfinished episode. If that series' latest episode is finished, the next unfinished one in that series. If nothing was ever watched, the first episode with "Start".
+- **Continue watching** = in the series watched last: its latest episode, or, if that is finished, the next unfinished one. If the whole series is finished, the same for the series watched before it (D36). If nothing was ever watched, the first episode with "Start".
 - Shortcuts: `Space` play/pause, `←` `→` 10 s, `<` `>` speed, `/` search when it exists. Off while typing, in dialogs, and with Ctrl, Cmd or Alt. Space on a focused button presses the button.
 - A load failure shows "This episode didn't load" with a retry that fetches a fresh URL.
 

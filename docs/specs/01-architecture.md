@@ -38,6 +38,7 @@ src/components/<area>/   player, library, series, notes, review, settings
 src/lib/storage/         the ONLY place that knows Cloudinary
 src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
+src/lib/progress/        when to save a place, what to continue with, whose day it is
 src/lib/review/          spaced review rules (pure)
 src/server/              queries and server actions, one file per area
 scripts/                 ingest, transcribe, owner:create, docs check

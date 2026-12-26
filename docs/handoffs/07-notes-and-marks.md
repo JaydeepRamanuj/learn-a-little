@@ -9,7 +9,14 @@ While watching, a thought or a moment of confusion can be saved without breaking
 
 ## State when you arrive
 
-_Written by the session before this one._
+_Written by the session before this one. Session 04 left the notes below._
+
+- Everything about playing is in `WatchSession` (`src/components/player/session.ts`): `getState()`, `subscribe`, `seek`, `pause`, `play`. The side panel can use the same object as `Timeline` and `Controls` do.
+- `Watch` is one column with a largest width that keeps the controls on the screen. The mockup's second column goes beside it from laptop size.
+- Shortcuts: add the key to `KEYS` in `src/components/player/shortcuts.ts`, the action in `watch.tsx`, and a line in `shortcuts-dialog.tsx`.
+- `?t=` is read when the page opens and then removed from the address. A link to a moment in the episode that is already open must call `session.seek`; the address alone does nothing.
+- Pins go inside `Timeline`, whose thumb is centred on its value, so a pin at `at / duration` lines up. `LearningStrip` is used on the series page and in `ContinueWatching`.
+- Don't call `revalidatePath` for things saved while watching. It renders the whole page again. The page refreshes itself once when it is left.
 
 ## Tasks
 

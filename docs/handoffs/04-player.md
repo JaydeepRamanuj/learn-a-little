@@ -37,14 +37,14 @@ Session 02 left the notes below, because it built the player's core.
 
 ## Tasks
 
-- [ ] **1.** Finish `PlayerController`: preload at 20 seconds, fast repeated seeks, speed kept across parts, errors with a fresh URL on retry. Unit tests with fake media elements.
-- [ ] **2.** Watch page layout for phone and laptop, with timeline (drag, tap, arrow keys, proper slider role), controls, speed Select.
-- [ ] **3.** Progress saver as plain TypeScript with tests: every 10 seconds, pause, seek, hidden page, failed save. `POST /api/progress` for normal and beacon saves, with watch time.
-- [ ] **4.** Resume, `?t=`, completion at 90% by playback, finish and mark as not finished.
-- [ ] **5.** Next-episode countdown with cancel and play now. End of series.
-- [ ] **6.** Audio episodes and Media Session.
-- [ ] **7.** Shortcuts, with a help dialog on `?`.
-- [ ] **8.** Library: continue watching hero with every rule in the spec. Progress on series cards and episode rows.
+- [x] **1.** Finish `PlayerController`: preload at 20 seconds, fast repeated seeks, speed kept across parts, errors with a fresh URL on retry. Unit tests with fake media elements.
+- [x] **2.** Watch page layout for phone and laptop, with timeline (drag, tap, arrow keys, proper slider role), controls, speed Select.
+- [x] **3.** Progress saver as plain TypeScript with tests: every 10 seconds, pause, seek, hidden page, failed save. `POST /api/progress` for normal and beacon saves, with watch time.
+- [x] **4.** Resume, `?t=`, completion at 90% by playback, finish and mark as not finished.
+- [x] **5.** Next-episode countdown with cancel and play now. End of series.
+- [x] **6.** Audio episodes and Media Session.
+- [x] **7.** Shortcuts, with a help dialog on `?`.
+- [x] **8.** Library: continue watching hero with every rule in the spec. Progress on series cards and episode rows.
 
 ## Not in this session
 
@@ -67,4 +67,25 @@ Session 02 left the notes below, because it built the player's core.
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- First, from the coordinator: the day in the origin dialog is chosen in shadcn's Calendar in a Popover (`src/components/date-picker.tsx`, D34).
+- `/watch/<id>`: `Watch` puts together `Stage`, `Timeline`, `Controls`, `EndCard` and `ShortcutsDialog`. All behaviour sits in `WatchSession` (plain TypeScript, `src/components/player/session.ts`), which owns the `PlayerController` and the `ProgressSaver`.
+- `src/lib/progress`: `ProgressSaver` (when to save), `rules.ts` (continue watching, series progress, where an episode opens), `day.ts` (the person's own day).
+- `POST /api/progress`; `saveSpeed` and `noticeTimeZone` in `src/server/settings.ts`; `currentSettings()` in `src/server/person.ts`; `getEpisode()` in `src/server/watch.ts`; `freshParts()` for trying again.
+- Library: what to continue with, and progress on every card. Series page: "Resume episode 3".
+
+**How each "Done when" line was checked**
+
+- _Reloading or another browser resumes within 10 seconds:_ `tests/e2e/watch.spec.ts`, first test, with a second browser context. Closing the page right after a jump is saved too.
+- _Playback crosses a join without the person doing anything:_ the same test, reading the time from the picture.
+- _Every shortcut works, and none fires while typing:_ its own test, plus the one about speed, which found that shortcuts died after the speed list had been used.
+- _The player tests in the spec pass:_ seek across a join in `player.spec.ts`; resume, countdown, cancel and shortcuts in `watch.spec.ts`. On laptop and phone size.
+- A tab that wakes up with an old place, access by someone else, and the day in two far time zones: `tests/db/watch.test.ts`.
+- Screens looked at with `verify-ui`, phone and laptop, light and dark: library, series, watch (video, audio, error, end card, speed list), the calendar. The shortcuts dialog was tested but not looked at.
+
+**Left out, or different**
+
+- Task 1 asked for unit tests with stand-ins for media elements. They stay in a real browser (D30).
+- Nothing was tried in Safari or on a real phone. Lock-screen buttons were tested by calling what the page registers with the browser.
+- The laptop page is one column until the side panel comes in session 07.
