@@ -14,7 +14,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 04 | [player](04-player.md) | done | 664df1c |
 | 05 | [laptop script](05-laptop-script.md) | done | 8a56a9d |
 | 06 | [phase 1 finish](06-phase-1-finish.md) | done | ed3d565|
-| 07 | [notes and marks](07-notes-and-marks.md) | planned | |
+| 07 | [notes and marks](07-notes-and-marks.md) | in progress | |
 | 08 | [frames and materials](08-frames-and-materials.md) | planned | |
 | 09 | [find and export](09-find-and-export.md) | planned | |
 | 10 | [recap and transcript](10-recap-and-transcript.md) | planned | |
