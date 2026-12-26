@@ -13,6 +13,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Range requests give 206; `Access-Control-Allow-Origin` is `*` | yes | `pnpm test:live`, session 02 |
 | Canvas read of a Cloudinary video, and two parts playing as one | yes, in Chromium | `pnpm test:live`, session 02 |
 | A page may send a file straight to Cloudinary and follow its progress | yes, in Chromium | `pnpm test:live`, session 03 |
+| The laptop script: shrink, split, upload, and nothing sent the second time | yes, with short clips, on Linux. macOS, Windows and long recordings not tried | `pnpm test:live`, session 05 |
 | Usage report readable | yes; it is updated about once a day and covers the whole account | `pnpm test:live`, session 02 |
 | Deleting, and deleting again | yes: `ok`, then `not found` | `pnpm test:live`, session 02 |
 | PDF delivery from Cloudinary | **no: 401.** Uploading works. The owner must turn on Settings → Security → Allow delivery of PDF and ZIP files | tried in session 02, needed in 08 |
@@ -47,7 +48,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: The owner's Cloudinary account also holds files that aren't this app's. Never list or delete outside this app's folders.
 - 2026-12-26: Node ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set. `pnpm test:live` sets it.
 - 2026-12-26: Next.js cuts off request bodies over 10 MB that pass through `proxy.ts`. Only development uploads are that large, and they skip it.
-- 2026-12-26: `pnpm check` and `pnpm e2e` can run side by side, except that `typecheck` and the build both write `.next`. `pnpm e2e --workers=4` is steady here.
+- 2026-12-26: `pnpm check` and `pnpm e2e` can run side by side, except that `typecheck` and the build both write `.next`. `pnpm e2e --workers=4` is steady here. The laptop script's tests encode video, so don't add more workers beside them.
 - 2026-12-26: `z.union([...], 'message')` ignores its own message when one option comes close. Put the message on the option.
 - 2026-12-26: A dialog opened by its `open` prop doesn't call `onOpenChange` on opening. Put a form's state in a component inside `DialogContent`, which is made anew each time.
 - 2026-12-26: `shadcn add` offers to overwrite `button.tsx`, which is changed here (D23). Answer no, or restore it afterwards. New parts come with 32 px controls; make them 44.
@@ -57,3 +58,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: Base UI's Select keeps its closed list in the page, hidden. To ask "is a menu open?", check that it can be seen.
 - 2026-12-26: shadcn's Slider draws two thumbs for a single number, and gives no way to name them. Changed here: `thumbProps`.
 - 2026-12-26: A screenshot right after switching the theme catches colours halfway. Wait for the transition.
+- 2026-12-26: PostgREST gives times with microseconds. Pass `recorded_at` on as the text it came as; through a JavaScript `Date` it gets older, and a tab then seems to be behind.
+- 2026-12-26: x264 puts a keyframe at least every 250 pictures: 10 seconds at 25 a second. Video can only be split there, so test clips shorter than that stay whole.
+- 2026-12-26: Node's `fetch` doesn't cut off an upload that takes longer than 5 minutes (tried with 351 seconds), although its limit for an answer is 300.
+- 2026-12-26: A sparse `free` box makes an MP4 of any size without using the disk (`pad` in `tests/helpers/media.ts`).

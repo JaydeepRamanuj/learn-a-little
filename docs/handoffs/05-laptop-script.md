@@ -32,14 +32,14 @@ Sessions 02 and 03 left the notes below.
 
 ## Tasks
 
-- [ ] **1.** Command line, checks before work starts, `--dry-run`. Clear message for missing `ffmpeg`, values or series.
-- [ ] **2.** Pure planning with tests: name order, thresholds, part length retry down to 30 seconds. The size limit is a parameter so that tests use small files.
-- [ ] **3.** ffmpeg and ffprobe wrappers, run without a shell so that any file name is safe.
-- [ ] **4.** State file with atomic writes, and the rerun rules.
-- [ ] **5.** Upload and save through the storage module and `create_episode`. Posters and audio.
-- [ ] **6.** Tests against local Supabase and the local driver: under, near and over the limit; run twice; stop halfway through parts and continue; one bad file among good ones; Ctrl-C cleans up.
-- [ ] **7.** A short guide in `docs/guides/ingest.md` for the owner's laptop, including installing ffmpeg on each system.
-- [ ] **8.** If keys are set: one live run with a small limit, then delete it.
+- [x] **1.** Command line, checks before work starts, `--dry-run`. Clear message for missing `ffmpeg`, values or series.
+- [x] **2.** Pure planning with tests: name order, thresholds, part length retry down to 30 seconds. The size limit is a parameter so that tests use small files.
+- [x] **3.** ffmpeg and ffprobe wrappers, run without a shell so that any file name is safe.
+- [x] **4.** State file with atomic writes, and the rerun rules.
+- [x] **5.** Upload and save through the storage module and `create_episode`. Posters and audio.
+- [x] **6.** Tests against local Supabase and the local driver: under, near and over the limit; run twice; stop halfway through parts and continue; one bad file among good ones; Ctrl-C cleans up.
+- [x] **7.** A short guide in `docs/guides/ingest.md` for the owner's laptop, including installing ffmpeg on each system.
+- [x] **8.** If keys are set: one live run with a small limit, then delete it.
 
 ## Not in this session
 
@@ -60,4 +60,23 @@ Sessions 02 and 03 left the notes below.
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- First, from the coordinator: an old tab can't overwrite a newer place (D42). `save_progress` takes the tab and the newest place it knows, and answers with a newer one. `POST /api/progress` then gives 409 with that place; `ProgressSaver` and `WatchSession.catchUp` stop the tab, move it there and say so. The line is gone from the backlog.
+- `pnpm ingest`: `scripts/ingest.ts` reads the command and checks everything before starting. The work is in `scripts/ingest/`: `plan.ts` (pure rules), `ffmpeg.ts`, `state.ts`, `run.ts`.
+- `reorder_episodes` also works with the secret key, so that a file added on a later run gets its place (D44).
+- The owner's guide: `docs/guides/ingest.md`.
+
+**How each "Done when" line was checked**
+
+- _The script tests in the spec pass:_ `tests/unit/ingest-plan.test.ts` and `tests/db/ingest*.test.ts`: at the limit, one byte over, split, stopped halfway, run twice, no state file, a damaged file among good ones, Ctrl-C, names with spaces, quotes, shell signs and Devanagari. One of them runs the real command on a file of 95,000,001 bytes with the real limit.
+- _An episode made by the script plays across its joins:_ `tests/e2e/ingest.spec.ts`, laptop and phone size, reading the time from the picture.
+- _Running it again uploads nothing:_ `tests/db/ingest-again.test.ts`, and against the real Cloudinary in `tests/live/ingest.test.ts`, which also deletes what it sent.
+- An upload that takes longer than 5 minutes isn't cut off by Node: tried once against a slow local server, 95 MB in 351 seconds.
+- The message about a newer place was looked at on phone and laptop size, in light only.
+
+**Left out, or not tried**
+
+- macOS and Windows. The script uses no shell and no Unix-only programs, but only ran on Linux.
+- A real recording of an hour or more. The clips in the tests are short.
+- Nothing shows how far an upload is, only that it is uploading.

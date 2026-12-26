@@ -12,7 +12,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 02 | [storage](02-storage.md) | done | edf11f9 |
 | 03 | [library](03-library.md) | done | f611b4a |
 | 04 | [player](04-player.md) | done | 664df1c |
-| 05 | [laptop script](05-laptop-script.md) | in progress | |
+| 05 | [laptop script](05-laptop-script.md) | done | 8a56a9d |
 | 06 | [phase 1 finish](06-phase-1-finish.md) | planned | |
 | 07 | [notes and marks](07-notes-and-marks.md) | planned | |
 | 08 | [frames and materials](08-frames-and-materials.md) | planned | |
