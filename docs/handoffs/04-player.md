@@ -9,7 +9,23 @@ Open the app and be watching where you left off in one or two taps.
 
 ## State when you arrive
 
-_Written by the session before this one. Session 02 left the notes below, because it built the player's core._
+The library works (session 03): series and episodes can be made, filled, ordered and deleted in the browser. Nothing plays yet: rows link to `/watch/<episode id>`, which doesn't exist.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`.
+
+From session 03:
+
+- `getSeries(slug)` in `src/server/library.ts` already gives each episode's `position`, `finished`, `duration`, `posterUrl` and `origin`. `listSeries()` gives only counts; add progress there for the cards. There is no query for one episode with its parts yet.
+- Episode links have `prefetch={false}` so that the missing page causes no errors. Remove that in `src/app/(app)/series/[slug]/page.tsx` when the page exists.
+- `LearningStrip` shows a position without pins. `EpisodeMenu` has the origin dialog; the mockup also opens it from the watch page.
+- Actions return `Result`; `useSave()` in `src/hooks/use-save.ts` runs one from a form. `no()`, `SIGNED_OUT` and `TRY_AGAIN` are in `src/server/result.ts`. They call `revalidatePath('/', 'layout')`. **Don't do that when saving progress**: it renders the whole page again.
+- Add, edit and delete are the only buttons on the series page. "Resume episode 3" goes first there, as in the mockup.
+- `tests/e2e/library-person.ts` has a `test` that signs in as someone new and cleans up their files. Use it whenever a test needs a series; the seeded people must keep an empty library.
+- `tests/db/library.test.ts` runs real server actions against the database, with the cookie client replaced by a signed-in one.
+- There is a `loading.tsx`, so a page's heading can be there before its content. Wait for what you read.
+- A toast sits over the bottom of the screen on a phone, and over dialog buttons. Don't use one while a dialog is open.
+
+Session 02 left the notes below, because it built the player's core.
 
 - `src/components/player/controller.ts` already does loading ahead, quick seeks, speed across parts, a blocked autoplay, headphones, errors and trying again. `tests/e2e/player.spec.ts` covers these in a real browser, so task 1 is mostly checking.
 - It loads nothing until the first `seek` or `play`. Call `seek(savedPosition)` on opening, also for 0, or no picture appears.

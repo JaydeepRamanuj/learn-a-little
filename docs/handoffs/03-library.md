@@ -34,14 +34,14 @@ Surprises:
 
 ## Tasks
 
-- [ ] **1.** Server functions for series: create, edit, delete, reorder, with slug rules. Tests for clashes and titles with no Latin letters.
-- [ ] **2.** Library page with series cards and generated covers. Create and edit in a Dialog.
-- [ ] **3.** Series page: header, Episodes tab, learning strip component without pins, edit, delete with confirmation.
-- [ ] **4.** Reordering by drag, touch and keyboard, saved through the database functions. A failed save puts the order back and says so.
-- [ ] **5.** Upload queue as plain TypeScript with tests: two at a time, progress, cancel, retry, natural name order, title from file name, over-limit files never sent.
-- [ ] **6.** Add episodes dialog, following the mockup, with poster capture and the `pnpm ingest` hint.
-- [ ] **7.** Origin details dialog, copy prompt, apply to all episodes in the series.
-- [ ] **8.** Browser tests: upload two small videos and one oversized, close and reopen, reorder, rename, delete a series and see its files gone from storage.
+- [x] **1.** Server functions for series: create, edit, delete, reorder, with slug rules. Tests for clashes and titles with no Latin letters.
+- [x] **2.** Library page with series cards and generated covers. Create and edit in a Dialog.
+- [x] **3.** Series page: header, Episodes tab, learning strip component without pins, edit, delete with confirmation.
+- [x] **4.** Reordering by drag, touch and keyboard, saved through the database functions. A failed save puts the order back and says so.
+- [x] **5.** Upload queue as plain TypeScript with tests: two at a time, progress, cancel, retry, natural name order, title from file name, over-limit files never sent.
+- [x] **6.** Add episodes dialog, following the mockup, with poster capture and the `pnpm ingest` hint.
+- [x] **7.** Origin details dialog, copy prompt, apply to all episodes in the series.
+- [x] **8.** Browser tests: upload two small videos and one oversized, close and reopen, reorder, rename, delete a series and see its files gone from storage.
 
 ## Not in this session
 
@@ -62,4 +62,24 @@ Surprises:
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- `src/server/library.ts` reads (`listSeries`, `getSeries`); `src/server/series.ts` and `src/server/episodes.ts` are the actions. Slug rules in `src/lib/library/slug.ts`.
+- Library page, series page (`/series/<slug>`), and dialogs to make, edit, delete, rename and note where an episode came from. Drawings from the mockup stand in for covers and missing pictures.
+- One "Change order" list for series and episodes: mouse, touch and keyboard, with spoken announcements.
+- `src/lib/uploads/queue.ts` (plain TypeScript) and `src/components/uploads`. The queue sits in the app's layout, so uploads go on when the dialog closes or the person moves around in the app. The top bar shows how many are left.
+
+**How each "Done when" line was checked**
+
+- _A series can be made and filled from an empty library, on both sizes:_ `tests/e2e/library.spec.ts`, laptop and phone.
+- _The upload tests in the spec pass:_ wrong type, over the limit, another person's ticket and a wrong claimed size in `tests/db/uploads.test.ts` and `tests/e2e/uploads.spec.ts`; another person's upload and a file of another kind also through the real save action in `tests/db/library.test.ts`.
+- _Deleting a series leaves no files behind:_ the browser test asks storage for each file afterwards.
+- `pnpm test:live`: a page may send a file straight to the real Cloudinary and follow its progress.
+- Screens looked at with `verify-ui`, on phone and laptop, light and dark: library, series, empty series, order list, episode menu, origin, delete and add dialogs, with a 120-character and a Devanagari title.
+
+**Left out, on purpose**
+
+- Choosing a cover picture. The brief asks for generated covers only; the column is there. Noted in the backlog.
+- Progress bars and "finished" counts on library cards, and the "Play episode" button. They belong to session 04.
+- Links to `/watch/<id>` lead to "This page doesn't exist" until session 04.
+- Uploading on a real phone was not tried; only Chromium at phone size.

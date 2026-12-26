@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    // Playwright empties this while it runs, which would stop a lint that runs beside it.
+    'test-results/**',
   ]),
 ])
 

@@ -169,6 +169,21 @@ test('leaving while something uploads asks first', async ({ page, person }) => {
   await leaving
 })
 
+test('uploads go on while someone looks around in the app, and say when they are done', async ({ page, person }) => {
+  const series = await createSeries(person, 'Meanwhile')
+  await page.goto(`/series/${series.slug}`)
+  const release = await holdUploads(page)
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+  await chooseFiles(page, [makeVideo(folder, { name: 'f.mp4' })])
+  await expect(page.getByRole('button', { name: 'Cancel f.mp4' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('main').getByRole('link', { name: 'Library' }).click()
+  await expect(page.getByRole('main').getByText('No episodes yet')).toBeVisible()
+  release()
+  await expect(page.getByText('1 episode added')).toBeVisible()
+  await expect(page.getByRole('main').getByText('1 episode', { exact: true })).toBeVisible()
+})
+
 test('a series can be made from the add dialog, before there is any', async ({ page, person }) => {
   await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add episodes' })

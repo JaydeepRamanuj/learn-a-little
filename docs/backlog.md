@@ -7,3 +7,4 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-26: Give a file a new id when someone is removed from a series, so links they saved stop working.
 - 2026-12-26: Supabase CLI's newer, lighter local stack (`experimental.stack`), which the CLI suggests.
 - 2026-12-26: Anek Devanagari beside Anek Latin, so Devanagari titles use the same family. They use the device's own font now.
+- 2026-12-26: Choose a cover picture for a series. The database column exists; covers are drawings now.

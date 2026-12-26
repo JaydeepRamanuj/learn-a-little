@@ -9,7 +9,7 @@ Phase 1 is complete: the free plan is watched, failed deletes are cleaned up, an
 
 ## State when you arrive
 
-_Written by the session before this one._
+_Written by the session before this one._ Session 03: the warning in task 5 belongs in `src/components/uploads/add-episodes-dialog.tsx`, before `queue.add`.
 
 ## Tasks
 

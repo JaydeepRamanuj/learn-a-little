@@ -12,10 +12,12 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Unsigned URL, and one with a changed signature, are refused | yes, 401 | `pnpm test:live`, session 02 |
 | Range requests give 206; `Access-Control-Allow-Origin` is `*` | yes | `pnpm test:live`, session 02 |
 | Canvas read of a Cloudinary video, and two parts playing as one | yes, in Chromium | `pnpm test:live`, session 02 |
+| A page may send a file straight to Cloudinary and follow its progress | yes, in Chromium | `pnpm test:live`, session 03 |
 | Usage report readable | yes; it is updated about once a day and covers the whole account | `pnpm test:live`, session 02 |
 | Deleting, and deleting again | yes: `ok`, then `not found` | `pnpm test:live`, session 02 |
 | PDF delivery from Cloudinary | **no: 401.** Uploading works. The owner must turn on Settings → Security → Allow delivery of PDF and ZIP files | tried in session 02, needed in 08 |
 | Playback in Safari and on a real iPhone, above all past a join | not tried | needs the owner's phone |
+| Uploading, and taking a picture from a video, on a real iPhone | not tried. Without a picture the episode is saved with a drawing | needs the owner's phone |
 | Gemini transcription | not tried | session 10 |
 | Gemini embeddings and answers | not tried | session 13 |
 
@@ -46,3 +48,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: Node ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set. `pnpm test:live` sets it.
 - 2026-12-26: Next.js cuts off request bodies over 10 MB that pass through `proxy.ts`. Only development uploads are that large, and they skip it.
 - 2026-12-26: `pnpm check` and `pnpm e2e` can run side by side, except that `typecheck` and the build both write `.next`. `pnpm e2e --workers=4` is steady here.
+- 2026-12-26: `z.union([...], 'message')` ignores its own message when one option comes close. Put the message on the option.
+- 2026-12-26: A dialog opened by its `open` prop doesn't call `onOpenChange` on opening. Put a form's state in a component inside `DialogContent`, which is made anew each time.
+- 2026-12-26: `shadcn add` offers to overwrite `button.tsx`, which is changed here (D23). Answer no, or restore it afterwards. New parts come with 32 px controls; make them 44.
+- 2026-12-26: `next start` can be left running for several test runs: a copy of `playwright.config.ts` with `reuseExistingServer: true`. Delete the copy afterwards.

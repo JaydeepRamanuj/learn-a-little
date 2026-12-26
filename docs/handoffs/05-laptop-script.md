@@ -9,7 +9,10 @@ One command takes a folder of large downloads and turns it into a series that pl
 
 ## State when you arrive
 
-_Written by the session before this one. Session 02 left the notes below, about storage._
+_Written by the session before this one. Sessions 02 and 03 left the notes below._
+
+- The browser already tells people to run `pnpm ingest ./downloads --series <slug>`. The text is in `src/components/uploads/add-episodes-dialog.tsx`; keep the two the same.
+- `titleFrom`, `byName` and `mediaKindOf` in `src/lib/uploads/files.ts` give titles, order and kind. Use them, so that both ways of adding agree. `slugFrom` and `freeSlug` in `src/lib/library/slug.ts` do the same for `--create`.
 
 - To leave a trace of a file before it is sent, call `createUpload(ownerId, …)` in `src/server/uploads.ts`, then `storage.uploadFile({ path, kind, storageId })` with the id it gave. Without that first step the file can't be claimed, and saving the episode is refused.
 - `uploadFile` returns what the provider found, real duration included. It throws `FileTooLargeError` or `UnsupportedTypeError` before sending anything.

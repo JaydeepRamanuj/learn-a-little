@@ -70,7 +70,7 @@ export function formatTime(seconds: number): string   // 0:05, 12:40, 1:02:03
 
 - Library with series cards; create, edit, reorder and delete series and episodes. Reordering works by drag, by touch and by keyboard. Deleting asks for confirmation and names what goes with it.
 - Slugs come from the title. A clash adds `-2`. Titles with no Latin letters fall back to `series-<short id>`. Renaming a series keeps its slug.
-- **Add episodes** dialog: choose or drop several files, choose a series or make one. Two uploads at a time, each with its own progress, cancel and retry. Leaving the page while uploading asks first.
+- **Add episodes** dialog: choose or drop several files, choose a series or make one. The series comes first, then the files (D31). Two uploads at a time, each with its own progress, cancel and retry. Closing the dialog or moving around in the app doesn't stop them. Leaving the page while uploading asks first.
 - Files over 100 MB are never sent. Their row shows the size and the command `pnpm ingest <folder> --series <slug>` with a copy button.
 - Accepted: mp4, webm, mov, m4a, mp3, wav. Title from the file name: extension removed, `_` and `-` to spaces, leading track numbers such as `03 - ` removed.
 - Files are added in natural name order (`2` before `10`), whatever order uploads finish in.
