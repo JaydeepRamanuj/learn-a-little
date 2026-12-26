@@ -1,0 +1,42 @@
+import { LogOut } from 'lucide-react'
+import Link from 'next/link'
+import { Logo } from '@/components/shell/logo'
+import { Dock, TopNavigation } from '@/components/shell/navigation'
+import { ThemeSwitch } from '@/components/shell/theme-switch'
+import { Button } from '@/components/ui/button'
+import { signOut } from '@/server/auth'
+import { requirePerson } from '@/server/person'
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await requirePerson()
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
+      >
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
+        <div className="mx-auto flex min-h-14.5 max-w-310 items-center gap-1.5 px-4 md:min-h-16 md:gap-5 md:px-6">
+          <Link href="/" aria-label="Learn-a-little, go to library" className="flex min-h-11 items-center rounded-lg">
+            <Logo />
+          </Link>
+          <TopNavigation />
+          <div className="ml-auto flex">
+            <ThemeSwitch />
+            <form action={signOut}>
+              <Button type="submit" variant="ghost" size="icon" className="text-muted-foreground" aria-label="Sign out">
+                <LogOut />
+              </Button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-310 px-4 pt-5 pb-28 outline-none md:px-6 md:pt-9 md:pb-18">
+        {children}
+      </main>
+      <Dock />
+    </>
+  )
+}
