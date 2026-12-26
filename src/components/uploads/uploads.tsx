@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { UploadQueue, type TargetSeries } from '@/lib/uploads/queue'
 import { cn } from '@/lib/utils'
 import { AddEpisodesDialog } from './add-episodes-dialog'
+import { useRoomCheck } from './room'
 import { browserSteps } from './steps'
 
 const Uploads = createContext<{ open: () => void; left: number } | null>(null)
@@ -23,6 +24,7 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
   const [open, setOpen] = useState(false)
   // Counts the times it was opened, so that each time starts fresh.
   const [visit, setVisit] = useState(0)
+  const room = useRoomCheck(queue, () => setOpen(true))
   const path = usePathname()
   const { busy } = queue
 
@@ -57,6 +59,7 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
       value={{
         open() {
           if (!queue.busy) queue.clearDone()
+          room.askAgain()
           setVisit(visit + 1)
           setOpen(true)
         },
@@ -72,6 +75,7 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
         here={here}
         queue={queue}
         items={items}
+        room={room}
       />
     </Uploads>
   )

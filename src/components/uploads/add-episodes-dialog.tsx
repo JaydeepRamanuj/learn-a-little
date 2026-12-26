@@ -1,9 +1,10 @@
 'use client'
 
-import { RotateCw, Upload, X } from 'lucide-react'
+import { RotateCw, TriangleAlert, Upload, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { CopyButton } from '@/components/copy-button'
 import { FormMessage } from '@/components/form-message'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -13,8 +14,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSave } from '@/hooks/use-save'
 import { ACCEPT } from '@/lib/uploads/files'
 import type { QueueItem, TargetSeries, UploadQueue } from '@/lib/uploads/queue'
+import { formatCredits, formatMegabytes } from '@/lib/uploads/size'
 import { cn } from '@/lib/utils'
 import { createSeries } from '@/server/series'
+import type { Held, RoomCheck } from './room'
 
 const NEW = 'new'
 
@@ -25,6 +28,7 @@ export function AddEpisodesDialog({
   here,
   queue,
   items,
+  room,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -33,6 +37,7 @@ export function AddEpisodesDialog({
   here: TargetSeries | undefined
   queue: UploadQueue
   items: readonly QueueItem[]
+  room: RoomCheck
 }) {
   const [target, setTarget] = useState<TargetSeries | typeof NEW | undefined>(here ?? (series.length ? undefined : NEW))
   const [over, setOver] = useState(false)
@@ -42,7 +47,7 @@ export function AddEpisodesDialog({
   const choices = ready && !series.some((one) => one.id === ready.id) ? [...series, ready] : series
 
   const add = (files: FileList | null) => {
-    if (files?.length && ready) queue.add([...files], ready)
+    if (files?.length && ready) room.add([...files], ready)
   }
   const done = items.filter((item) => item.status === 'done').length
   const sendable = items.filter((item) => item.status !== 'too-large' && item.status !== 'refused').length
@@ -119,6 +124,12 @@ export function AddEpisodesDialog({
             event.target.value = ''
           }}
         />
+        {room.checking && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Checking how much room is left…
+          </p>
+        )}
+        {room.held && <LittleRoom held={room.held} onAnswer={room.answer} />}
         {items.length > 0 && (
           <ul aria-label="Files" className="divide-y">
             {items.map((item) => (
@@ -144,6 +155,29 @@ export function AddEpisodesDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Asks before storage gets nearly full. Nothing was sent yet. */
+function LittleRoom({ held, onAnswer }: { held: Held; onAnswer: (upload: boolean) => void }) {
+  const count = held.batches.reduce((sum, { files }) => sum + files.length, 0)
+  return (
+    <Alert variant="destructive" className="border-destructive/30 bg-destructive-soft">
+      <TriangleAlert />
+      <AlertTitle>{held.full ? 'This doesn’t fit in your storage' : 'Storage is getting full'}</AlertTitle>
+      <AlertDescription className="text-destructive">
+        With {count === 1 ? 'this file' : `these ${count} files`}, about {formatCredits(held.credits)} of{' '}
+        {formatCredits(held.limit)} credits are used. Once all are used, videos may stop playing.
+      </AlertDescription>
+      <div className="col-start-2 mt-2.5 mb-1 flex flex-wrap gap-2">
+        <Button variant="outline" className="text-foreground" onClick={() => onAnswer(false)}>
+          Don&rsquo;t upload
+        </Button>
+        <Button variant="outline" className="text-foreground" onClick={() => onAnswer(true)}>
+          Upload anyway
+        </Button>
+      </div>
+    </Alert>
   )
 }
 
@@ -177,13 +211,10 @@ function NewSeries({ onMade }: { onMade: (series: TargetSeries) => void }) {
   )
 }
 
-/** Rounded up, so that a file just over the limit doesn't seem to fit. */
-const sizeOf = (bytes: number) => `${Math.max(1, Math.ceil(bytes / 1_000_000))} MB`
-
 function stateOf(item: QueueItem): string {
   switch (item.status) {
     case 'waiting':
-      return `Waiting, ${sizeOf(item.bytes)}`
+      return `Waiting, ${formatMegabytes(item.bytes)}`
     case 'sending':
       return `${Math.floor(item.progress * 100)}%`
     case 'saving':
@@ -193,7 +224,7 @@ function stateOf(item: QueueItem): string {
     case 'failed':
       return 'Not added'
     case 'too-large':
-      return sizeOf(item.bytes)
+      return formatMegabytes(item.bytes)
     case 'refused':
       return 'Not added'
   }

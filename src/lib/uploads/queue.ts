@@ -47,6 +47,17 @@ export class UploadRefused extends Error {
 
 const AT_ONCE = 2
 
+/** What will happen to a file, before anything is done with it. */
+function judge(file: File): { as: Work['as'] } | 'refused' | 'too-large' {
+  const as = mediaKindOf(file.name, file.type)
+  if (!as) return 'refused'
+  return file.size > limitFor(as.kind) ? 'too-large' : { as }
+}
+
+/** How much of these files would really be sent. */
+export const bytesToSend = (files: File[]) =>
+  files.reduce((sum, file) => sum + (typeof judge(file) === 'object' ? file.size : 0), 0)
+
 interface Work {
   file: File
   as: { kind: MediaKind; contentType: string }
@@ -77,14 +88,21 @@ export class UploadQueue {
     return this.items.some(({ status }) => status === 'waiting' || status === 'sending' || status === 'saving')
   }
 
+  /** What is still to come from the files that are on their way. */
+  get unsavedBytes() {
+    return this.items
+      .filter(({ status }) => status === 'waiting' || status === 'sending' || status === 'saving')
+      .reduce((sum, item) => sum + item.bytes, 0)
+  }
+
   add(files: File[], series: TargetSeries) {
     const added = files.map((file): QueueItem => {
       const id = `upload-${++this.count}`
       const item = { id, name: file.name, bytes: file.size, series, progress: 0 }
-      const as = mediaKindOf(file.name, file.type)
-      if (!as) return { ...item, status: 'refused', message: "This type of file can't be added." }
-      if (file.size > limitFor(as.kind)) return { ...item, status: 'too-large' }
-      this.work.set(id, { file, as })
+      const verdict = judge(file)
+      if (verdict === 'refused') return { ...item, status: 'refused', message: "This type of file can't be added." }
+      if (verdict === 'too-large') return { ...item, status: 'too-large' }
+      this.work.set(id, { file, as: verdict.as })
       return { ...item, status: 'waiting' }
     })
     const all = [...this.items, ...added]
