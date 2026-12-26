@@ -18,3 +18,23 @@ export const currentPerson = cache(async (): Promise<Person | null> => {
 export async function requirePerson(): Promise<Person> {
   return (await currentPerson()) ?? redirect('/login')
 }
+
+export interface Settings {
+  /** Null until the browser has told us. */
+  timeZone: string | null
+  speed: number
+}
+
+/** The signed-in person's settings, or the usual ones for someone who never changed any. */
+export const currentSettings = cache(async (): Promise<Settings> => {
+  const person = await currentPerson()
+  if (!person) return { timeZone: null, speed: 1 }
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('user_settings')
+    .select('timezone, playback_speed')
+    .eq('owner_id', person.id)
+    .maybeSingle()
+  if (error) throw error
+  return { timeZone: data?.timezone ?? null, speed: data?.playback_speed ?? 1 }
+})

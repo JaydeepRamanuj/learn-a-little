@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { storage } from '@/lib/storage'
 import { createClient } from '@/lib/supabase/server'
 
@@ -6,8 +7,8 @@ export interface SeriesSummary {
   id: string
   slug: string
   title: string
-  episodeCount: number
   onlyAudio: boolean
+  episodes: Omit<EpisodeSummary, 'origin'>[]
 }
 /** Empty text for what isn't filled in, ready for a form. */
 export interface Origin {
@@ -25,6 +26,8 @@ export interface EpisodeSummary {
   /** Episode seconds, of the person looking. */
   position: number
   finished: boolean
+  /** When they last watched it, or null. */
+  recordedAt: string | null
   posterUrl: string | null
   origin: Origin
 }
@@ -36,9 +39,57 @@ export interface SeriesPage {
   episodes: EpisodeSummary[]
 }
 
-export async function listSeries(): Promise<SeriesSummary[]> {
+export const PROGRESS_COLUMNS = 'position_seconds, completed_at, recorded_at'
+export const ORIGIN_COLUMNS = 'google_account, notebook_url, prompt, generated_at'
+const EPISODE_COLUMNS = `id, title, kind, duration_seconds, poster_storage_id, progress (${PROGRESS_COLUMNS})` as const
+
+/** Row-level security leaves at most one row: the person's own. */
+export const progressOf = ([row]: {
+  position_seconds: number
+  completed_at: string | null
+  recorded_at: string
+}[]) => ({
+  position: row?.position_seconds ?? 0,
+  finished: !!row?.completed_at,
+  recordedAt: row?.recorded_at ?? null,
+})
+export const originOf = (
+  row: {
+    google_account: string | null
+    notebook_url: string | null
+    prompt: string | null
+    generated_at: string | null
+  } | null,
+): Origin => ({
+  googleAccount: row?.google_account ?? '',
+  notebookUrl: row?.notebook_url ?? '',
+  prompt: row?.prompt ?? '',
+  generatedAt: row?.generated_at ?? '',
+})
+const summaryOf = (episode: {
+  id: string
+  title: string
+  kind: string
+  duration_seconds: number
+  poster_storage_id: string | null
+  progress: Parameters<typeof progressOf>[0]
+}) => ({
+  id: episode.id,
+  title: episode.title,
+  kind: episode.kind === 'audio' ? ('audio' as const) : ('video' as const),
+  duration: episode.duration_seconds,
+  posterUrl: episode.poster_storage_id ? storage.playbackUrl(episode.poster_storage_id) : null,
+  ...progressOf(episode.progress),
+})
+
+/** Asked for by the layout and by the library page, so it is remembered while one page is made. */
+export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
   const supabase = await createClient()
-  const { data, error } = await supabase.from('series').select('id, slug, title, episodes (kind)').order('position')
+  const { data, error } = await supabase
+    .from('series')
+    .select(`id, slug, title, episodes (${EPISODE_COLUMNS})`)
+    .order('position')
+    .order('position', { referencedTable: 'episodes' })
   if (error) {
     // A visitor without a session has no rights to the table at all.
     if (error.code === '42501') return []
@@ -46,24 +97,17 @@ export async function listSeries(): Promise<SeriesSummary[]> {
   }
   return data.map(({ episodes, ...series }) => ({
     ...series,
-    episodeCount: episodes.length,
     onlyAudio: episodes.length > 0 && episodes.every((episode) => episode.kind === 'audio'),
+    episodes: episodes.map(summaryOf),
   }))
-}
+})
 
 /** Null when there is no such series, or it isn't theirs to see. */
 export async function getSeries(slug: string): Promise<SeriesPage | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('series')
-    .select(
-      `id, slug, title, description,
-       episodes (
-         id, title, kind, duration_seconds, poster_storage_id,
-         progress (position_seconds, completed_at),
-         episode_origins (google_account, notebook_url, prompt, generated_at)
-       )`,
-    )
+    .select(`id, slug, title, description, episodes (${EPISODE_COLUMNS}, episode_origins (${ORIGIN_COLUMNS}))`)
     .eq('slug', slug)
     .order('position', { referencedTable: 'episodes' })
     .maybeSingle()
@@ -74,24 +118,6 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
   if (!data) return null
   return {
     ...data,
-    episodes: data.episodes.map((episode) => {
-      const progress = episode.progress[0]
-      const origin = episode.episode_origins
-      return {
-        id: episode.id,
-        title: episode.title,
-        kind: episode.kind === 'audio' ? 'audio' : 'video',
-        duration: episode.duration_seconds,
-        position: progress?.position_seconds ?? 0,
-        finished: !!progress?.completed_at,
-        posterUrl: episode.poster_storage_id ? storage.playbackUrl(episode.poster_storage_id) : null,
-        origin: {
-          googleAccount: origin?.google_account ?? '',
-          notebookUrl: origin?.notebook_url ?? '',
-          prompt: origin?.prompt ?? '',
-          generatedAt: origin?.generated_at ?? '',
-        },
-      }
-    }),
+    episodes: data.episodes.map((episode) => ({ ...summaryOf(episode), origin: originOf(episode.episode_origins) })),
   }
 }

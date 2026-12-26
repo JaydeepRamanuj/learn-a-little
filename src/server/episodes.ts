@@ -3,10 +3,12 @@
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { z } from 'zod'
+import type { PlayablePart } from '@/components/player/controller'
 import { createClient } from '@/lib/supabase/server'
 import { currentPerson } from './person'
 import { no, SIGNED_OUT, TRY_AGAIN, type Result } from './result'
 import { confirmUpload, processDueDeletions } from './uploads'
+import { getEpisode } from './watch'
 
 const title = z
   .string()
@@ -173,4 +175,12 @@ export async function saveOrigin(input: z.input<typeof origin>): Promise<Result>
   if (error) return TRY_AGAIN
   revalidatePath('/', 'layout')
   return { ok: true, data: undefined }
+}
+
+/** The same files at newly signed addresses, for an episode that didn't load. */
+export async function freshParts(id: string): Promise<Result<PlayablePart[]>> {
+  if (!(await currentPerson())) return SIGNED_OUT
+  const episode = await getEpisode(id).catch(() => undefined)
+  if (episode === undefined) return TRY_AGAIN
+  return episode ? { ok: true, data: episode.parts } : NOT_THERE
 }

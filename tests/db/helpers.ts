@@ -49,7 +49,8 @@ export function must<T>(result: { data: T; error: unknown }): NonNullable<T> {
 
 /** What an upload ticket does: remembers the file until a row claims it. */
 export async function pendingUpload(ownerId: string, notBefore = new Date(Date.now() + 86_400_000)) {
-  const storageId = `test/${randomUUID()}`
+  // Looks like one of the local driver's, so that pages can sign its address. There is no such file.
+  const storageId = `local/${randomUUID()}.mp4`
   must(
     await admin
       .from('storage_deletions')
