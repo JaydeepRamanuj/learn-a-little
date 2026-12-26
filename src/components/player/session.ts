@@ -1,4 +1,4 @@
-import { ProgressSaver, type Outcome, type Save } from '@/lib/progress/saver'
+import { ProgressSaver, type Outcome, type Place, type Save } from '@/lib/progress/saver'
 import type { Result } from '@/server/result'
 import { PlayerController, type PlayablePart, type PlayerState } from './controller'
 import { mediaPair } from './media'
@@ -12,12 +12,21 @@ export interface SessionState extends PlayerState {
   shown: boolean
   /** Whether the last save failed. */
   failing: boolean
+  /** This tab was behind, and has caught up: with a place, or with the episode being finished. */
+  caughtUp?: 'place' | 'finished'
   /** Why trying again didn't help, if the server said so. */
   message?: string
 }
 
 interface Options {
-  episode: { id: string; kind: 'video' | 'audio'; duration: number; finished: boolean; parts: PlayablePart[] }
+  episode: {
+    id: string
+    kind: 'video' | 'audio'
+    duration: number
+    finished: boolean
+    recordedAt: string | null
+    parts: PlayablePart[]
+  }
   start: number
   speed: number
   freshParts: () => Promise<Result<PlayablePart[]>>
@@ -27,20 +36,37 @@ interface Options {
 const ADDRESS = '/api/progress'
 
 async function send(save: Save): Promise<Outcome> {
-  const { ok, status } = await fetch(ADDRESS, {
+  const response = await fetch(ADDRESS, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(save),
     // Goes on when the page is closed meanwhile.
     keepalive: true,
   })
+  const { ok, status } = response
   if (ok) return 'saved'
+  if (status === 409) return (await response.json()) as Place
   // Someone who is signed out may sign in again in another tab.
   return status === 401 || status >= 500 ? 'failed' : 'refused'
 }
 
 const beacon = (save: Save) =>
   navigator.sendBeacon(ADDRESS, new Blob([JSON.stringify(save)], { type: 'application/json' }))
+
+const TAB = 'learn-a-little-tab'
+let tab: string | undefined
+/** The same after a reload, so that a tab is never told that it has fallen behind itself. */
+function thisTab(): string {
+  if (tab) return tab
+  try {
+    tab = sessionStorage.getItem(TAB) ?? crypto.randomUUID()
+    sessionStorage.setItem(TAB, tab)
+  } catch {
+    // Storage can be switched off.
+    tab ??= crypto.randomUUID()
+  }
+  return tab
+}
 
 /**
  * One visit to an episode: plays it, saves the place, and tells the screen about both. Making one does nothing yet;
@@ -83,12 +109,15 @@ export class WatchSession {
     const player = this.load(this.options.episode.parts, this.current.seconds)
     this.saver = new ProgressSaver({
       episodeId: this.options.episode.id,
+      tab: thisTab(),
+      known: this.options.episode.recordedAt,
       finished: this.current.finished,
       state: player.state,
       send,
       beacon,
       onFinished: (finished) => this.change({ finished }),
       onFailing: (failing) => this.change({ failing }),
+      onElsewhere: this.catchUp,
     })
     document.addEventListener('visibilitychange', this.hide)
     window.addEventListener('pagehide', this.hide)
@@ -115,7 +144,7 @@ export class WatchSession {
   readonly play = () => void this.player?.play()
   readonly pause = () => this.player?.pause()
   readonly seek = (seconds: number) => {
-    this.change({ over: false })
+    this.change({ over: false, caughtUp: undefined })
     this.player?.seek(seconds)
   }
   readonly skip = (direction: 1 | -1) => this.seek(this.current.seconds + direction * SKIP_SECONDS)
@@ -151,6 +180,21 @@ export class WatchSession {
     void this.load(result.data, seconds).play()
   }
 
+  /**
+   * Someone watched on in another tab or on another device. Stops, because the other one may still be playing: going on
+   * would send both back and forth.
+   */
+  private readonly catchUp = (place: Place): PlayerState | null => {
+    // They are done here, and the next episode may be about to start.
+    if (!this.player || this.current.over) return null
+    const finished = place.finished && !this.current.finished
+    this.player.pause()
+    // The place of a finished episode means nothing: opening it starts at the beginning.
+    if (!finished) this.player.seek(place.position)
+    this.change({ caughtUp: finished ? 'finished' : 'place' })
+    return this.player.state
+  }
+
   private load(parts: PlayablePart[], seconds: number) {
     const [a, b] = mediaPair(this.options.episode.kind)
     const player = new PlayerController(a, b, parts)
@@ -171,6 +215,7 @@ export class WatchSession {
       ...state,
       over: status === 'ended' || (this.current.over && status === 'paused'),
       shown: this.current.shown || status === 'playing' || status === 'paused',
+      caughtUp: status === 'playing' ? undefined : this.current.caughtUp,
     })
   }
 

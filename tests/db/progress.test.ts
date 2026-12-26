@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { admin, createEpisode, createPerson, createSeries, must, removePerson, type Person } from './helpers'
 
@@ -81,6 +82,63 @@ describe('save_progress', () => {
   test("someone else can't save progress on an episode they can't see", async () => {
     expect((await save(10, ago(10), undefined, second)).error?.code).toBe('42501')
     expect(await saved()).toBeUndefined()
+  })
+})
+
+describe('watching in two places', () => {
+  const from = (tab: string, position: number, known: string | null, complete?: boolean, recordedAt = ago(0)) =>
+    owner.client.rpc('save_progress', {
+      p_episode_id: episodeId,
+      p_position: position,
+      p_recorded_at: recordedAt,
+      p_complete: complete,
+      p_tab: tab,
+      p_known: known ?? undefined,
+    })
+  const laptop = randomUUID()
+  const phone = randomUUID()
+
+  test('a tab that knows nothing of the newer place is told it, and changes nothing', async () => {
+    expect(must(await from(laptop, 10, null))).toEqual([])
+    const known = (await saved())!.recorded_at
+    expect(must(await from(phone, 60, known))).toEqual([])
+    const newer = await saved()
+    // The laptop wakes up and plays on: its save is the newest, but it comes from an old place.
+    expect(must(await from(laptop, 11, null))).toEqual([
+      { position_seconds: 60, recorded_at: newer!.recorded_at, finished: false },
+    ])
+    expect(await saved()).toEqual(newer)
+    // Now it knows, and may go on from there.
+    expect(must(await from(laptop, 61, newer!.recorded_at))).toEqual([])
+    expect(await saved()).toMatchObject({ position_seconds: 61 })
+  })
+
+  test('a tab doesn’t stand in its own way when the answer to a save was lost', async () => {
+    must(await from(laptop, 10, null, undefined, ago(5)))
+    expect(must(await from(laptop, 20, null))).toEqual([])
+    expect(must(await from(laptop, 15, null, undefined, ago(3)))).toEqual([])
+    expect(await saved()).toMatchObject({ position_seconds: 20 })
+  })
+
+  test('finishing from an old place counts, but keeps the newer place', async () => {
+    must(await from(phone, 60, null))
+    expect(must(await from(laptop, 10, null, true))).toMatchObject([{ position_seconds: 60, finished: true }])
+    expect((await saved())!.completed_at).not.toBeNull()
+    expect(must(await from(laptop, 10, null, false))).toMatchObject([{ finished: false }])
+    // Said before the phone went on: that is over.
+    expect(must(await from(laptop, 10, null, true, ago(60)))).toMatchObject([{ finished: false }])
+    expect(await saved()).toMatchObject({ position_seconds: 60, completed_at: null })
+  })
+
+  test('someone else learns nothing about the place', async () => {
+    must(await from(phone, 60, null))
+    const { data, error } = await second.client.rpc('save_progress', {
+      p_episode_id: episodeId,
+      p_position: 1,
+      p_recorded_at: ago(0),
+      p_tab: laptop,
+    })
+    expect([data, error?.code]).toEqual([null, '42501'])
   })
 })
 

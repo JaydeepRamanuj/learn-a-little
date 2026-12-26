@@ -10,19 +10,35 @@ export interface Save {
   watched: number
   /** Left out when nothing changes about it. */
   complete?: boolean
+  /** The browser tab this comes from. */
+  tab: string
+  /** `recordedAt` of the newest place this tab has heard of. Lets the server see that it has fallen behind. */
+  known: string | null
 }
-/** `refused` is for good: sending the same again would not help. */
-export type Outcome = 'saved' | 'failed' | 'refused'
+/** Where someone got to in another tab or on another device. */
+export interface Place {
+  /** Episode seconds. */
+  position: number
+  finished: boolean
+  /** As the database writes it. */
+  recordedAt: string
+}
+/** `refused` is for good: sending the same again would not help. A place means that this one is out of date. */
+export type Outcome = 'saved' | 'failed' | 'refused' | Place
 
 const EVERY = 10_000
 /** How long the place must stay the same after a seek, so that holding an arrow key is one save. */
 const AFTER_SEEK = 500
 /** Moving further than playing explains, plus this much, is a jump. */
 const SLACK = 1
+/** Files start a hair away from the place that was asked for. That isn't moving. */
+const SETTLING = 0.1
 export const FINISHED_AT = 0.9
 
 interface Options {
   episodeId: string
+  tab: string
+  known: string | null
   finished: boolean
   /** Where the player is now. Being there is not news, so it isn't saved. */
   state: PlayerState
@@ -32,6 +48,8 @@ interface Options {
   onFinished: (finished: boolean) => void
   /** Whether the last save failed. */
   onFailing: (failing: boolean) => void
+  /** Goes to a newer place, and gives the player's state there. Null when it stays where it is. */
+  onElsewhere: (place: Place) => PlayerState | null
 }
 
 /**
@@ -45,6 +63,9 @@ export class ProgressSaver {
   private watched = 0
   private complete: boolean | undefined
   private finished: boolean
+  private known: string | null
+  /** While the player goes to a newer place. That is not the person moving. */
+  private following = false
   /** Whether anything was played since the last jump. */
   private playedOn = false
   private triedAt = Date.now()
@@ -56,9 +77,11 @@ export class ProgressSaver {
   constructor(private readonly options: Options) {
     this.last = { state: options.state, at: Date.now() }
     this.finished = options.finished
+    this.known = options.known
   }
 
   follow(state: PlayerState): void {
+    if (this.following) return
     const now = Date.now()
     const { state: before, at } = this.last
     this.last = { state, at: now }
@@ -66,7 +89,7 @@ export class ProgressSaver {
     const moved = state.seconds - before.seconds
     const played = before.status === 'playing'
     const jumped = Math.abs(moved) > SLACK && (moved < 0 || moved > (played ? elapsed * before.rate : 0) + SLACK)
-    if (moved !== 0) this.changedAt = now
+    if (played ? moved !== 0 : Math.abs(moved) > SETTLING) this.changedAt = now
 
     if (jumped) {
       this.playedOn = false
@@ -130,6 +153,8 @@ export class ProgressSaver {
       position: this.last.state.seconds,
       age: Math.max(0, Date.now() - this.changedAt),
       watched: this.watched,
+      tab: this.options.tab,
+      known: this.known,
     }
     if (this.complete !== undefined) save.complete = this.complete
     this.triedAt = Date.now()
@@ -164,6 +189,24 @@ export class ProgressSaver {
     }
     if (this.left) return
     this.options.onFailing(outcome === 'failed')
+    if (typeof outcome === 'object') return this.goTo(outcome)
     if (outcome !== 'failed' && this.changedAt !== null && this.last.state.status !== 'playing') void this.save()
+  }
+
+  /** This tab was left behind. A sleeping laptop finds out with its first save, which it makes as soon as it plays. */
+  private goTo(place: Place) {
+    clearTimeout(this.timer)
+    this.changedAt = null
+    this.complete = undefined
+    this.following = true
+    const state = this.options.onElsewhere(place)
+    this.following = false
+    if (!state) return
+    this.last = { state, at: Date.now() }
+    this.known = place.recordedAt
+    this.playedOn = false
+    if (this.finished === place.finished) return
+    this.finished = place.finished
+    this.options.onFinished(place.finished)
   }
 }

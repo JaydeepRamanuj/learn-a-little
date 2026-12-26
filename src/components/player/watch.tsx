@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { OriginButton } from '@/components/library/origin-dialog'
 import { Button } from '@/components/ui/button'
+import { formatTime } from '@/lib/timeline'
 import { freshParts } from '@/server/episodes'
 import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
@@ -69,7 +70,12 @@ export function Watch({ episode, start, speed }: { episode: EpisodePage; start: 
         <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek} />
         <Controls session={session} state={state} />
         <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
-          {state.failing && "Your place isn't being saved right now. Trying again."}
+          {state.failing
+            ? "Your place isn't being saved right now. Trying again."
+            : state.caughtUp === 'place'
+              ? `Moved to ${formatTime(state.seconds)}, where you last watched. Press play to go on.`
+              : state.caughtUp === 'finished' &&
+                'You have finished this episode somewhere else. Press play to go on here.'}
         </p>
       </div>
       <Link

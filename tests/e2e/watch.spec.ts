@@ -119,6 +119,50 @@ test('going back to the library and to the episode again never shows an old plac
   await expect.poll(() => seconds(page)).toBeGreaterThan(29)
 })
 
+test('a laptop left behind goes to where the phone got to, paused or playing, and never overwrites it', async ({
+  page: signedIn,
+  person,
+  browser,
+}) => {
+  // A tab may wait 10 seconds before it saves, and that happens twice here.
+  test.setTimeout(60_000)
+  const { ids } = await series(person, { One: [long] })
+  const laptop = await openPaused(signedIn, `/watch/${ids[0]}`)
+  await button(laptop, 'Play').click()
+  await reaches(laptop, 0.5)
+  await button(laptop, 'Pause').click()
+  await savedAt(ids[0]!, await seconds(laptop))
+
+  const other = await browser.newContext()
+  const phone = await other.newPage()
+  await signIn(phone, person)
+  await phone.goto(`/watch/${ids[0]}?t=30`)
+  await isPlaying(phone)
+  await reaches(phone, 30.5)
+  await button(phone, 'Pause').click()
+  const left = await seconds(phone)
+  await savedAt(ids[0]!, left)
+
+  // Played again long after: the last save is no longer recent.
+  const moved = laptop.getByText('Moved to 0:3')
+  await button(laptop, 'Play').click()
+  await expect(moved).toBeVisible({ timeout: 15_000 })
+  await expect(button(laptop, 'Play')).toBeVisible()
+  expect(await seconds(laptop)).toBeCloseTo(left, 1)
+  await savedAt(ids[0]!, left)
+  await button(laptop, 'Play').click()
+  await reaches(laptop, left + 0.5)
+  await expect(moved).toBeHidden()
+
+  // The phone moves on while the laptop plays.
+  await timeline(phone).focus()
+  await phone.keyboard.press('ArrowRight')
+  await expect(laptop.getByText('Moved to 0:4')).toBeVisible({ timeout: 15_000 })
+  await expect(button(laptop, 'Play')).toBeVisible()
+  await savedAt(ids[0]!, await seconds(phone))
+  await other.close()
+})
+
 test('closing the page right after a jump still saves the place', async ({ page: signedIn, person }) => {
   const { ids } = await series(person, { One: [long] })
   const page = await openPaused(signedIn, `/watch/${ids[0]}`)

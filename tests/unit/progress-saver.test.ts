@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PlayerState } from '@/components/player/controller'
-import { ProgressSaver, type Outcome, type Save } from '@/lib/progress/saver'
+import { ProgressSaver, type Outcome, type Place, type Save } from '@/lib/progress/saver'
 
 beforeEach(() => void vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') }))
 afterEach(() => void vi.useRealTimers())
@@ -13,13 +13,22 @@ const at = (seconds: number, status: PlayerState['status'] = 'playing', rate = 1
 })
 
 /** Someone at `seconds`, paused, whose saves arrive unless `answers` says otherwise. */
-function open({ seconds = 0, finished = false, answers = [] as (Outcome | Promise<Outcome>)[], beacons = true } = {}) {
+function open({
+  seconds = 0,
+  finished = false,
+  answers = [] as (Outcome | Promise<Outcome>)[],
+  beacons = true,
+  stays = false,
+} = {}) {
   const saves: Save[] = []
   const beaconed: Save[] = []
   const failing: boolean[] = []
   const finishes: boolean[] = []
-  const saver = new ProgressSaver({
+  const places: Place[] = []
+  const saver: ProgressSaver = new ProgressSaver({
     episodeId: 'episode',
+    tab: 'laptop',
+    known: null,
     finished,
     state: at(seconds, 'paused'),
     send: async (save) => {
@@ -32,6 +41,14 @@ function open({ seconds = 0, finished = false, answers = [] as (Outcome | Promis
     },
     onFinished: (value) => finishes.push(value),
     onFailing: (value) => failing.push(value),
+    onElsewhere: (place) => {
+      places.push(place)
+      if (stays) return null
+      // As the player does: it stops first, and then moves.
+      show({ ...here, status: 'paused' })
+      show({ ...here, status: 'loading', seconds: place.position })
+      return here
+    },
   })
   let here = at(seconds, 'paused')
   const show = (next: PlayerState) => saver.follow((here = next))
@@ -45,7 +62,7 @@ function open({ seconds = 0, finished = false, answers = [] as (Outcome | Promis
     }
   }
   const settle = () => vi.advanceTimersByTimeAsync(0)
-  return { saver, saves, beaconed, failing, finishes, show, watch, settle, here: () => here }
+  return { saver, saves, beaconed, failing, finishes, places, show, watch, settle, here: () => here }
 }
 
 test('opening an episode saves nothing', async () => {
@@ -62,7 +79,7 @@ test('while playing, the place is saved every 10 seconds, with the time spent', 
   expect(saves).toEqual([])
   await watch(11)
   expect(saves.map((save) => save.position)).toEqual([30, 40])
-  expect(saves[0]).toEqual({ episodeId: 'episode', position: 30, age: 0, watched: 10 })
+  expect(saves[0]).toEqual({ episodeId: 'episode', tab: 'laptop', known: null, position: 30, age: 0, watched: 10 })
   expect(saves[1]!.watched).toBeCloseTo(10)
 })
 
@@ -71,7 +88,7 @@ test('pausing saves at once, and staying paused saves no more', async () => {
   await watch(3)
   show({ ...here(), status: 'paused' })
   await settle()
-  expect(saves).toEqual([{ episodeId: 'episode', position: 3, age: 0, watched: 3 }])
+  expect(saves).toEqual([{ episodeId: 'episode', tab: 'laptop', known: null, position: 3, age: 0, watched: 3 }])
   await vi.advanceTimersByTimeAsync(60_000)
   expect(saves).toHaveLength(1)
 })
@@ -124,7 +141,7 @@ test('hiding the page saves on the way out, and only what is new', async () => {
   saver.hide()
   saver.hide()
   expect(saves).toHaveLength(1)
-  expect(beaconed).toEqual([{ episodeId: 'episode', position: 12, age: 0, watched: 2 }])
+  expect(beaconed).toEqual([{ episodeId: 'episode', tab: 'laptop', known: null, position: 12, age: 0, watched: 2 }])
 })
 
 test('when the browser refuses to save on the way out, nothing is lost', async () => {
@@ -132,7 +149,7 @@ test('when the browser refuses to save on the way out, nothing is lost', async (
   await watch(4)
   saver.hide()
   await saver.leave()
-  expect(saves).toEqual([{ episodeId: 'episode', position: 4, age: 0, watched: 4 }])
+  expect(saves).toEqual([{ episodeId: 'episode', tab: 'laptop', known: null, position: 4, age: 0, watched: 4 }])
 })
 
 test('a failed save goes along with the next one, and says so meanwhile', async () => {
@@ -152,7 +169,7 @@ test('a failed save is tried again while paused, and knows how old it is', async
   await vi.advanceTimersByTimeAsync(10_000)
   expect(saves).toHaveLength(2)
   // On another device someone may have gone on in the meantime. The age lets the server see that this is older.
-  expect(saves[1]).toEqual({ episodeId: 'episode', position: 3, age: 10_000, watched: 3 })
+  expect(saves[1]).toEqual({ episodeId: 'episode', tab: 'laptop', known: null, position: 3, age: 10_000, watched: 3 })
 })
 
 test('a tab that wakes up with something unsaved doesn’t pretend it is new', async () => {
@@ -256,4 +273,56 @@ test('leaving the page saves what is left, and says whether anything changed', a
   // Nobody is watching any more, so it doesn't go on trying for ever.
   await vi.advanceTimersByTimeAsync(60_000)
   expect(saves).toHaveLength(2)
+})
+
+const elsewhere: Place = { position: 70, finished: false, recordedAt: '2026-12-26T13:00:00+00:00' }
+
+test('a laptop that wakes up asks at once, and goes to where the phone left off without saving that as its own', async () => {
+  const { saver, saves, beaconed, places, watch, show, settle, here } = open({ answers: ['saved', elsewhere] })
+  await watch(12)
+  vi.setSystemTime(Date.now() + 7_200_000)
+  show(at(12.2))
+  await settle()
+  expect(saves).toHaveLength(2)
+  expect(places).toEqual([elsewhere])
+  // The file has loaded, a hair away from what was asked for.
+  show(at(70.004, 'paused'))
+  await vi.advanceTimersByTimeAsync(60_000)
+  saver.hide()
+  expect([saves.length, beaconed.length]).toEqual([2, 0])
+  expect(here().seconds).toBe(70.004)
+
+  await watch(1)
+  await saver.leave()
+  expect(saves[2]).toMatchObject({ known: elsewhere.recordedAt })
+  expect(saves[2]!.position).toBeGreaterThan(70)
+})
+
+test('a paused tab that is played again asks at once', async () => {
+  const { saves, places, watch, show, here, settle } = open({ answers: ['saved', elsewhere] })
+  await watch(3)
+  show({ ...here(), status: 'paused' })
+  await vi.advanceTimersByTimeAsync(600_000)
+  await watch(0.25)
+  await settle()
+  expect(saves).toHaveLength(2)
+  expect(places).toHaveLength(1)
+})
+
+test('finishing it elsewhere finishes it here, without saying so again', async () => {
+  const { saves, finishes, watch } = open({ answers: [{ ...elsewhere, finished: true }] })
+  await watch(10)
+  await watch(25)
+  expect(finishes).toEqual([true])
+  expect(saves.slice(1).every((save) => save.complete === undefined)).toBe(true)
+})
+
+test('a tab that stays where it is goes on being told', async () => {
+  const { saver, saves, places, settle } = open({ answers: [elsewhere, elsewhere], stays: true })
+  saver.finish(true)
+  await settle()
+  saver.finish(false)
+  await settle()
+  expect(places).toHaveLength(2)
+  expect(saves.map((save) => save.known)).toEqual([null, null])
 })

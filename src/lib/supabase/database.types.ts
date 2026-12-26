@@ -67,14 +67,14 @@ isOneToOne: false
                   ]
                 },"progress": {
                   Row: {
-                    "completed_at": string | null,"created_at": string,"episode_id": string,"id": string,"owner_id": string,"position_seconds": number,"recorded_at": string
+                    "completed_at": string | null,"created_at": string,"episode_id": string,"id": string,"owner_id": string,"position_seconds": number,"recorded_at": string,"tab": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"created_at"?: string,"episode_id": string,"id"?: string,"owner_id"?: string,"position_seconds": number,"recorded_at": string
+                    "completed_at"?: string | null,"created_at"?: string,"episode_id": string,"id"?: string,"owner_id"?: string,"position_seconds": number,"recorded_at": string,"tab"?: string | null
                   }
                   Update: {
-                    "completed_at"?: string | null,"created_at"?: string,"episode_id"?: string,"id"?: string,"owner_id"?: string,"position_seconds"?: number,"recorded_at"?: string
+                    "completed_at"?: string | null,"created_at"?: string,"episode_id"?: string,"id"?: string,"owner_id"?: string,"position_seconds"?: number,"recorded_at"?: string,"tab"?: string | null
                   }
                   Relationships: [
                     {
@@ -192,7 +192,9 @@ isOneToOne: false
 { Args: { "p_ids": (string)[] }; Returns: undefined
                            },
 "save_progress":
-{ Args: { "p_complete"?: boolean,"p_episode_id": string,"p_position": number,"p_recorded_at": string }; Returns: undefined
+{ Args: { "p_complete"?: boolean,"p_episode_id": string,"p_known"?: string,"p_position": number,"p_recorded_at": string,"p_tab"?: string }; Returns: {
+              "finished": boolean,"position_seconds": number,"recorded_at": string
+            }[]
                            }
           }
           Enums: {

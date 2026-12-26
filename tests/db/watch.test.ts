@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { POST } from '@/app/api/progress/route'
 import { currentSettings } from '@/server/person'
@@ -87,6 +88,21 @@ describe('saving a place', () => {
     expect(await progressOf()).toMatchObject([{ position_seconds: 70 }])
   })
 
+  test('a tab that plays on from an old place gets the newer one as its answer', async () => {
+    const [laptop, phone] = [randomUUID(), randomUUID()]
+    await save({ position: 10, tab: laptop, known: null })
+    const { recordedAt } = (await getEpisode(first))!
+    await save({ position: 70, tab: phone, known: recordedAt })
+    const answer = await save({ position: 11, tab: laptop, known: null })
+    expect(answer.status).toBe(409)
+    const place = await answer.json()
+    expect(place).toEqual({ position: 70, finished: false, recordedAt: (await getEpisode(first))!.recordedAt })
+    expect(await progressOf()).toMatchObject([{ position_seconds: 70 }])
+    expect((await save({ position: 71, tab: laptop, known: place.recordedAt })).status).toBe(204)
+    // The time was spent all the same.
+    expect(await watchedOf()).toMatchObject([{ seconds_watched: 40 }])
+  })
+
   test('an episode is finished, stays finished when watched again, and can be made unfinished', async () => {
     await save({ position: 90, complete: true })
     const [finished] = await progressOf()
@@ -111,6 +127,8 @@ describe('saving a place', () => {
       { watched: -1 },
       { watched: 90_000 },
       { complete: 'yes' },
+      { tab: 'x' },
+      { known: 'yesterday' },
     ])
       expect((await save(wrong)).status, JSON.stringify(wrong)).toBe(400)
     expect((await post('not json')).status).toBe(400)

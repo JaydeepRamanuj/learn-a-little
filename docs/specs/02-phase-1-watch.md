@@ -14,7 +14,7 @@ Column types: seconds are `numeric(10,3)`, sizes `bigint`, times `timestamptz`.
 | `episodes` | series_id, title, kind (`video`/`audio`), position int, duration_seconds, poster_storage_id? | duration is the sum of its parts, set by the database |
 | `episode_parts` | episode_id, part_index int, storage_id, start_seconds, duration_seconds, bytes | unique (episode_id, part_index); index from 0 with no gaps |
 | `episode_origins` | episode_id unique, google_account, notebook_url, prompt, generated_at date | separate table so that phase 5 viewers never see it |
-| `progress` | episode_id, position_seconds, completed_at?, recorded_at | unique (episode_id, owner_id) |
+| `progress` | episode_id, position_seconds, completed_at?, recorded_at, tab? | unique (episode_id, owner_id) |
 | `watch_log` | episode_id, day date, seconds_watched | unique (episode_id, owner_id, day). Here from phase 1 so the weekly goal has history |
 | `user_settings` | owner_id pk, is_owner bool (set only by `owner:create`), timezone, playback_speed, pause_while_typing bool, weekly_goal_minutes | created on first load |
 | `storage_deletions` | storage_id, not_before, attempts, last_error | see architecture |
@@ -28,7 +28,9 @@ create_episode(p_series_id uuid, p_title text, p_kind text, p_parts jsonb, p_pos
   -- Also works with the secret key: the owner is taken from the series
 reorder_series(p_ids uuid[]) returns void            -- must be exactly the owner's series
 reorder_episodes(p_series_id uuid, p_ids uuid[]) returns void
-save_progress(p_episode_id uuid, p_position numeric, p_recorded_at timestamptz, p_complete boolean default null) returns void
+save_progress(p_episode_id uuid, p_position numeric, p_recorded_at timestamptz, p_complete boolean default null,
+              p_tab uuid default null, p_known timestamptz default null)
+  returns table (position_seconds numeric, recorded_at timestamptz, finished boolean)   -- a row only when left behind (D42)
 log_watch(p_episode_id uuid, p_day date, p_seconds numeric) returns void
 ```
 
@@ -98,6 +100,7 @@ export class PlayerController {
 - Seeking across a join while playing keeps playing at the same speed. Seeking quickly several times lands on the last target.
 - Speeds 0.75, 1, 1.25, 1.5, 1.75, 2, in a shadcn Select. Remembered in `user_settings`.
 - **Saving position:** every 10 seconds while playing, on pause, on seek, and when the page is hidden (`sendBeacon`). A failed save retries with the next one.
+- **Two devices:** a save from a tab that hasn't seen the newest place is refused, and answered with that place. The tab stops, goes there and says so (D42).
 - **Complete** when playback (not a seek) reaches 90% or runs on to the end (D35), or by "Finish episode". Rewatching keeps it complete. "Mark as not finished" clears it.
 - Opening an episode resumes at the saved position; a completed one starts from 0. `?t=` wins over both.
 - When an episode ends: 5-second countdown to the next, cancellable, with "Play now". The last episode ends with a link back to the series.

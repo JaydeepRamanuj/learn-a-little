@@ -6,5 +6,7 @@ export async function POST(request: Request) {
   if (!(await currentPerson())) return new Response(null, { status: 401 })
   const wanted = progressInput.safeParse(await request.json().catch(() => null))
   if (!wanted.success) return new Response(null, { status: 400 })
-  return new Response(null, { status: (await recordProgress(wanted.data)) ? 204 : 404 })
+  const outcome = await recordProgress(wanted.data)
+  if (typeof outcome === 'object') return Response.json(outcome, { status: 409 })
+  return new Response(null, { status: outcome === 'saved' ? 204 : 404 })
 }
