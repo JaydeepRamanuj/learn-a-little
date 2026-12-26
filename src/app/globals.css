@@ -115,6 +115,53 @@
   --raised: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 34px -14px rgb(0 0 0 / 70%);
 }
 
+/* The colours of the drawings that stand in for covers and pictures. The same in both themes. */
+[data-art='arcs'] {
+  --art-ground: #07363c;
+  --art-main: #5ec5cd;
+  --art-accent: #ffb93b;
+}
+[data-art='net'] {
+  --art-ground: #d3e9ea;
+  --art-main: #0a6470;
+  --art-accent: #ec9c00;
+}
+[data-art='tokens'] {
+  --art-ground: #fbe6b8;
+  --art-main: #6e4300;
+  --art-accent: #0a6470;
+}
+[data-art='scatter'] {
+  --art-ground: #0e2a47;
+  --art-main: #9cc7ff;
+  --art-accent: #ffb93b;
+}
+[data-art='stack'] {
+  --art-ground: #dde9dc;
+  --art-main: #2b6146;
+  --art-accent: #ec9c00;
+}
+[data-art='curve'] {
+  --art-ground: #0a6470;
+  --art-main: #d3e9ea;
+  --art-accent: #ffb93b;
+}
+[data-art='fork'] {
+  --art-ground: #f6dad2;
+  --art-main: #8e2f21;
+  --art-accent: #0a6470;
+}
+[data-art='loop'] {
+  --art-ground: #ffb93b;
+  --art-main: #3b2500;
+  --art-accent: #0a6470;
+}
+[data-art='wave'] {
+  --art-ground: #23203f;
+  --art-main: #b9b2f4;
+  --art-accent: #ffb93b;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;

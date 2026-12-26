@@ -249,8 +249,14 @@ describe('where an episode came from', () => {
     const { id } = await good(createSeries({ title: 'Links', description: '' }))
     const input = { episodeId: await addEpisode(id, 'One'), ...origin, wholeSeries: false }
     for (const notebookUrl of ['javascript:alert(1)', 'example.com', 'ftp://example.com'])
-      expect(await saveOrigin({ ...input, notebookUrl })).toEqual(refused)
-    expect(await saveOrigin({ ...input, generatedAt: '2026-02-31' })).toEqual(refused)
+      expect(await saveOrigin({ ...input, notebookUrl })).toEqual({
+        ok: false,
+        message: 'Use a full link to the notebook, starting with https://',
+      })
+    expect(await saveOrigin({ ...input, generatedAt: '2026-02-31' })).toEqual({
+      ok: false,
+      message: "This date doesn't exist.",
+    })
   })
 })
 

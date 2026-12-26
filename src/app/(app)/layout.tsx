@@ -4,13 +4,17 @@ import { Logo } from '@/components/shell/logo'
 import { Dock, TopNavigation } from '@/components/shell/navigation'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { Button } from '@/components/ui/button'
+import { Toaster } from '@/components/ui/sonner'
+import { AddEpisodesButton, UploadsProvider } from '@/components/uploads/uploads'
 import { signOut } from '@/server/auth'
+import { listSeries } from '@/server/library'
 import { requirePerson } from '@/server/person'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requirePerson()
+  const series = await listSeries()
   return (
-    <>
+    <UploadsProvider series={series.map(({ id, slug, title }) => ({ id, slug, title }))}>
       <a
         href="#main"
         className="sr-only z-50 rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
@@ -30,6 +34,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <LogOut />
               </Button>
             </form>
+            <span className="ml-1.5 flex">
+              <AddEpisodesButton inTopBar />
+            </span>
           </div>
         </div>
       </header>
@@ -37,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {children}
       </main>
       <Dock />
-    </>
+      <Toaster position="bottom-center" mobileOffset={{ bottom: '92px' }} />
+    </UploadsProvider>
   )
 }

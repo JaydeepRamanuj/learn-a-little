@@ -6,7 +6,7 @@ import { admin, must, removePerson, signedOut } from './helpers'
 const email = `new-owner-${randomUUID()}@example.com`
 let id: string | undefined
 afterAll(async () => {
-  if (id) await removePerson({ id, email, client: signedOut() })
+  if (id) await removePerson({ id })
 })
 
 /** Runs the real command, with the password coming from a pipe instead of the keyboard. */

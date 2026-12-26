@@ -7,6 +7,7 @@ export type Client = SupabaseClient<Database>
 export interface Person {
   id: string
   email: string
+  password: string
   client: Client
 }
 
@@ -29,11 +30,11 @@ export async function createPerson(name: string): Promise<Person> {
   const client = signedOut()
   const signIn = await client.auth.signInWithPassword({ email, password })
   if (signIn.error) throw signIn.error
-  return { id: data.user.id, email, client }
+  return { id: data.user.id, email, password, client }
 }
 
 /** Removes the person and, through cascades, everything they own. */
-export async function removePerson(person: Person | undefined) {
+export async function removePerson(person: { id: string } | undefined) {
   if (!person) return
   const { error } = await admin.auth.admin.deleteUser(person.id)
   if (error) throw error

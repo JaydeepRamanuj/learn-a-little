@@ -1,0 +1,88 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState, type ReactElement } from 'react'
+import { FormMessage } from '@/components/form-message'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { useSave } from '@/hooks/use-save'
+import { createSeries, updateSeries } from '@/server/series'
+
+/** Makes a series, or changes the one given. `trigger` is the button that opens it. */
+export function SeriesDialog({
+  series,
+  trigger,
+}: {
+  series?: { id: string; title: string; description: string }
+  trigger: ReactElement
+}) {
+  const [open, setOpen] = useState(false)
+  const { save, pending, message, clear } = useSave()
+  const router = useRouter()
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const values = { title: String(form.get('title')), description: String(form.get('description')) }
+    if (series)
+      save(
+        () => updateSeries({ id: series.id, ...values }),
+        () => setOpen(false),
+      )
+    else
+      save(
+        () => createSeries(values),
+        ({ slug }) => {
+          setOpen(false)
+          router.push(`/series/${slug}`)
+        },
+      )
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        clear()
+        setOpen(next)
+      }}
+    >
+      <DialogTrigger render={trigger} />
+      <DialogContent>
+        <DialogTitle>{series ? 'Edit series' : 'New series'}</DialogTitle>
+        <form onSubmit={submit}>
+          <FieldGroup>
+            <FormMessage>{message}</FormMessage>
+            <Field>
+              <FieldLabel htmlFor="series-title" className="text-base font-semibold">
+                Title
+              </FieldLabel>
+              <Input id="series-title" name="title" defaultValue={series?.title} maxLength={300} required />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="series-description" className="text-base font-semibold">
+                What it is about <span className="font-normal text-muted-foreground">(optional)</span>
+              </FieldLabel>
+              <Textarea
+                id="series-description"
+                name="description"
+                defaultValue={series?.description}
+                maxLength={5000}
+                rows={3}
+              />
+            </Field>
+            <DialogFooter>
+              <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+              <Button type="submit" disabled={pending}>
+                {pending ? 'Saving…' : series ? 'Save' : 'Create series'}
+              </Button>
+            </DialogFooter>
+          </FieldGroup>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

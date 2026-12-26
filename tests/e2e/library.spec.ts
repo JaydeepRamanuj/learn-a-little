@@ -1,0 +1,333 @@
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, type Page } from '@playwright/test'
+import { admin, createEpisode, createPerson, createSeries, must, removePerson } from '../db/helpers'
+import { makeAudio, makeVideo } from '../helpers/media'
+import { filesOf, stored, test } from './library-person'
+
+let folder: string
+test.beforeAll(() => {
+  folder = mkdtempSync(join(tmpdir(), 'library-'))
+})
+test.afterAll(() => rmSync(folder, { recursive: true, force: true }))
+
+const rows = (page: Page) => page.getByRole('tabpanel').getByRole('listitem')
+const names = async (page: Page) => (await rows(page).getByRole('link').allTextContents()).filter(Boolean)
+const chooseFiles = (page: Page, files: string[]) =>
+  page.getByLabel('Videos or audio', { exact: true }).setInputFiles(files)
+
+/** The list starts listening to the arrow keys a moment after it says "Picked up", sooner than a person could press. */
+const moveDown = (page: Page, says: string) =>
+  expect(async () => {
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByText(says)).toBeAttached({ timeout: 1000 })
+  }).toPass({ timeout: 5000 })
+
+/** Holds uploads back until the test lets them go. */
+async function holdUploads(page: Page) {
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/dev-storage', async (route) => {
+    await released
+    await route.continue().catch(() => {})
+  })
+  return release
+}
+
+test('a library is made from nothing: a series, two videos, and one that is too large', async ({ page, person }) => {
+  const problems: string[] = []
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
+  page.on('pageerror', (error) => problems.push(error.message))
+
+  await expect(page.getByText('Your library is empty')).toBeVisible()
+  await page.getByRole('main').getByRole('button', { name: 'New series' }).click()
+  await page.getByLabel('Title').fill('Building AI agents')
+  await page.getByLabel('What it is about').fill('Tools and memory.')
+  await page.getByRole('button', { name: 'Create series' }).click()
+  await expect(page).toHaveURL('/series/building-ai-agents')
+  await expect(page.getByRole('heading', { level: 1, name: 'Building AI agents' })).toBeVisible()
+  await expect(page.getByText('Tools and memory.')).toBeVisible()
+
+  // 10 comes first in the alphabet and in the choice of files, but not in the series.
+  const ten = makeVideo(folder, { name: '10 - Memory_and_context.mp4' })
+  const two = makeVideo(folder, { name: '2 - Tools.mp4', seconds: 3 })
+  const large = join(folder, '3 - Too large.mp4')
+  writeFileSync(large, '')
+  truncateSync(large, 142_000_000)
+  const release = await holdUploads(page)
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add episodes' })
+  await expect(dialog.getByRole('button', { name: 'Building AI agents' })).toHaveAttribute('aria-pressed', 'true')
+  await chooseFiles(page, [ten, large, two])
+  const files = dialog.getByRole('list', { name: 'Files' }).getByRole('listitem')
+  await expect(files).toHaveCount(3)
+  await expect(files.nth(1)).toContainText('142 MB')
+  await expect(files.nth(1)).toContainText('pnpm ingest ./downloads --series building-ai-agents')
+
+  // Closing the dialog stops nothing.
+  await dialog.getByRole('button', { name: 'Close' }).last().click()
+  await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Add episodes, 2 uploading' }).click()
+  await expect(files).toHaveCount(3)
+  release()
+  await expect(files.filter({ hasText: 'Added' })).toHaveCount(2)
+  await dialog.getByRole('button', { name: 'Close' }).last().click()
+
+  await expect(rows(page)).toHaveCount(2)
+  await expect.poll(() => names(page)).toEqual(['1. Tools', '2. Memory and context'])
+  await expect(rows(page).first()).toContainText('0:03')
+  // The picture was taken from the video on this device.
+  const picture = rows(page).first().locator('img')
+  await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(320)
+
+  await page.reload()
+  await expect.poll(() => names(page)).toEqual(['1. Tools', '2. Memory and context'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  for (const control of await page.getByRole('main').locator('a:visible, button:visible').all()) {
+    const box = (await control.boundingBox())!
+    expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(44)
+  }
+  // Two videos and two pictures, and nothing of the one that was too large.
+  expect(await filesOf(person)).toHaveLength(4)
+  expect(problems).toEqual([])
+})
+
+test('deleting a series says what goes with it, and its files leave storage', async ({ page, person }) => {
+  await page.getByRole('main').getByRole('button', { name: 'New series' }).click()
+  await page.getByLabel('Title').fill('Short lived')
+  await page.getByRole('button', { name: 'Create series' }).click()
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+  await chooseFiles(page, [makeVideo(folder, { name: 'a.mp4' }), makeAudio(folder, 'b.m4a')])
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Added', { exact: true })).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  const files = await filesOf(person)
+  expect(files).toHaveLength(3)
+
+  await page.getByRole('main').getByRole('button', { name: 'Delete' }).click()
+  const question = page.getByRole('alertdialog', { name: 'Delete “Short lived”?' })
+  await expect(question).toContainText('Its 2 episodes are deleted too')
+  await question.getByRole('button', { name: 'Keep it' }).click()
+  await expect(question).toBeHidden()
+  await page.getByRole('main').getByRole('button', { name: 'Delete' }).click()
+  await question.getByRole('button', { name: 'Delete series' }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByText('Your library is empty')).toBeVisible()
+  await expect.poll(() => filesOf(person)).toEqual([])
+  for (const file of files) await expect(stored.confirmUpload(file)).rejects.toThrow()
+})
+
+test('an upload can be cancelled, and one that lost its connection tried again', async ({ page, person }) => {
+  const series = await createSeries(person, 'Shaky')
+  await page.goto(`/series/${series.slug}`)
+  await holdUploads(page)
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+  const video = makeVideo(folder, { name: 'c.mp4' })
+  await chooseFiles(page, [video])
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Cancel c.mp4' }).click()
+  await expect(dialog.getByRole('listitem')).toHaveCount(0)
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await page.route('**/api/dev-storage', (route) => route.abort())
+  await chooseFiles(page, [video])
+  await expect(dialog.getByText('The upload stopped. Check your connection, then try again.')).toBeVisible()
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await dialog.getByRole('button', { name: 'Try c.mp4 again' }).click()
+  await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(rows(page)).toHaveCount(1)
+})
+
+test('a video this browser can’t show is refused or saved, never stuck', async ({ page, person }) => {
+  const series = await createSeries(person, 'Odd files')
+  await page.goto(`/series/${series.slug}`)
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+  const text = join(folder, 'text.mp4')
+  writeFileSync(text, 'not a video')
+  const pdf = join(folder, 'paper.pdf')
+  writeFileSync(pdf, 'not a video')
+  await chooseFiles(page, [text, pdf])
+  const files = page.getByRole('dialog').getByRole('listitem')
+  await expect(files.filter({ hasText: 'text.mp4' })).toContainText('Not added')
+  await expect(files.filter({ hasText: 'paper.pdf' })).toContainText("This type of file can't be added.")
+})
+
+test('leaving while something uploads asks first', async ({ page, person }) => {
+  const series = await createSeries(person, 'Waiting')
+  await page.goto(`/series/${series.slug}`)
+  await holdUploads(page)
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+  await chooseFiles(page, [makeVideo(folder, { name: 'd.mp4' })])
+  await expect(page.getByRole('button', { name: 'Cancel d.mp4' })).toBeVisible()
+  const asked = page.waitForEvent('dialog')
+  const leaving = page.reload().catch(() => {})
+  const question = await asked
+  expect(question.type()).toBe('beforeunload')
+  await question.accept()
+  await leaving
+})
+
+test('a series can be made from the add dialog, before there is any', async ({ page, person }) => {
+  await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add episodes' })
+  await dialog.getByLabel('Title of the new series').fill('इतिहास')
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'इतिहास' })).toHaveAttribute('aria-pressed', 'true')
+  await chooseFiles(page, [makeAudio(folder, 'e.mp3')])
+  await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'इतिहास' }).click()
+  await expect(page).toHaveURL(/\/series\/series-[a-z0-9]{8}$/)
+  await expect(rows(page)).toHaveCount(1)
+  expect(must(await admin.from('series').select('title').eq('owner_id', person.id))).toEqual([{ title: 'इतिहास' }])
+})
+
+test('episodes are put in another order by keyboard and by dragging, and it stays', async ({ page, person }, info) => {
+  const series = await createSeries(person, 'Order')
+  for (const title of ['One', 'Two', 'Three']) await createEpisode(person, series.id, [60], title)
+  await page.goto(`/series/${series.slug}`)
+  await page.getByRole('button', { name: 'Change order' }).click()
+  const order = async () => (await rows(page).allTextContents()).map((text) => text.replace(/^\d\./, ''))
+  const saved = async () =>
+    must(await admin.from('episodes').select('title').eq('series_id', series.id).order('position')).map(
+      (row) => row.title,
+    )
+
+  await page.getByRole('button', { name: 'Move One' }).focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByText('Picked up One, 1 of 3.')).toBeAttached()
+  await moveDown(page, 'One is now 2 of 3.')
+  await page.keyboard.press('Space')
+  await expect.poll(order).toEqual(['Two', 'One', 'Three'])
+  await expect.poll(saved).toEqual(['Two', 'One', 'Three'])
+  await expect(page.getByRole('button', { name: 'Move One' })).toBeFocused()
+
+  const from = (await page.getByRole('button', { name: 'Move Three' }).boundingBox())!
+  const to = (await page.getByRole('button', { name: 'Move Two' }).boundingBox())!
+  const middle = (box: typeof from) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+  if (info.project.name === 'phone') {
+    // A real finger, as the browser sees it.
+    const touch = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) =>
+      touch.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+    await send('touchStart', middle(from))
+    for (let step = 1; step <= 8; step++)
+      await send('touchMove', {
+        x: middle(from).x,
+        y: middle(from).y + ((middle(to).y - 5 - middle(from).y) * step) / 8,
+      })
+    await expect(page.getByText('Three is now 1 of 3.')).toBeAttached()
+    await send('touchEnd')
+  } else {
+    await page.mouse.move(middle(from).x, middle(from).y)
+    await page.mouse.down()
+    await page.mouse.move(middle(to).x, middle(to).y - 5, { steps: 8 })
+    await expect(page.getByText('Three is now 1 of 3.')).toBeAttached()
+    await page.mouse.up()
+  }
+  await expect.poll(order).toEqual(['Three', 'Two', 'One'])
+  await expect.poll(saved).toEqual(['Three', 'Two', 'One'])
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect.poll(() => names(page)).toEqual(['1. Three', '2. Two', '3. One'])
+})
+
+test('an order that can’t be saved goes back, and says so', async ({ page, person }) => {
+  for (const title of ['First', 'Second']) await createSeries(person, title)
+  await page.reload()
+  await page.getByRole('button', { name: 'Change order' }).click()
+  const order = async () =>
+    (await page.getByRole('main').getByRole('listitem').allTextContents()).map((text) => text.replace(/^\d\./, ''))
+  await page.route('/', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()))
+  await page.getByRole('button', { name: 'Move First' }).focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByText('Picked up First, 1 of 2.')).toBeAttached()
+  await moveDown(page, 'First is now 2 of 2.')
+  await page.keyboard.press('Space')
+  await expect(page.getByText("The new order wasn't saved, so it is back as it was.")).toBeVisible()
+  await expect.poll(order).toEqual(['First', 'Second'])
+
+  await page.unrouteAll()
+  await page.keyboard.press('Space')
+  await expect(page.getByText('Picked up First, 1 of 2.')).toBeAttached()
+  await moveDown(page, 'First is now 2 of 2.')
+  await page.keyboard.press('Space')
+  await expect.poll(order).toEqual(['Second', 'First'])
+})
+
+test('a series and an episode can be renamed, and an episode deleted', async ({ page, person }) => {
+  const series = await createSeries(person, 'Old name')
+  for (const title of ['Keep', 'Drop']) await createEpisode(person, series.id, [60], title)
+  await page.goto(`/series/${series.slug}`)
+  await page.getByRole('main').getByRole('button', { name: 'Edit' }).click()
+  await page.getByLabel('Title').fill('New name')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'New name' })).toBeVisible()
+  await expect(page).toHaveURL(`/series/${series.slug}`)
+
+  await page.getByRole('button', { name: 'More for Keep' }).click()
+  await page.getByRole('menuitem', { name: 'Rename' }).click()
+  await expect(page.getByLabel('Title')).toBeFocused()
+  await page.getByLabel('Title').fill('Kept')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('link', { name: '1. Kept' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More for Kept' })).toBeFocused()
+
+  await page.getByRole('button', { name: 'More for Drop' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete episode' }).click()
+  await expect(rows(page)).toHaveCount(1)
+})
+
+test('where an episode came from is kept, copied and given to the whole series', async ({ page, person, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const series = await createSeries(person, 'Origins')
+  for (const title of ['One', 'Two']) await createEpisode(person, series.id, [60], title)
+  await page.goto(`/series/${series.slug}`)
+  const open = async (title: string) => {
+    await page.getByRole('button', { name: `More for ${title}` }).click()
+    await page.getByRole('menuitem', { name: 'Where this came from' }).click()
+  }
+  const dialog = page.getByRole('dialog', { name: 'Where this came from' })
+  await open('One')
+  await dialog.getByLabel('Google account').fill('Account 1')
+  await dialog.getByLabel('Created on').fill('2026-12-20')
+  await dialog.getByLabel('Notebook link').fill('example.com')
+  await dialog.getByLabel('Prompt used').fill('Explain tokens slowly.')
+  await dialog.getByRole('button', { name: 'Copy prompt' }).click()
+  await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Explain tokens slowly.')
+
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog.getByText('Use a full link to the notebook, starting with https://')).toBeVisible()
+  // Nothing typed is lost.
+  await expect(dialog.getByLabel('Google account')).toHaveValue('Account 1')
+  await dialog.getByLabel('Notebook link').fill('https://example.com/notebook')
+  await dialog.getByRole('checkbox', { name: 'Apply to all episodes in this series' }).check()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+
+  await open('Two')
+  await expect(dialog.getByLabel('Prompt used')).toHaveValue('Explain tokens slowly.')
+  await expect(dialog.getByLabel('Created on')).toHaveValue('2026-12-20')
+  await expect(dialog.getByRole('link', { name: 'Open the notebook' })).toHaveAttribute(
+    'href',
+    'https://example.com/notebook',
+  )
+})
+
+test('someone else’s series doesn’t exist for you', async ({ page, person }) => {
+  const other = await createPerson('other')
+  try {
+    const { slug } = await createSeries(other, 'Private')
+    await page.goto(`/series/${slug}`)
+    await expect(page.getByRole('heading', { name: "This page doesn't exist" })).toBeVisible()
+    // The same page with a series of one's own, to be sure that the address was right.
+    const own = await createSeries(person, 'Mine')
+    await page.goto(`/series/${own.slug}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Mine' })).toBeVisible()
+  } finally {
+    await removePerson(other)
+  }
+})

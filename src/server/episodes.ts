@@ -29,12 +29,15 @@ const order = z.object({ seriesId: z.uuid(), ids: z.array(z.uuid()) })
 const origin = z.object({
   episodeId: z.uuid(),
   googleAccount: z.string().trim().max(320, 'This account is too long. Use 320 characters or fewer.'),
-  notebookUrl: z.union(
-    [z.literal(''), z.url({ protocol: /^https?$/ }).max(2000)],
-    'Use a full link to the notebook, starting with https://',
-  ),
+  // z.union passes on the message of the option that came closest, so it belongs there.
+  notebookUrl: z.union([
+    z.literal(''),
+    z
+      .url({ protocol: /^https?$/, error: 'Use a full link to the notebook, starting with https://' })
+      .max(2000, 'This link is too long. Use 2,000 characters or fewer.'),
+  ]),
   prompt: z.string().max(50_000, 'This prompt is too long. Use 50,000 characters or fewer.'),
-  generatedAt: z.union([z.literal(''), z.iso.date()], "This date doesn't exist."),
+  generatedAt: z.union([z.literal(''), z.iso.date("This date doesn't exist.")]),
   wholeSeries: z.boolean(),
 })
 const NOT_THERE = no("This episode isn't there any more. Reload the page.")

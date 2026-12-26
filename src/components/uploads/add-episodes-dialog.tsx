@@ -1,0 +1,263 @@
+'use client'
+
+import { RotateCw, Upload, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { CopyButton } from '@/components/copy-button'
+import { FormMessage } from '@/components/form-message'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useSave } from '@/hooks/use-save'
+import { ACCEPT } from '@/lib/uploads/files'
+import type { QueueItem, TargetSeries, UploadQueue } from '@/lib/uploads/queue'
+import { cn } from '@/lib/utils'
+import { createSeries } from '@/server/series'
+
+const NEW = 'new'
+
+export function AddEpisodesDialog({
+  open,
+  onOpenChange,
+  series,
+  here,
+  queue,
+  items,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  series: TargetSeries[]
+  /** The series to start with. */
+  here: TargetSeries | undefined
+  queue: UploadQueue
+  items: readonly QueueItem[]
+}) {
+  const [target, setTarget] = useState<TargetSeries | typeof NEW | undefined>(here ?? (series.length ? undefined : NEW))
+  const [over, setOver] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  const ready = target && target !== NEW ? target : undefined
+  // One that was just made may not be in the list yet.
+  const choices = ready && !series.some((one) => one.id === ready.id) ? [...series, ready] : series
+
+  const add = (files: FileList | null) => {
+    if (files?.length && ready) queue.add([...files], ready)
+  }
+  const done = items.filter((item) => item.status === 'done').length
+  const sendable = items.filter((item) => item.status !== 'too-large' && item.status !== 'refused').length
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        // Also outside the box below, or the browser would leave the app to open the file.
+        onDragOver={(event) => {
+          event.preventDefault()
+          setOver(true)
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false)
+        }}
+        onDrop={(event) => {
+          event.preventDefault()
+          setOver(false)
+          add(event.dataTransfer.files)
+        }}
+      >
+        <DialogTitle>Add episodes</DialogTitle>
+        <div>
+          <h3 id="add-to" className="mb-2 text-base">
+            Add to
+          </h3>
+          <ToggleGroup
+            aria-labelledby="add-to"
+            variant="outline"
+            className="-m-1 max-h-55 w-[calc(100%+0.5rem)] flex-wrap overflow-y-auto p-1"
+            value={target ? [target === NEW ? NEW : target.id] : []}
+            onValueChange={([id]) => {
+              // Pressing the chosen one again keeps it.
+              if (id) setTarget(id === NEW ? NEW : choices.find((one) => one.id === id))
+            }}
+          >
+            {choices.map((one) => (
+              <ToggleGroupItem key={one.id} value={one.id} className="max-w-full shrink">
+                <span className="truncate">{one.title}</span>
+              </ToggleGroupItem>
+            ))}
+            <ToggleGroupItem value={NEW}>New series</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        {target === NEW ? (
+          <NewSeries onMade={setTarget} />
+        ) : (
+          <Button
+            variant="outline"
+            disabled={!ready}
+            onClick={() => picker.current?.click()}
+            className={cn(
+              'h-auto w-full flex-col gap-0 rounded-xl border-2 border-dashed bg-transparent p-6 whitespace-normal hover:border-primary hover:bg-transparent',
+              over && ready && 'border-primary bg-brand-soft',
+            )}
+          >
+            <Upload className="mb-2 size-6.5 text-brand-text" />
+            Choose videos or audio
+            <span className="text-sm font-normal text-muted-foreground">
+              {ready ? 'Or drop them here. Up to 100 MB each' : 'Choose a series first'}
+            </span>
+          </Button>
+        )}
+        <Input
+          ref={picker}
+          type="file"
+          multiple
+          accept={ACCEPT}
+          aria-label="Videos or audio"
+          className="hidden"
+          onChange={(event) => {
+            add(event.target.files)
+            // So that the same file can be chosen again.
+            event.target.value = ''
+          }}
+        />
+        {items.length > 0 && (
+          <ul aria-label="Files" className="divide-y">
+            {items.map((item) => (
+              <QueueRow
+                key={item.id}
+                item={item}
+                queue={queue}
+                showSeries={items.some((other) => other.series.id !== item.series.id)}
+              />
+            ))}
+          </ul>
+        )}
+        <p role="status" className="sr-only">
+          {sendable > 0 && `${done} of ${sendable} added`}
+        </p>
+        <DialogFooter>
+          {queue.busy && (
+            <p className="mr-auto self-center text-sm text-muted-foreground">
+              You can close this and look around. Keep the app open until it is done.
+            </p>
+          )}
+          <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function NewSeries({ onMade }: { onMade: (series: TargetSeries) => void }) {
+  const { save, pending, message } = useSave()
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        const title = String(new FormData(event.currentTarget).get('title')).trim()
+        save(
+          () => createSeries({ title, description: '' }),
+          (made) => onMade({ ...made, title }),
+        )
+      }}
+      className="flex flex-col gap-3"
+    >
+      <FormMessage>{message}</FormMessage>
+      <Field>
+        <FieldLabel htmlFor="new-series" className="text-base font-semibold">
+          Title of the new series
+        </FieldLabel>
+        <div className="flex gap-2">
+          <Input id="new-series" name="title" maxLength={300} required autoComplete="off" />
+          <Button type="submit" disabled={pending}>
+            {pending ? 'Making…' : 'Create'}
+          </Button>
+        </div>
+      </Field>
+    </form>
+  )
+}
+
+/** Rounded up, so that a file just over the limit doesn't seem to fit. */
+const sizeOf = (bytes: number) => `${Math.max(1, Math.ceil(bytes / 1_000_000))} MB`
+
+function stateOf(item: QueueItem): string {
+  switch (item.status) {
+    case 'waiting':
+      return `Waiting, ${sizeOf(item.bytes)}`
+    case 'sending':
+      return `${Math.floor(item.progress * 100)}%`
+    case 'saving':
+      return 'Saving…'
+    case 'done':
+      return 'Added'
+    case 'failed':
+      return 'Not added'
+    case 'too-large':
+      return sizeOf(item.bytes)
+    case 'refused':
+      return 'Not added'
+  }
+}
+
+function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQueue; showSeries: boolean }) {
+  const { status } = item
+  const underway = status === 'waiting' || status === 'sending'
+  const command = `pnpm ingest ./downloads --series ${item.series.slug}`
+  return (
+    <li className="py-2" aria-label={item.name}>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="leading-snug font-medium wrap-anywhere">{item.name}</p>
+          {showSeries && <p className="truncate text-sm text-muted-foreground">{item.series.title}</p>}
+        </div>
+        <span
+          className={cn(
+            'shrink-0 rounded-md px-2 py-0.5 text-sm whitespace-nowrap text-muted-foreground tabular-nums',
+            status === 'done' && 'bg-good-soft text-good',
+            (status === 'failed' || status === 'refused' || status === 'too-large') &&
+              'bg-destructive-soft text-destructive',
+          )}
+        >
+          {stateOf(item)}
+        </span>
+        {status === 'failed' && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Try ${item.name} again`}
+            onClick={() => queue.retry(item.id)}
+          >
+            <RotateCw />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground"
+          disabled={status === 'saving'}
+          aria-label={underway ? `Cancel ${item.name}` : `Take ${item.name} off this list`}
+          onClick={() => queue.remove(item.id)}
+        >
+          <X />
+        </Button>
+      </div>
+      {status === 'sending' && (
+        <Progress value={item.progress * 100} aria-label={`${item.name}, sent`} className="mt-1" />
+      )}
+      {item.message && <p className="mt-1 text-sm text-destructive">{item.message}</p>}
+      {status === 'too-large' && (
+        <>
+          <p className="mt-1 mb-2 text-sm text-muted-foreground">
+            Too large to upload here. Run this on your laptop, with the folder the file is in, to shrink and upload it:
+          </p>
+          <div className="flex items-start gap-2">
+            <code className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2.5 font-sans text-base wrap-anywhere">
+              {command}
+            </code>
+            <CopyButton text={command} label="Copy the command" iconOnly />
+          </div>
+        </>
+      )}
+    </li>
+  )
+}
