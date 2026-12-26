@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { storage } from '@/lib/storage'
 import type { Item } from '@/lib/capture/items'
 import type { Material } from '@/lib/materials'
+import { byName, type Tag } from '@/lib/tags'
 import { createClient } from '@/lib/supabase/server'
 import { CAPTURED_COLUMNS, capturedOf, picturesOf } from './capture'
 import { MATERIAL_COLUMNS, materialsOf } from './material-rows'
@@ -12,7 +13,7 @@ export interface SeriesSummary {
   slug: string
   title: string
   onlyAudio: boolean
-  episodes: Omit<EpisodeSummary, 'origin'>[]
+  episodes: Omit<EpisodeSummary, 'origin' | 'tags'>[]
 }
 /** Empty text for what isn't filled in, ready for a form. */
 export interface Origin {
@@ -34,6 +35,8 @@ export interface EpisodeSummary {
   recordedAt: string | null
   posterUrl: string | null
   origin: Origin
+  /** By name. */
+  tags: Tag[]
 }
 export interface SeriesPage {
   id: string
@@ -119,7 +122,8 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
     .from('series')
     .select(
       `id, slug, title, description, ${MATERIAL_COLUMNS},
-       episodes (${EPISODE_COLUMNS}, episode_origins (${ORIGIN_COLUMNS}), ${CAPTURED_COLUMNS}, ${MATERIAL_COLUMNS})`,
+       episodes (${EPISODE_COLUMNS}, episode_origins (${ORIGIN_COLUMNS}), episode_tags (tags (id, name)),
+         ${CAPTURED_COLUMNS}, ${MATERIAL_COLUMNS})`,
     )
     .eq('slug', slug)
     .order('position', { referencedTable: 'episodes' })
@@ -132,7 +136,11 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
   const captured = data.episodes.flatMap(capturedOf)
   return {
     ...data,
-    episodes: data.episodes.map((episode) => ({ ...summaryOf(episode), origin: originOf(episode.episode_origins) })),
+    episodes: data.episodes.map((episode) => ({
+      ...summaryOf(episode),
+      origin: originOf(episode.episode_origins),
+      tags: byName(episode.episode_tags.map(({ tags }) => tags)),
+    })),
     captured,
     pictures: picturesOf(captured),
     materials: [data, ...data.episodes].flatMap(materialsOf),

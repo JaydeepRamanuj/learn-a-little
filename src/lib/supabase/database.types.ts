@@ -45,6 +45,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"episode_tags": {
+                  Row: {
+                    "created_at": string,"episode_id": string,"id": string,"owner_id": string,"tag_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"episode_id": string,"id"?: string,"owner_id"?: string,"tag_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"episode_id"?: string,"id"?: string,"owner_id"?: string,"tag_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "episode_tags_episode_id_fkey"
+      columns: ["episode_id"]
+isOneToOne: false
+      referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "episode_tags_tag_id_fkey"
+      columns: ["tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"episodes": {
                   Row: {
                     "created_at": string,"duration_seconds": number,"id": string,"kind": string,"owner_id": string,"position": number,"poster_storage_id": string | null,"series_id": string,"title": string
@@ -113,14 +139,14 @@ isOneToOne: false
                   ]
                 },"notes": {
                   Row: {
-                    "at_seconds": number,"body_md": string,"created_at": string,"episode_id": string,"frame_storage_id": string | null,"id": string,"kind": string,"owner_id": string,"updated_at": string
+                    "at_seconds": number,"body_md": string,"created_at": string,"episode_id": string,"frame_storage_id": string | null,"id": string,"kind": string,"owner_id": string,"search": unknown,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "at_seconds": number,"body_md": string,"created_at"?: string,"episode_id": string,"frame_storage_id"?: string | null,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
+                    "at_seconds": number,"body_md": string,"created_at"?: string,"episode_id": string,"frame_storage_id"?: string | null,"id"?: string,"kind"?: string,"owner_id"?: string,"search"?: never,"updated_at"?: string
                   }
                   Update: {
-                    "at_seconds"?: number,"body_md"?: string,"created_at"?: string,"episode_id"?: string,"frame_storage_id"?: string | null,"id"?: string,"kind"?: string,"owner_id"?: string,"updated_at"?: string
+                    "at_seconds"?: number,"body_md"?: string,"created_at"?: string,"episode_id"?: string,"frame_storage_id"?: string | null,"id"?: string,"kind"?: string,"owner_id"?: string,"search"?: never,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -193,6 +219,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"tags": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"owner_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"user_settings": {
                   Row: {
                     "created_at": string,"is_owner": boolean,"owner_id": string,"pause_while_typing": boolean,"playback_speed": number,"timezone": string | null,"weekly_goal_minutes": number
@@ -261,6 +301,17 @@ isOneToOne: false
 { Args: { "p_complete"?: boolean,"p_episode_id": string,"p_known"?: string,"p_position": number,"p_recorded_at": string,"p_tab"?: string }; Returns: {
               "finished": boolean,"position_seconds": number,"recorded_at": string
             }[]
+                           },
+"search_all":
+{ Args: { "p_limit": number,"p_query": string }; Returns: {
+              "at_seconds": number,"episode_id": string,"episode_title": string,"kind": string,"rank": number,"series_title": string,"snippet": string
+            }[]
+                           },
+"search_words":
+{ Args: { "p_text": string }; Returns: unknown
+                           },
+"tag_episode":
+{ Args: { "p_episode_id": string,"p_name": string }; Returns: string
                            }
           }
           Enums: {

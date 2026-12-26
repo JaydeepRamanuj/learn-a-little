@@ -33,10 +33,11 @@ interface Case {
 type Row = Record<string, unknown>
 interface Made {
   seriesId: string
-  /** Has one part, origin details, progress, watch time, a note, a mark and a material. */
+  /** Has one part, origin details, progress, watch time, a note, a mark, a tag and a material. */
   episodeId: string
   /** Has nothing attached, so that a second row can be added without breaking a unique rule. */
   bareEpisodeId: string
+  tagId: string
 }
 
 const cases: Record<string, Case> = {
@@ -148,6 +149,18 @@ const cases: Record<string, Case> = {
     }),
     change: { title: 'Taken' },
   },
+  tags: {
+    row: async (owner) => must(await owner.client.from('tags').insert({ name: 'Mine' }).select()),
+    another: async (owner_id) => ({ owner_id, name: `Another ${randomUUID()}` }),
+    change: { name: 'Taken' },
+    standsAlone: true,
+  },
+  episode_tags: {
+    row: async (owner, made) =>
+      must(await owner.client.from('episode_tags').insert({ episode_id: made.episodeId, tag_id: made.tagId }).select()),
+    another: async (owner_id, made) => ({ owner_id, episode_id: made.bareEpisodeId, tag_id: made.tagId }),
+    change: { tag_id: randomUUID() },
+  },
   user_settings: {
     row: async (owner) => must(await owner.client.from('user_settings').insert({ timezone: 'Asia/Kolkata' }).select()),
     another: async (owner_id) => ({ owner_id }),
@@ -204,6 +217,7 @@ beforeAll(async () => {
     seriesId: series.id,
     episodeId: await createEpisode(owner, series.id),
     bareEpisodeId: await createEpisode(owner, series.id),
+    tagId: must(await owner.client.from('tags').insert({ name: 'On an episode' }).select('id').single()).id,
   }
   for (const item of Object.values(cases)) await item.row(owner, made)
 })
@@ -212,7 +226,7 @@ afterAll(async () => {
   await removePerson(second)
 })
 
-test('there are tables to check', () => expect(tables.length).toBeGreaterThanOrEqual(12))
+test('there are tables to check', () => expect(tables.length).toBeGreaterThanOrEqual(14))
 
 test('every table has row-level security, an owner and a creation time', async () => {
   expect(tables.filter((table) => !table.secured)).toEqual([])

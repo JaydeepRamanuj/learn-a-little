@@ -9,7 +9,7 @@ import { CAPTURED_COLUMNS, capturedOf, picturesOf } from './capture'
 import { ORIGIN_COLUMNS, originOf, PROGRESS_COLUMNS, progressOf, type EpisodeSummary } from './library'
 import { MATERIAL_COLUMNS, materialsOf } from './material-rows'
 
-export interface EpisodePage extends EpisodeSummary {
+export interface EpisodePage extends Omit<EpisodeSummary, 'tags'> {
   parts: PlayablePart[]
   /** Its place in the series, from 1. */
   number: number
