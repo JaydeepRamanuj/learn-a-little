@@ -21,7 +21,7 @@
 | 13 Ask and goal | Ask a series, weekly goal | phase 4 | Gemini key (optional) |
 | 14 Offline | Service worker, downloads, sync, phase check | phase 4 | |
 | 15 Share | Invitations, viewer access, phase check | phase 5 | |
-| 16 Release | Full review, deployment guide, pull request, **stop** | all | A `main` branch to merge into |
+| 16 Release | Full review, deployment guide, pull request, **stop** | all | nothing: `main` exists |
 
 ## Order
 

@@ -11,7 +11,17 @@ Files go up and play back privately, and the two risky ideas in the brief are pr
 
 The app runs: sign-in, a shell with an empty library, the whole phase 1 schema, and checks on GitHub. There is no storage, timeline or player code; `src/lib/storage` and `src/lib/timeline` don't exist.
 
-**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`. If the Cloudinary keys are reported as missing, build against the local driver.
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`. The coordinator says the Cloudinary keys are now set in the environment; session 01's container started without them. If they are still reported as missing, build against the local driver.
+
+**The big risk looks settled.** The coordinator tried the real free plan on 26 December 2026 with a throwaway script (signed multipart form, `type=authenticated`):
+
+- signed URL: 200, bytes identical to the original
+- unsigned URL: 401. The same id as a public upload: 404. A changed signature: 401
+- range request: 206, and `Access-Control-Allow-Origin: *`
+- Chromium plays it with `crossOrigin=anonymous`, seeks, and a canvas read works
+- the usage report is readable. Its top-level keys include `plan`, `credits` (`usage`, `limit`, `used_percent`), `storage`, `bandwidth` and `media_limits`
+
+Your live tests still have to pin this down. PDF delivery, Safari and a real iPhone are untested.
 
 What you will use:
 

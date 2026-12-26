@@ -8,12 +8,14 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 
 | What | Proven? | By |
 |---|---|---|
-| Authenticated Cloudinary upload and signed playback on the free plan | no | session 02 |
-| Unsigned URL is refused | no | session 02 |
-| Range requests and cross-origin canvas read from Cloudinary | no | sessions 02, 08 |
+| Authenticated Cloudinary upload and signed playback on the free plan | seen in a probe, no test yet | session 02 |
+| Unsigned URL is refused | seen in a probe, no test yet | session 02 |
+| Range requests and cross-origin canvas read from Cloudinary | seen in a probe, no test yet | sessions 02, 08 |
 | PDF delivery from Cloudinary | no | session 08 |
 | Gemini transcription | no | session 10 |
 | Gemini embeddings and answers | no | session 13 |
+
+The probe: on 26 December 2026 the coordinator session uploaded a 4-second H.264 clip to the real free plan the way a browser would, then deleted it. The signed URL gave the original bytes, the unsigned one and a changed signature gave 401, a range request gave 206, and `Access-Control-Allow-Origin` was `*`. Chromium played it with `crossOrigin=anonymous`, seeked, and read a frame through a canvas. Not tried: Safari or a real iPhone.
 
 ## The cloud container (checked 26 December 2026)
 
@@ -27,7 +29,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 ## Repository
 
 - All work is on `claude/cool-fermat-4pidmx`.
-- GitHub names `main` as the default branch, but it did not exist when work started. The first commit, `3c34d41`, was kept tiny so that `main` can be created from it. That needs the owner's permission.
+- `main` exists since 26 December 2026, made from the first commit, `3c34d41`, with the owner's permission. Sessions never push to it. GitHub's default branch is still `claude/cool-fermat-4pidmx`, so the final pull request must name `main` as its base.
 
 ## Things learned
 

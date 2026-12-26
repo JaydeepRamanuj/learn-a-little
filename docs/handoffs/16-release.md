@@ -30,7 +30,7 @@ _Written by the session before this one._
 
 ## Watch out for
 
-- `main` may not exist. Creating it needs the owner's permission. If it isn't there, ask, and point to commit `3c34d41`, the shared starting point.
+- `main` exists, made from `3c34d41` with the owner's permission. GitHub's default branch is still `claude/cool-fermat-4pidmx`, so name `main` as the base of the pull request. Never push to it.
 - The history is long. Don't rewrite it.
 
 ## Done when
