@@ -9,7 +9,19 @@ Any note can be found again and opened at its moment, and everything can be take
 
 ## State when you arrive
 
-_Written by the session before this one. Session 07 left the notes below._
+Notes, unclear moments, saved frames and materials work on the watch and series pages. There are no tags, no search and no export.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`.
+
+From session 08:
+
+- `Material` is in `src/lib/materials.ts`. `getSeries()` gives `materials` (the series' own first, then by episode) and `captured`, which is nearly all an export needs. For a file, `url` is a **signed address**: an export must name it by title and kind, and may print `url` only when `kind` is `link`. `pictures` holds signed addresses too.
+- A note with a saved frame has `frame` set, and the words "Saved frame" unless someone changed them. In an export, mention the picture by its time.
+- The search column goes by `body_md`, so notes that say only "Saved frame" are all found by "frame".
+- Dialogs with something unsaved in them stay open on Escape: see `onOpenChange` in `material-dialog.tsx`.
+- The watch page's shortcuts wait while a dialog is open (`isElsewhere`). `/` needs the same care.
+
+From session 07:
 
 - `notes` has no `search` column yet. Add it with this session's migration, generated with `to_tsvector('simple', body_md)`, and its index.
 - `plainText()` in `src/lib/capture/items.ts` takes the marks of markdown out of a note, for one-line results. `placeOf(item)` is where an item opens.

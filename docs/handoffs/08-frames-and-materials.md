@@ -27,18 +27,18 @@ From session 07:
 
 Session 02 left the notes below, about storage.
 
-- **PDF delivery is still switched off in the Cloudinary account** (checked 26 December 2026). Uploading and looking up a PDF works, but its signed URL gives 401 with `x-cld-error: deny or ACL failure`. The owner has to turn the setting on.
+- PDF delivery was off in the Cloudinary account when this was written. It has been on since 26 December 2026.
 - Reading a video's picture through a canvas from a real Cloudinary URL works in Chromium; `tests/live/player.test.ts` does it. The media elements need `crossorigin="anonymous"`.
 
 ## Tasks
 
-- [ ] **1.** If keys are set, prove canvas capture and PDF delivery against real Cloudinary URLs first. Record both.
-- [ ] **2.** Save frame: `F` and the button, note appears at once, retry on failure.
-- [ ] **3.** Migration for `materials`, access tests and the either-or rule first.
-- [ ] **4.** Add material dialog for the four kinds. Server checks for link type and size.
-- [ ] **5.** Materials tabs on the watch and series pages.
-- [ ] **6.** Viewers: PDF with pdf.js on both sizes, image with zoom, markdown read and edit.
-- [ ] **7.** Deleting any of these removes its file.
+- [x] **1.** If keys are set, prove canvas capture and PDF delivery against real Cloudinary URLs first. Record both.
+- [x] **2.** Save frame: `F` and the button, note appears at once, retry on failure.
+- [x] **3.** Migration for `materials`, access tests and the either-or rule first.
+- [x] **4.** Add material dialog for the four kinds. Server checks for link type and size.
+- [x] **5.** Materials tabs on the watch and series pages.
+- [x] **6.** Viewers: PDF with pdf.js on both sizes, image with zoom, markdown read and edit.
+- [x] **7.** Deleting any of these removes its file.
 
 ## Not in this session
 
@@ -58,4 +58,29 @@ Session 02 left the notes below, about storage.
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- `F` and "Save frame" (`WatchSession.frame()`, `drawFrame()`, `Frames`). The note is there at once with the picture from this device; a failed upload keeps both and offers "Try again".
+- `notes.frame_storage_id`, with the claim trigger and a deletion trigger that waits an hour, so undo brings the picture back (D59).
+- `materials`: table, rules, `addMaterial`, `changeMaterial` and `deleteMaterial` in `src/server/materials.ts`, and `src/components/materials` with the tab, the dialog and the viewers.
+- `pdfjs-dist` was added. `sendFile()` and `UploadRefused` moved to `src/lib/uploads/send.ts`.
+
+**Proved first, against the real Cloudinary** (`tests/live/materials.test.ts` and the storage contract): a WebP picture from a private video, a private PDF read by a page of another site with identical bytes, and a 401 whose status the page can see.
+
+**Done when**
+
+| Line | Checked how | Result |
+|---|---|---|
+| A frame saved during playback appears in the note at the right time | `materials` (browser), phone and laptop: the time drawn in the saved picture is compared with the note's, before and after a reload | within 0.3 s |
+| A ten-page PDF can be read to the end at phone size | `materials` (browser): pages 1, 5 and 10 are drawn and have their words; zoom in and out keeps the place | works |
+| The phase 2 tests about materials pass | both or neither parent refused by the database, `javascript:` link refused by the app and the database, `<script>` and `onerror` do nothing, file over 10 MB refused with its size | pass |
+
+Deleting: the file of a material goes at once, also with its episode; the file of a note goes an hour later, at the next clean-up. Loosening the new rules and triggers made eleven tests fail.
+
+The watch and series pages with their new tabs, the dialog and the three viewers were looked at on phone and laptop size, light and dark, with a very long and a Devanagari title. No errors in the console, and nothing scrolls sideways.
+
+**Left out, or not tried**
+
+- Links inside a PDF can't be pressed; its words can be selected.
+- A picture that wasn't sent before a reload is gone, and its note stays (D58).
+- A real iPhone. See the table in `docs/memory.md`.

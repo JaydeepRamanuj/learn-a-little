@@ -13,7 +13,7 @@
 | 05 Laptop script | Compress, split, upload, safe to rerun | phase 1 | |
 | 06 Phase 1 finish | Storage meter, daily job, installable, phase check | phase 1 | |
 | 07 Notes and marks | Notes, "Didn't get this", unclear list | phase 2 | |
-| 08 Frames and materials | Frame to note, PDF, image, link, markdown | phase 2 | PDF delivery switched on in Cloudinary |
+| 08 Frames and materials | Frame to note, PDF, image, link, markdown | phase 2 | PDF delivery switched on in Cloudinary (done) |
 | 09 Find and export | Tags, search, export, phase check | phase 2 | |
 | 10 Recap and transcript | Recap prompt, transcript script and tab | phase 3 | Gemini key (optional) |
 | 11 MCP | MCP server, tokens, quiz saving | phase 3 | |

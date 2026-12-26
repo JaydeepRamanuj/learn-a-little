@@ -8,9 +8,9 @@ Sessions 07 to 09.
 
 | Table | Columns beyond the common ones | Rules |
 |---|---|---|
-| `notes` | episode_id, kind (`note`/`recap`), at_seconds, body_md, updated_at; `frame_storage_id?` comes in session 08, `search` (tsvector, generated) in session 09 | body never empty, at most 10,000 characters |
+| `notes` | episode_id, kind (`note`/`recap`), at_seconds, body_md, frame_storage_id?, updated_at; `search` (tsvector, generated) in session 09 | body never empty, at most 10,000 characters; a file belongs to one note |
 | `marks` | episode_id, at_seconds, reason, resolved_at? | reason may be empty |
-| `materials` | series_id?, episode_id?, kind (`pdf`/`image`/`link`/`markdown`), title, storage_id?, url?, body_md? | exactly one of series_id, episode_id; the fields present must match the kind |
+| `materials` | series_id?, episode_id?, kind (`pdf`/`image`/`link`/`markdown`), title, storage_id?, url?, body_md? | exactly one of series_id, episode_id; the fields present must match the kind; a text has at most 50,000 characters |
 | `tags` | name | unique per owner, ignoring case |
 | `episode_tags` | episode_id, tag_id | unique pair; both must belong to the owner |
 

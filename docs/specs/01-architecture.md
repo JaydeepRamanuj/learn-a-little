@@ -34,11 +34,12 @@ Things in this stack that catch people out:
 ```
 src/app/                 routes only; thin
 src/components/ui/       shadcn components
-src/components/<area>/   player, library, capture (notes and unclear moments), review, settings
+src/components/<area>/   player, library, capture (notes and unclear moments), materials, review, settings
 src/lib/storage/         the ONLY place that knows Cloudinary
 src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
 src/lib/capture/         notes and unclear moments in the browser: rules, saving, the draft
+src/lib/uploads/         sending files, and pictures taken from a video
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
 src/lib/review/          spaced review rules (pure)
 src/server/              queries and server actions, one file per area
@@ -112,7 +113,7 @@ One table, `storage_deletions`, handles both failed deletes and abandoned upload
 
 1. Creating a ticket inserts `(storage_id, owner_id, not_before = now() + 24 h)`. Only the server can write this table; signed-in people have no grant on it.
 2. Saving the episode, note or material confirms the asset with the provider first. Then a `before insert or update` trigger, on every table holding a storage id, **claims** the file: it removes the pending row for that id and owner, and refuses the save if there is none. It acts only when the id is new or changed, and a changed id queues the old file for deletion. A row that is already due can't be claimed, because the file may be on its way out.
-3. An `after delete` trigger on every table holding a storage id inserts `(storage_id, not_before = now())`, so cascades are covered.
+3. An `after delete` trigger on every table holding a storage id inserts `(storage_id, not_before = now())`, so cascades are covered. For the picture of a note it is an hour later, because a deleted note can be brought back (D59).
    Each storage id is also unique within its table.
 4. After a delete, the app tries the due rows at once. The daily job retries the rest and records `attempts` and `last_error`.
 
@@ -160,7 +161,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 |---|---|
 | Cloudinary: 25 credits; 1 credit = 1 GB stored, or 1 GB streamed over a rolling 30 days, or 1,000 transformations | Original files only; storage meter |
 | Cloudinary: 100 MB per video, 10 MB per image or raw file | Compress and split; clear errors |
-| Cloudinary: PDF delivery off by default, and off in this account so far | Owner turns it on in Settings → Security |
+| Cloudinary: PDF delivery off by default; on in the owner's account since 26 December 2026 | Whoever sets the app up turns it on in Settings → Security. The app says so when a PDF is refused |
 | Supabase: paused when database activity is low over 7 days; a few requests a day is enough | Daily job runs several small queries |
 | Supabase: built-in email reaches only the organisation's own team, 2 an hour | No feature may depend on email being sent |
 | Vercel Hobby: scheduled jobs once a day | One daily job |

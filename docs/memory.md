@@ -16,11 +16,13 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | The laptop script: shrink, split, upload, and nothing sent the second time | yes, with short clips, on Linux. macOS, Windows and long recordings not tried | `pnpm test:live`, session 05 |
 | Usage report readable | yes; it is updated about once a day and covers the whole account | `pnpm test:live`, session 02 |
 | Deleting, and deleting again | yes: `ok`, then `not found` | `pnpm test:live`, session 02 |
-| PDF delivery from Cloudinary | **no: 401.** Uploading works. The owner must turn on Settings → Security → Allow delivery of PDF and ZIP files | tried in session 02, needed in 08 |
+| PDF delivery from Cloudinary | yes, since the owner turned on Settings → Security → Allow delivery of PDF and ZIP files: 200, identical bytes, readable by a page. Before that it was 401 | `pnpm test:live`, session 08 |
+| Saving a picture from a private video as WebP; a page can read the status of a refused file | yes, in Chromium | `pnpm test:live`, session 08 |
 | Playback in Safari and on a real iPhone, above all past a join, into the next episode, and audio with the screen locked | not tried | needs the owner's phone |
 | Uploading, and taking a picture from a video, on a real iPhone | not tried. Without a picture the episode is saved with a drawing | needs the owner's phone |
 | Installing the app on a real phone | not tried. Chromium reports no problem with the manifest | needs the owner's phone |
 | Writing a note on a real phone: the box above the keyboard, the video still in sight | not tried. Imitated in Chromium, for Android's way and for Safari's | needs the owner's phone |
+| Saving a frame, and reading a long PDF, on a real iPhone. Safari can't write WebP, so frames become JPEG there | not tried | needs the owner's phone |
 | The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
 | Gemini transcription | not tried | session 10 |
 | Gemini embeddings and answers | not tried | session 13 |
@@ -77,3 +79,6 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: Markdown takes a line that starts with a tag like `<script>` as HTML to the end of the line, links included.
 - 2026-12-26: After switching tabs, the old tab stays in the page for a moment. Going through `locator.all()` then waits for controls that are gone. Measure them in one go with `evaluateAll`.
 - 2026-12-26: `expect.poll` fails at once when the function it calls throws; `expect(…).toPass()` tries again. To find such a test before a slow machine does: `Emulation.setCPUThrottlingRate` through a CDP session.
+- 2026-12-26: A dialog that is just opening is still growing, so `boundingBox()` inside it is a little too small. Use `offsetWidth`, or compare only after it has settled.
+- 2026-12-26: Behind an open dialog everything is hidden from Playwright's `getByRole`, the timeline included.
+- 2026-12-26: pdf.js draws in the page and reads in a worker, which Next.js builds from `new URL('…', import.meta.url)`. The API and the worker must come from the same package version.
