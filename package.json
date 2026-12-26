@@ -1,0 +1,60 @@
+{
+  "name": "learn-a-little",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12 <23"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint . --max-warnings 0 && prettier --check --log-level warn .",
+    "format": "prettier --write --log-level warn .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "test:live": "vitest run --project live --passWithNoTests",
+    "e2e": "playwright test",
+    "db:types": "supabase gen types typescript --schema public > src/lib/supabase/database.types.ts",
+    "docs:check": "node scripts/check-docs.mjs && node --test scripts/check-docs.test.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm docs:check",
+    "owner:create": "tsx --conditions=react-server scripts/owner-create.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.96.0",
+    "next": "16.5.3",
+    "next-themes": "0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "pg": "8.23.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "supabase": "3.8.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
