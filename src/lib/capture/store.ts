@@ -1,3 +1,4 @@
+import { remember, unsavedOf, write, type Device } from './device'
 import { inOrder, isMark, isNote, type Change, type Item, type Mark, type Note } from './items'
 
 /** `refused` is for good: sending the same again would not help. */
@@ -17,7 +18,7 @@ interface Options {
   items: Item[]
   send: (change: Change) => Promise<Answer>
   /** `localStorage`, where there is one. */
-  device?: Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>
+  device?: Device
   newId?: () => string
 }
 
@@ -41,22 +42,8 @@ const TYPING_STOPPED = 800
 const SHOW_SAVED = 3000
 const FIRST_RETRY = 2000
 const LAST_RETRY = 30_000
-const UNSAVED = 'learn-a-little:unsaved'
 
 const same = (a: Item | null, b: Item | null) => JSON.stringify(a) === JSON.stringify(b)
-
-/** Whether what was found on the device can be used. It may have been written by an older version of the app. */
-/** Notes kept by an older version know nothing of pictures. */
-const upToDate = <T>(value: T): T =>
-  isItem(value) && value.type === 'note' ? { ...value, frame: value.frame ?? null } : value
-
-function isItem(value: unknown): value is Item {
-  if (typeof value !== 'object' || value === null) return false
-  const item = value as Partial<Record<string, unknown>>
-  if (typeof item.id !== 'string' || typeof item.episodeId !== 'string' || typeof item.at !== 'number') return false
-  if (item.type === 'note') return typeof item.body === 'string' && (item.kind === 'note' || item.kind === 'recap')
-  return item.type === 'mark' && typeof item.reason === 'string' && typeof item.cleared === 'boolean'
-}
 
 /**
  * The notes and unclear moments of one page. What the person wants shows at once; for each item one request at a time
@@ -85,13 +72,15 @@ export class CaptureStore {
   open(): void {
     this.closed = false
     this.saves = 0
-    for (const { key, id, base, wanted } of this.unsaved()) {
+    const { device, personId, episodeIds } = this.options
+    for (const { key, id, episodeId, base, wanted, refused } of unsavedOf(device, personId)) {
+      if (refused || !episodeIds.includes(episodeId)) continue
       if (this.entries.get(id)?.touched) continue
       const entry = this.entries.get(id)
       const saved = entry?.saved ?? null
       const changedElsewhere = !!saved && !same(saved, base) && !same(saved, wanted)
       if (changedElsewhere && wanted?.type !== 'mark') {
-        this.forget(key)
+        write(device, key, undefined)
         // Both texts are worth something, so neither replaces the other.
         // The picture stays with the one that has it: a file can belong to one note only.
         if (wanted) this.put({ ...wanted, frame: null, id: this.options.newId?.() ?? crypto.randomUUID() })
@@ -99,7 +88,7 @@ export class CaptureStore {
       }
       // Cleared or explained here, and deleted elsewhere since.
       if (!saved && base && wanted?.type === 'mark') {
-        this.forget(key)
+        write(device, key, undefined)
         continue
       }
       const adopted = entry ?? this.entry((wanted ?? base)!)
@@ -118,6 +107,11 @@ export class CaptureStore {
       await Promise.all([...this.entries.values()].map((entry) => entry.sending))
     if (this.closed) for (const entry of this.entries.values()) clearTimeout(entry.timer)
     return this.saves > 0
+  }
+
+  /** What the server is known to have. What wasn't saved yet is kept elsewhere on the device. */
+  get confirmed(): Item[] {
+    return inOrder([...this.entries.values()].flatMap(({ saved }) => saved ?? []))
   }
 
   /** Sends what is waiting, for a page that may be about to go away. */
@@ -217,7 +211,10 @@ export class CaptureStore {
       return
     }
     // What was wanted has changed meanwhile, and that may well be fine.
-    if (answer === 'refused' && same(sent, entry.wanted)) return this.say(entry, 'refused')
+    if (answer === 'refused' && same(sent, entry.wanted)) {
+      this.remember(entry, true)
+      return this.say(entry, 'refused')
+    }
     this.say(entry, 'failing')
     if (this.closed || entry.timer) return
     this.sendSoon(entry, Math.min(FIRST_RETRY * 2 ** entry.failures++, LAST_RETRY))
@@ -243,45 +240,7 @@ export class CaptureStore {
     for (const listener of this.listeners) listener()
   }
 
-  /** Storage can be full, or switched off. Then the page still works, and only a reload would lose something. */
-  private remember(entry: Entry) {
-    const { type, id, episodeId, saved: base, wanted } = entry
-    const key = [UNSAVED, this.options.personId, episodeId, id].join(':')
-    try {
-      if (same(base, wanted)) this.device?.removeItem(key)
-      else this.device?.setItem(key, JSON.stringify({ type, id, base, wanted }))
-    } catch {}
-  }
-
-  private forget(key: string) {
-    try {
-      this.device?.removeItem(key)
-    } catch {}
-  }
-
-  private unsaved() {
-    const { personId, episodeIds } = this.options
-    const found: { key: string; type: Item['type']; id: string; base: Item | null; wanted: Item | null }[] = []
-    try {
-      const { device } = this
-      const keys = Array.from({ length: device?.length ?? 0 }, (_, index) => device!.key(index) ?? '')
-      for (const key of keys) {
-        if (!episodeIds.some((id) => key.startsWith([UNSAVED, personId, id, ''].join(':')))) continue
-        try {
-          const { type, id, base, wanted } = JSON.parse(device!.getItem(key)!)
-          const fine = (value: unknown) => value === null || (isItem(value) && value.type === type && value.id === id)
-          if (fine(base) && fine(wanted) && (base || wanted))
-            found.push({ key, type, id, base: upToDate(base), wanted: upToDate(wanted) })
-          else this.forget(key)
-        } catch {
-          this.forget(key)
-        }
-      }
-    } catch {}
-    return found
-  }
-
-  private get device() {
-    return this.options.device
+  private remember({ type, id, episodeId, saved: base, wanted }: Entry, refused = false) {
+    remember(this.options.device, this.options.personId, { type, id, episodeId, base, wanted, refused })
   }
 }

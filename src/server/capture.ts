@@ -156,6 +156,14 @@ export async function capturedIn(episodeId: string): Promise<Item[]> {
   return data ? capturedOf(data) : []
 }
 
+/** What the person captured in these episodes. Those that aren't theirs to see are passed over. */
+export async function capturedInAll(episodeIds: string[]): Promise<Item[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('episodes').select(CAPTURED_COLUMNS).in('id', episodeIds)
+  if (error) throw error
+  return data.flatMap(capturedOf)
+}
+
 export interface UnclearMoment {
   id: string
   episodeId: string

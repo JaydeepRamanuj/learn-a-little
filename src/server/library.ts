@@ -13,7 +13,7 @@ export interface SeriesSummary {
   slug: string
   title: string
   onlyAudio: boolean
-  episodes: Omit<EpisodeSummary, 'origin' | 'tags'>[]
+  episodes: Omit<EpisodeSummary, 'origin' | 'tags' | 'bytes'>[]
 }
 /** Empty text for what isn't filled in, ready for a form. */
 export interface Origin {
@@ -34,6 +34,8 @@ export interface EpisodeSummary {
   /** When they last watched it, or null. */
   recordedAt: string | null
   posterUrl: string | null
+  /** The size of its video or audio. */
+  bytes: number
   origin: Origin
   /** By name. */
   tags: Tag[]
@@ -122,7 +124,7 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
     .from('series')
     .select(
       `id, slug, title, description, ${MATERIAL_COLUMNS},
-       episodes (${EPISODE_COLUMNS}, episode_origins (${ORIGIN_COLUMNS}), episode_tags (tags (id, name)),
+       episodes (${EPISODE_COLUMNS}, episode_parts (bytes), episode_origins (${ORIGIN_COLUMNS}), episode_tags (tags (id, name)),
          ${CAPTURED_COLUMNS}, ${MATERIAL_COLUMNS})`,
     )
     .eq('slug', slug)
@@ -138,6 +140,7 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
     ...data,
     episodes: data.episodes.map((episode) => ({
       ...summaryOf(episode),
+      bytes: episode.episode_parts.reduce((sum, { bytes }) => sum + bytes, 0),
       origin: originOf(episode.episode_origins),
       tags: byName(episode.episode_tags.map(({ tags }) => tags)),
     })),

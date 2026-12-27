@@ -10,8 +10,8 @@ export interface Save {
   watched: number
   /** Left out when nothing changes about it. */
   complete?: boolean
-  /** The browser tab this comes from. */
-  tab: string
+  /** The browser tab this comes from. Without it only the time decides which place is newer. */
+  tab?: string
   /** `recordedAt` of the newest place this tab has heard of. Lets the server see that it has fallen behind. */
   known: string | null
 }

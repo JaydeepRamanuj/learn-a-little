@@ -9,8 +9,8 @@ import { CAPTURED_COLUMNS, capturedOf, picturesOf } from './capture'
 import { ORIGIN_COLUMNS, originOf, PROGRESS_COLUMNS, progressOf, type EpisodeSummary } from './library'
 import { MATERIAL_COLUMNS, materialsOf } from './material-rows'
 
-export interface EpisodePage extends Omit<EpisodeSummary, 'tags'> {
-  parts: PlayablePart[]
+export interface EpisodePage extends Omit<EpisodeSummary, 'tags' | 'bytes'> {
+  parts: (PlayablePart & { bytes: number })[]
   /** Its place in the series, from 1. */
   number: number
   count: number
@@ -34,7 +34,7 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
     .from('episodes')
     .select(
       `id, title, kind, duration_seconds, poster_storage_id,
-       episode_parts (part_index, storage_id, start_seconds, duration_seconds),
+       episode_parts (part_index, storage_id, start_seconds, duration_seconds, bytes),
        progress (${PROGRESS_COLUMNS}),
        episode_origins (${ORIGIN_COLUMNS}),
        ${CAPTURED_COLUMNS},
@@ -78,6 +78,7 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
       startSeconds: part.start_seconds,
       durationSeconds: part.duration_seconds,
       url: storage.playbackUrl(part.storage_id),
+      bytes: part.bytes,
     })),
     number: place + 1,
     count: inOrder.length,

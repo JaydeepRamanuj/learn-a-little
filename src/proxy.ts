@@ -39,8 +39,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Uploads to the local storage driver stay out: a request that passes through here is cut off at 10 MB.
   // The manifest and icons do too: browsers ask for them without saying who it is, and install nothing from a redirect.
-  // So do the fonts for PDFs, which are nobody's secret.
+  // So do the fonts for PDFs, which are nobody's secret, and what works without a connection: it holds nothing personal.
   matcher: [
-    '/((?!api/dev-storage|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|pdfjs/).*)',
+    '/((?!api/dev-storage|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|pdfjs/|offline$|serwist/).*)',
   ],
 }

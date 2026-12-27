@@ -163,8 +163,8 @@ describe('opening an episode', () => {
       series: { id: seriesId, slug, title: 'Agents' },
     })
     expect(episode.parts).toEqual([
-      { index: 0, startSeconds: 0, durationSeconds: 60, url: expect.stringContaining('signature=') },
-      { index: 1, startSeconds: 60, durationSeconds: 40, url: expect.stringContaining('signature=') },
+      { index: 0, startSeconds: 0, durationSeconds: 60, bytes: 1000, url: expect.stringContaining('signature=') },
+      { index: 1, startSeconds: 60, durationSeconds: 40, bytes: 1000, url: expect.stringContaining('signature=') },
     ])
     expect(await getEpisode(next)).toMatchObject({ number: 2, next: null, position: 0 })
   })
