@@ -15,6 +15,9 @@ import { cn } from '@/lib/utils'
 import { answerQuestion, type Answered } from '@/server/review'
 import { Ladder } from './ladder'
 
+/** After a long break, many come at once. A round has an end in sight, and its steps fit on a phone. */
+const MOST_AT_ONCE = 20
+
 /**
  * Questions one at a time, each with what it does to the review, and then how it went. The questions stay the ones the
  * visit began with, because every answer changes what the page would ask now.
@@ -36,7 +39,8 @@ export function Round({
   /** When there is nothing to ask. */
   empty: ReactNode
 }) {
-  const begin = (all: AskedQuestion[], again = false) => {
+  const begin = (from: AskedQuestion[], again = false) => {
+    const all = from.slice(0, MOST_AT_ONCE)
     const asked = again ? all : leftToAsk(all)
     return { all, asked, earlier: all.filter((one) => !asked.includes(one)), at: 0, answers: [] as Answered[] }
   }
@@ -70,7 +74,7 @@ export function Round({
       <div className="mx-auto max-w-170">
         <Segments place={all.length} count={all.length} />
         <h1 ref={heading} tabIndex={-1} className="mt-2 mb-4 outline-none">
-          {doneTitle}
+          {more.length ? 'This round is done' : doneTitle}
         </h1>
         <p className="mb-5.5 text-muted-foreground">
           You got {right} of {all.length} right. {whenTheyReturn(states, answers.at(-1)?.today ?? today)}

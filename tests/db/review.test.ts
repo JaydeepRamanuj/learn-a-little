@@ -187,6 +187,15 @@ describe('the same question answered twice', () => {
     expect(await answer(choice, true, id)).toEqual(first)
     expect(await attempts(choice)).toHaveLength(1)
   })
+
+  test('sent again with another answer before the first has arrived: both say what was kept', async () => {
+    for (let round = 0; round < 5; round++) {
+      const id = randomUUID()
+      const [one, other] = await Promise.all([answer(choice, false, id), answer(choice, true, id)])
+      const kept = must(await admin.from('attempts').select('response, is_correct').eq('id', id).single())
+      for (const said of [one, other]) expect([said.response, said.correct]).toEqual([kept.response, kept.is_correct])
+    }
+  })
 })
 
 describe('the database function', () => {
@@ -209,6 +218,13 @@ describe('the database function', () => {
     expect(await attempts(choice)).toHaveLength(1)
     expect(await item(choice)).toMatchObject({ step: 1, due_on: '2026-01-06' })
     expect(must(await call(owner.client, { p_before: NEXT, p_after: { ...NEXT, step: 7 } }))).toBe(true)
+  })
+
+  test('says no to an answer it already has, so that the app reads what was kept', async () => {
+    const p_attempt_id = randomUUID()
+    expect(must(await call(owner.client, { p_attempt_id }))).toBe(true)
+    expect((await call(owner.client, { p_attempt_id, p_response: '1', p_is_correct: true })).data).toBe(false)
+    expect(await attempts(choice)).toHaveLength(1)
   })
 
   test("nobody answers someone else's question", async () => {

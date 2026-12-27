@@ -58,6 +58,11 @@ test.each<[string, (ReviewState | null)[], string]>([
     [state(30, '2026-02-04'), state(7, '2026-01-12'), state(1, '2026-01-06'), state(1, '2026-01-06'), null],
     '2 come back tomorrow, 1 in 7 days and 1 in 30 days.',
   ],
+  [
+    'left halfway, with two that are overdue since different days',
+    [state(1, '2026-01-02'), state(1, '2026-01-04'), state(1, '2026-01-06')],
+    '2 come back today and 1 tomorrow.',
+  ],
 ])('the end of a round: %s', (_, states, text) => expect(whenTheyReturn(states, TODAY)).toBe(text))
 
 test('a quiz goes on with what was never answered, and otherwise starts again', () => {

@@ -39,10 +39,9 @@ export function fromToday(day: string, today: string): string {
 export function whenTheyReturn(states: (ReviewState | null)[], today: string): string {
   const days = states.flatMap((state) => (state && !state.finished ? [state.dueOn] : [])).toSorted()
   if (!days.length) return states.length === 1 ? 'It doesn’t need to come back.' : 'None of them needs to come back.'
-  const groups = [...new Set(days)].map((day) => ({
-    count: days.filter((one) => one === day).length,
-    when: fromToday(day, today),
-  }))
+  // By the words, not by the day: everything overdue is "today".
+  const times = days.map((day) => fromToday(day, today))
+  const groups = [...new Set(times)].map((when) => ({ when, count: times.filter((one) => one === when).length }))
   const all = days.length === states.length
   if (groups.length === 1) {
     const { count, when } = groups[0]!

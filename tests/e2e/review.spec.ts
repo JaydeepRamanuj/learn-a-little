@@ -274,6 +274,43 @@ test('long and Devanagari questions fit the screen, twelve of them, and every co
   await fits()
 })
 
+test('after a long break the questions come in rounds that fit the screen', async ({ page, person }) => {
+  const episode = await library(person)
+  const common = {
+    owner_id: person.id,
+    episode_id: episode,
+    kind: 'short',
+    answer: 'A',
+    explanation: 'E',
+    at_seconds: 1,
+  }
+  const made = must(
+    await admin
+      .from('questions')
+      .insert(Array.from({ length: 101 }, (_, position) => ({ ...common, prompt: `Question ${position}?`, position })))
+      .select('id'),
+  )
+  must(
+    await admin
+      .from('review_items')
+      .insert(made.map(({ id }) => ({ owner_id: person.id, question_id: id, step: 1, due_on: '2026-01-06' })))
+      .select(),
+  )
+  await page.goto('/review')
+  await expect(page.getByRole('img', { name: 'Question 1 of 20' })).toBeVisible()
+  await expect(reviewLink(page)).toHaveAccessibleName(/101 due/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  for (let question = 1; question <= 20; question++) {
+    await expect(page.getByRole('img', { name: `Question ${question} of 20` })).toBeVisible()
+    await press(page, 'Show a good answer')
+    await press(page, 'I had it')
+    await press(page, question < 20 ? 'Next question' : 'Finish')
+  }
+  await asks(page, 'This round is done')
+  await press(page, 'Go on with 81 more')
+  await expect(page.getByRole('img', { name: 'Question 1 of 20' })).toBeVisible()
+})
+
 test('left open overnight, the app says in the morning what is due', async ({ page, person }) => {
   await page.clock.install()
   await library(person, [choice('One?')])
