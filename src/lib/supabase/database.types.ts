@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "episode_origins": {
+            "attempts": {
+                  Row: {
+                    "created_at": string,"id": string,"is_correct": boolean,"owner_id": string,"question_id": string,"response": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_correct": boolean,"owner_id"?: string,"question_id": string,"response": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_correct"?: boolean,"owner_id"?: string,"question_id"?: string,"response"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attempts_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"episode_origins": {
                   Row: {
                     "created_at": string,"episode_id": string,"generated_at": string | null,"google_account": string | null,"id": string,"notebook_url": string | null,"owner_id": string,"prompt": string | null
                   }
@@ -137,6 +157,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mcp_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"last_four": string,"last_used_at": string | null,"name": string,"owner_id": string,"revoked_at": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_four": string,"last_used_at"?: string | null,"name": string,"owner_id"?: string,"revoked_at"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_four"?: string,"last_used_at"?: string | null,"name"?: string,"owner_id"?: string,"revoked_at"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"notes": {
                   Row: {
                     "at_seconds": number,"body_md": string,"created_at": string,"episode_id": string,"frame_storage_id": string | null,"id": string,"kind": string,"owner_id": string,"search": unknown,"updated_at": string
@@ -174,6 +208,46 @@ isOneToOne: false
       columns: ["episode_id"]
 isOneToOne: false
       referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"questions": {
+                  Row: {
+                    "answer": string,"at_seconds": number,"created_at": string,"episode_id": string,"explanation": string,"id": string,"kind": string,"options": Json | null,"owner_id": string,"position": number,"prompt": string,"retired_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer": string,"at_seconds": number,"created_at"?: string,"episode_id": string,"explanation": string,"id"?: string,"kind": string,"options"?: Json | null,"owner_id"?: string,"position": number,"prompt": string,"retired_at"?: string | null
+                  }
+                  Update: {
+                    "answer"?: string,"at_seconds"?: number,"created_at"?: string,"episode_id"?: string,"explanation"?: string,"id"?: string,"kind"?: string,"options"?: Json | null,"owner_id"?: string,"position"?: number,"prompt"?: string,"retired_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "questions_episode_id_fkey"
+      columns: ["episode_id"]
+isOneToOne: false
+      referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_items": {
+                  Row: {
+                    "created_at": string,"due_on": string,"finished_at": string | null,"id": string,"owner_id": string,"question_id": string,"step": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"due_on": string,"finished_at"?: string | null,"id"?: string,"owner_id"?: string,"question_id": string,"step": number
+                  }
+                  Update: {
+                    "created_at"?: string,"due_on"?: string,"finished_at"?: string | null,"id"?: string,"owner_id"?: string,"question_id"?: string,"step"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_items_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
       referencedColumns: ["id"]
     }
                   ]
@@ -325,6 +399,9 @@ isOneToOne: false
               "finished": boolean,"position_seconds": number,"recorded_at": string
             }[]
                            },
+"save_quiz":
+{ Args: { "p_episode_id": string,"p_owner_id": string,"p_questions": Json }; Returns: number
+                           },
 "search_all":
 { Args: { "p_limit": number,"p_query": string }; Returns: {
               "at_seconds": number,"episode_id": string,"episode_title": string,"kind": string,"rank": number,"series_title": string,"snippet": string
@@ -335,6 +412,11 @@ isOneToOne: false
                            },
 "tag_episode":
 { Args: { "p_episode_id": string,"p_name": string }; Returns: string
+                           },
+"weak_questions":
+{ Args: { "p_limit"?: number,"p_owner_id": string,"p_series_slug"?: string }; Returns: {
+              "answer": string,"at_seconds": number,"episode_id": string,"episode_title": string,"kind": string,"options": Json,"prompt": string,"question_id": string,"series_title": string,"times_asked": number,"times_wrong": number
+            }[]
                            }
           }
           Enums: {

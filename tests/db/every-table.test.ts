@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
@@ -38,6 +38,9 @@ interface Made {
   /** Has nothing attached, so that a second row can be added without breaking a unique rule. */
   bareEpisodeId: string
   tagId: string
+  /** Neither has been answered. The first gets an answer and comes back, the second stays bare. */
+  questionId: string
+  bareQuestionId: string
 }
 
 const cases: Record<string, Case> = {
@@ -180,6 +183,59 @@ const cases: Record<string, Case> = {
     }),
     change: { text: 'Taken' },
   },
+  questions: {
+    // Only Claude writes these, through the MCP server. The two rows are made below, because others need them.
+    row: async () => {},
+    another: async (owner_id, made) => ({
+      owner_id,
+      episode_id: made.bareEpisodeId,
+      kind: 'short',
+      prompt: 'Another?',
+      answer: 'Yes',
+      explanation: 'Because',
+      at_seconds: 1,
+      position: 0,
+    }),
+    change: { answer: 'Taken' },
+  },
+  attempts: {
+    row: async (owner, made) =>
+      must(
+        await admin
+          .from('attempts')
+          .insert({ owner_id: owner.id, question_id: made.questionId, response: 'Mine', is_correct: false })
+          .select(),
+      ),
+    another: async (owner_id, made) => ({
+      owner_id,
+      question_id: made.bareQuestionId,
+      response: 'Another',
+      is_correct: true,
+    }),
+    change: { is_correct: true },
+  },
+  review_items: {
+    row: async (owner, made) =>
+      must(
+        await admin
+          .from('review_items')
+          .insert({ owner_id: owner.id, question_id: made.questionId, step: 1, due_on: '2026-01-06' })
+          .select(),
+      ),
+    another: async (owner_id, made) => ({
+      owner_id,
+      question_id: made.bareQuestionId,
+      step: 1,
+      due_on: '2026-01-06',
+    }),
+    change: { due_on: '2030-01-01' },
+  },
+  mcp_tokens: {
+    row: async (owner) => must(await owner.client.from('mcp_tokens').insert(token('Mine')).select()),
+    another: async (owner_id) => ({ owner_id, ...token('Another') }),
+    change: { revoked_at: '2026-01-05T00:00:00Z' },
+    standsAlone: true,
+  },
   user_settings: {
     row: async (owner) => must(await owner.client.from('user_settings').insert({ timezone: 'Asia/Kolkata' }).select()),
     another: async (owner_id) => ({ owner_id }),
@@ -210,6 +266,12 @@ const cases: Record<string, Case> = {
   },
 }
 
+const token = (name: string) => ({
+  name,
+  token_hash: createHash('sha256').update(randomUUID()).digest('hex'),
+  last_four: 'abcd',
+})
+
 const DENIED = '42501' // the database's own code for "not allowed", from a missing grant or a policy
 
 const tables = await sql<{ name: string; secured: boolean; key: string }>(`
@@ -232,9 +294,22 @@ let made: Made
 beforeAll(async () => {
   ;[owner, second] = await Promise.all([createPerson('owner'), createPerson('second')])
   const series = await createSeries(owner)
+  const episodeId = await createEpisode(owner, series.id)
+  const question = { owner_id: owner.id, episode_id: episodeId, kind: 'short', answer: 'Yes', explanation: 'Because' }
+  const questions = must(
+    await admin
+      .from('questions')
+      .insert([
+        { ...question, prompt: 'One?', at_seconds: 1, position: 0 },
+        { ...question, prompt: 'Two?', at_seconds: 2, position: 1 },
+      ])
+      .select('id'),
+  )
   made = {
     seriesId: series.id,
-    episodeId: await createEpisode(owner, series.id),
+    episodeId,
+    questionId: questions[0]!.id,
+    bareQuestionId: questions[1]!.id,
     bareEpisodeId: await createEpisode(owner, series.id),
     tagId: must(await owner.client.from('tags').insert({ name: 'On an episode' }).select('id').single()).id,
   }
