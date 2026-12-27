@@ -17,6 +17,8 @@ async function series(person: Person, titles = ['Tools', 'Memory', 'Planning']) 
   return { ...made, ids }
 }
 async function openTags(page: Page, title: string) {
+  // One that is still closing gives the focus back, and that closes the menu again.
+  await expect(picker(page)).toBeHidden()
   await page.getByRole('button', { name: `More for ${title}` }).click()
   await page.getByRole('menuitem', { name: 'Tags' }).click()
   await expect(input(page)).toBeFocused()
