@@ -2,7 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { storage, type StorageUsage } from '@/lib/storage'
 import { createClient } from '@/lib/supabase/server'
-import { currentPerson } from './person'
+import { currentPerson, isAppOwner } from './person'
 
 const HOUR = 3_600_000
 const KEEP = 6 * HOUR
@@ -38,10 +38,11 @@ async function within<T>(milliseconds: number, answer: Promise<T>): Promise<T> {
   return Promise.race([answer, late]).finally(() => clearTimeout(timer))
 }
 
-/** How much of the storage plan is used. Asked for at most every six hours. Null when nothing is known. */
+/** How much of the storage plan is used. Asked for at most every six hours. Null when nothing is known, and for
+ * people who were invited: it is the owner's account. */
 export async function storageReport(now = new Date(), patience = PATIENCE): Promise<StorageReport | null> {
   const person = await currentPerson()
-  if (!person) return null
+  if (!person || !(await isAppOwner())) return null
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('storage_usage')

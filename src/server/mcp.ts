@@ -4,8 +4,9 @@ import { z } from 'zod'
 import { INSTRUCTIONS } from '@/lib/mcp/instructions'
 import { asPage } from '@/lib/mcp/pages'
 import { checkQuiz, LONGEST, MOST_QUESTIONS, type Question } from '@/lib/mcp/quiz'
-import { bearerOf, hashOf } from '@/lib/mcp/token'
+import { bearerOf } from '@/lib/mcp/token'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { hashOf } from '@/lib/token-hash'
 import { CAPTURED_COLUMNS, capturedOf } from './capture'
 import { transcriptLines } from './transcript-rows'
 
@@ -127,7 +128,7 @@ export async function episodeContext(ownerId: string, episodeId: string, page: n
   if (!data) return NO_EPISODE
   const transcript = await transcriptLines(supabase, episodeId, ownerId)
 
-  const items = capturedOf(data)
+  const items = capturedOf(data, ownerId)
   const unclear = items.filter((item) => item.type === 'mark' && !item.cleared)
   const notes = items.filter((item) => item.type === 'note' && item.kind === 'note')
   // Two devices may each have written one at the same time. The newest counts.

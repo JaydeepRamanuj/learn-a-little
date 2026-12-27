@@ -2,6 +2,7 @@ import 'server-only'
 import { plainText } from '@/lib/capture/items'
 import { excerpt, marked, type Piece } from '@/lib/search/words'
 import { createClient } from '@/lib/supabase/server'
+import { currentPerson } from './person'
 
 export interface Found {
   /** Its own, among all that was found. */
@@ -28,10 +29,14 @@ const RECENT = 4
 /** What the person has that holds these words. Nothing in the query is search syntax. */
 export async function search(query: string): Promise<Results> {
   const supabase = await createClient()
+  const person = await currentPerson()
+  if (!person) return { recent: true, episodes: [], notes: [], transcripts: [] }
   if (!query.trim()) {
     const { data, error } = await supabase
       .from('notes')
       .select('id, episode_id, at_seconds, body_md, episodes (title)')
+      // The notes an owner shows them aren't theirs.
+      .eq('owner_id', person.id)
       .order('created_at', { ascending: false })
       .limit(RECENT)
     if (error) throw error

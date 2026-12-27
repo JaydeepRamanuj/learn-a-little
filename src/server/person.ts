@@ -5,19 +5,37 @@ import { createClient } from '@/lib/supabase/server'
 
 export interface Person {
   id: string
+  email: string
 }
 
 /** The signed-in person, or null. The token is verified, not just read. */
 export const currentPerson = cache(async (): Promise<Person | null> => {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
-  return data ? { id: data.claims.sub } : null
+  return data ? { id: data.claims.sub, email: data.claims.email ?? '' } : null
 })
 
 /** For pages: every one calls this itself, because a layout doesn't run again when moving between pages. */
 export async function requirePerson(): Promise<Person> {
   return (await currentPerson()) ?? redirect('/login')
 }
+
+/**
+ * Whether the app is theirs. Invited people have an account too, but can't make or upload anything. The database refuses
+ * them by itself; this is for what to show, and for what the server does with its own keys.
+ */
+export const isAppOwner = cache(async (): Promise<boolean> => {
+  const person = await currentPerson()
+  if (!person) return false
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('user_settings')
+    .select('is_owner')
+    .eq('owner_id', person.id)
+    .maybeSingle()
+  if (error) throw error
+  return data?.is_owner ?? false
+})
 
 export interface Settings {
   /** Null until the browser has told us. */

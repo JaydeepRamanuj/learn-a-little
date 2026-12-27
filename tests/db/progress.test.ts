@@ -171,6 +171,7 @@ describe('log_watch', () => {
 })
 
 describe('user_settings', () => {
+  beforeAll(async () => void must(await admin.from('user_settings').delete().eq('owner_id', second.id).select()))
   test('nobody can make themselves the owner of the app', async () => {
     const table = second.client.from('user_settings')
     expect((await table.insert({ is_owner: true })).error?.code).toBe('42501')

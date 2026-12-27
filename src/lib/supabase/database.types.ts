@@ -265,6 +265,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"series_members": {
+                  Row: {
+                    "accepted_at": string | null,"created_at": string,"expires_at": string,"id": string,"invited_email": string,"owner_id": string,"removed_at": string | null,"series_id": string,"show_owner_notes": boolean,"token_hash": string,"tries": number,"tries_since": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_email": string,"owner_id"?: string,"removed_at"?: string | null,"series_id": string,"show_owner_notes"?: boolean,"token_hash": string,"tries"?: number,"tries_since"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_email"?: string,"owner_id"?: string,"removed_at"?: string | null,"series_id"?: string,"show_owner_notes"?: boolean,"token_hash"?: string,"tries"?: number,"tries_since"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "series_members_series_id_fkey"
+      columns: ["series_id"]
+isOneToOne: false
+      referencedRelation: "series"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"storage_deletions": {
                   Row: {
                     "attempts": number,"created_at": string,"id": string,"last_error": string | null,"not_before": string,"owner_id": string,"storage_id": string
@@ -387,7 +407,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "answer_question":
+            "accept_invitation":
+{ Args: { "p_token_hash": string,"p_user_id": string }; Returns: string
+                           },
+"answer_question":
 { Args: { "p_after": Json,"p_attempt_id": string,"p_before": Json,"p_is_correct": boolean,"p_question_id": string,"p_response": string }; Returns: boolean
                            },
 "can_view_episode":
@@ -398,6 +421,12 @@ isOneToOne: false
                            },
 "create_episode":
 { Args: { "p_kind": string,"p_parts": Json,"p_poster"?: string,"p_series_id": string,"p_title": string }; Returns: string
+                           },
+"is_app_owner":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_shown_notes":
+{ Args: { "author": string,"episode_id": string }; Returns: boolean
                            },
 "log_watch":
 { Args: { "p_day": string,"p_episode_id": string,"p_seconds": number }; Returns: undefined
@@ -412,6 +441,11 @@ isOneToOne: false
                            },
 "owns_series":
 { Args: { "series_id": string }; Returns: boolean
+                           },
+"read_invitation":
+{ Args: { "p_token_hash": string,"p_try"?: boolean }; Returns: {
+              "accepted_by": string,"has_account": boolean,"invited_email": string,"series_slug": string,"series_title": string,"too_many": boolean
+            }[]
                            },
 "reorder_episodes":
 { Args: { "p_ids": (string)[],"p_series_id": string }; Returns: undefined

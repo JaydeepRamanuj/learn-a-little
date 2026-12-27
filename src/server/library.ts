@@ -1,18 +1,21 @@
 import 'server-only'
 import { cache } from 'react'
 import { storage } from '@/lib/storage'
-import type { Item } from '@/lib/capture/items'
+import type { Item, Note } from '@/lib/capture/items'
 import type { Material } from '@/lib/materials'
 import { byName, type Tag } from '@/lib/tags'
 import { createClient } from '@/lib/supabase/server'
-import { CAPTURED_COLUMNS, capturedOf, picturesOf } from './capture'
+import { CAPTURED_COLUMNS, capturedOf, picturesOf, shownNotes } from './capture'
 import { MATERIAL_COLUMNS, materialsOf } from './material-rows'
+import { currentPerson } from './person'
 
 export interface SeriesSummary {
   id: string
   slug: string
   title: string
   onlyAudio: boolean
+  /** Not one they were invited to. */
+  isOwn: boolean
   episodes: Omit<EpisodeSummary, 'origin' | 'tags' | 'bytes'>[]
 }
 /** Empty text for what isn't filled in, ready for a form. */
@@ -45,9 +48,13 @@ export interface SeriesPage {
   slug: string
   title: string
   description: string
+  /** Not one they were invited to. */
+  isOwn: boolean
   episodes: EpisodeSummary[]
   /** The person's notes and unclear moments, by episode and then by time. */
   captured: Item[]
+  /** The notes of the owner, for someone they show them to. By episode and then by time. */
+  shown: Note[]
   /** Addresses of the pictures in the notes, by storage id. */
   pictures: Record<string, string>
   /** Those of the whole series, and then by episode. */
@@ -99,10 +106,12 @@ const summaryOf = (episode: {
 
 /** Asked for by the layout and by the library page, so it is remembered while one page is made. */
 export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
+  const person = await currentPerson()
+  if (!person) return []
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('series')
-    .select(`id, slug, title, episodes (${EPISODE_COLUMNS})`)
+    .select(`id, slug, title, owner_id, episodes (${EPISODE_COLUMNS})`)
     .order('position')
     .order('position', { referencedTable: 'episodes' })
   if (error) {
@@ -110,8 +119,9 @@ export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
     if (error.code === '42501') return []
     throw error
   }
-  return data.map(({ episodes, ...series }) => ({
+  return data.map(({ episodes, owner_id, ...series }) => ({
     ...series,
+    isOwn: owner_id === person.id,
     onlyAudio: episodes.length > 0 && episodes.every((episode) => episode.kind === 'audio'),
     episodes: episodes.map(summaryOf),
   }))
@@ -119,25 +129,30 @@ export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
 
 /** Null when there is no such series, or it isn't theirs to see. */
 export async function getSeries(slug: string): Promise<SeriesPage | null> {
+  const person = await currentPerson()
+  if (!person) return null
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const { data: found, error } = await supabase
     .from('series')
     .select(
-      `id, slug, title, description, ${MATERIAL_COLUMNS},
+      `id, owner_id, slug, title, description, ${MATERIAL_COLUMNS},
        episodes (${EPISODE_COLUMNS}, episode_parts (bytes), episode_origins (${ORIGIN_COLUMNS}), episode_tags (tags (id, name)),
          ${CAPTURED_COLUMNS}, ${MATERIAL_COLUMNS})`,
     )
     .eq('slug', slug)
     .order('position', { referencedTable: 'episodes' })
-    .maybeSingle()
   if (error) {
     if (error.code === '42501') return null
     throw error
   }
+  // Two owners may use the same address. One's own comes first.
+  const data = found.find(({ owner_id }) => owner_id === person.id) ?? found[0]
   if (!data) return null
-  const captured = data.episodes.flatMap(capturedOf)
+  const captured = data.episodes.flatMap((episode) => capturedOf(episode, person.id))
+  const shown = data.episodes.flatMap((episode) => shownNotes(episode, person.id))
   return {
-    ...data,
+    ...{ id: data.id, slug: data.slug, title: data.title, description: data.description },
+    isOwn: data.owner_id === person.id,
     episodes: data.episodes.map((episode) => ({
       ...summaryOf(episode),
       bytes: episode.episode_parts.reduce((sum, { bytes }) => sum + bytes, 0),
@@ -145,7 +160,8 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
       tags: byName(episode.episode_tags.map(({ tags }) => tags)),
     })),
     captured,
-    pictures: picturesOf(captured),
+    shown,
+    pictures: picturesOf([...captured, ...shown]),
     materials: [data, ...data.episodes].flatMap(materialsOf),
   }
 }

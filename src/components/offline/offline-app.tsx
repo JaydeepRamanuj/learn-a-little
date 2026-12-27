@@ -232,6 +232,8 @@ async function readEpisode({ shelf, places }: OnDevice, kept: Kept, next: Kept |
     next: next && { id: next.id, title: next.title },
     // These need a connection, and aren't shown.
     materials: [],
+    shown: [],
+    isOwn: true,
     origin: { googleAccount: '', notebookUrl: '', prompt: '', generatedAt: '' },
   }
   return { episode, transcript: Promise.resolve({ ok: true as const, data: transcript ?? [] }) }

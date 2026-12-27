@@ -17,17 +17,17 @@ import { listSeries, type SeriesSummary } from '@/server/library'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
 import { capturedIn, latestUnclear, type UnclearMoment } from '@/server/capture'
-import { currentSettings, requirePerson } from '@/server/person'
+import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
 import { dueQuestions, nextDueOn, today } from '@/server/questions'
 import { reorderSeries } from '@/server/series'
 import { secondsThisWeek } from '@/server/week'
 
 export default async function LibraryPage() {
-  await requirePerson()
-  const series = await listSeries()
+  const person = await requirePerson()
+  const [series, isOwner] = await Promise.all([listSeries(), isAppOwner()])
   const next = continueWatching(series)
   const [captured, unclear, due, dueNext, day, week, { weeklyGoalMinutes }] = await Promise.all([
-    next ? capturedIn(next.episode.id) : [],
+    next ? capturedIn(next.episode.id, person.id) : [],
     latestUnclear(),
     dueQuestions(),
     nextDueOn(),

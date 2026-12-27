@@ -46,7 +46,7 @@ beforeAll(async () => {
       )
       .select(),
   )
-  must(await admin.from('user_settings').insert({ owner_id: owner.id, timezone: 'Asia/Kolkata' }).select())
+  must(await admin.from('user_settings').upsert({ owner_id: owner.id, timezone: 'Asia/Kolkata' }).select())
 })
 afterAll(async () => {
   await removePerson(owner)

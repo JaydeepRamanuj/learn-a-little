@@ -1,6 +1,5 @@
-import { createHash, randomBytes } from 'node:crypto'
-
-export const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
+import { randomBytes } from 'node:crypto'
+import { hashOf } from '@/lib/token-hash'
 
 /** The token is shown once. Only `row` is stored. */
 export function newToken() {

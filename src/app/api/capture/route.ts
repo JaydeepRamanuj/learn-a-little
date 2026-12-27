@@ -17,5 +17,5 @@ export async function GET(request: Request) {
   if (!person || !askedFor(request, person)) return new Response(null, { status: 401 })
   const ids = episodeIds(request)
   if (!ids) return new Response(null, { status: 400 })
-  return Response.json(await capturedInAll(ids), { headers: { 'cache-control': 'no-store' } })
+  return Response.json(await capturedInAll(ids, person.id), { headers: { 'cache-control': 'no-store' } })
 }

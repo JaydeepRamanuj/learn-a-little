@@ -38,10 +38,12 @@ beforeAll(async () => {
 beforeEach(async () => {
   as(owner.client)
   must(await admin.from('series').delete().eq('owner_id', owner.id).select())
-  must(await admin.from('user_settings').delete().in('owner_id', [owner.id, second.id]).select())
+  // Only the owner of the app can make a series.
+  must(await admin.from('user_settings').upsert({ owner_id: owner.id, is_owner: true }).select())
   ;({ id: seriesId, slug } = await createSeries(owner, 'Agents'))
   first = await createEpisode(owner, seriesId, [60, 40], 'Tools')
   next = await createEpisode(owner, seriesId, [30], 'Memory')
+  must(await admin.from('user_settings').delete().in('owner_id', [owner.id, second.id]).select())
 })
 afterAll(async () => {
   await removePerson(owner)

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { bearerOf, hashOf, newToken } from '@/lib/mcp/token'
+import { bearerOf, newToken } from '@/lib/mcp/token'
+import { hashOf } from '@/lib/token-hash'
 
 test('a token is lal_ and 32 random bytes, and only its hash and last four are kept', () => {
   const { token, row } = newToken()

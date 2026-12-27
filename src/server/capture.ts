@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { LONGEST_TEXT, type Item } from '@/lib/capture/items'
+import { LONGEST_TEXT, type Item, type Note } from '@/lib/capture/items'
 import { storage } from '@/lib/storage'
 import { createClient } from '@/lib/supabase/server'
 import { confirmUpload } from './uploads'
@@ -31,41 +31,52 @@ export const changeInput = z.union([
 ])
 
 export const CAPTURED_COLUMNS =
-  'notes (id, episode_id, kind, at_seconds, body_md, frame_storage_id, created_at), marks (id, episode_id, at_seconds, reason, resolved_at, created_at)'
+  'notes (id, owner_id, episode_id, kind, at_seconds, body_md, frame_storage_id, created_at), marks (id, episode_id, at_seconds, reason, resolved_at, created_at)'
 
-/** Row-level security leaves only what the person made. */
-export function capturedOf(row: {
-  notes: {
-    id: string
-    episode_id: string
-    kind: string
-    at_seconds: number
-    body_md: string
-    frame_storage_id: string | null
-    created_at: string
-  }[]
-  marks: {
-    id: string
-    episode_id: string
-    at_seconds: number
-    reason: string
-    resolved_at: string | null
-    created_at: string
-  }[]
-}): Item[] {
-  const sorted = <T extends { at_seconds: number; created_at: string }>(rows: T[]) =>
-    rows.toSorted((a, b) => a.at_seconds - b.at_seconds || Date.parse(a.created_at) - Date.parse(b.created_at))
+interface NoteRow {
+  id: string
+  owner_id: string
+  episode_id: string
+  kind: string
+  at_seconds: number
+  body_md: string
+  frame_storage_id: string | null
+  created_at: string
+}
+const byTime = <T extends { at_seconds: number; created_at: string }>(rows: T[]) =>
+  rows.toSorted((a, b) => a.at_seconds - b.at_seconds || Date.parse(a.created_at) - Date.parse(b.created_at))
+const asNote = (note: NoteRow): Note => ({
+  type: 'note',
+  id: note.id,
+  episodeId: note.episode_id,
+  kind: note.kind === 'recap' ? 'recap' : 'note',
+  at: note.at_seconds,
+  body: note.body_md,
+  frame: note.frame_storage_id,
+})
+
+/** The notes in these rows that the owner of the series shows to this person, by time. */
+export const shownNotes = (row: { notes: NoteRow[] }, personId: string): Note[] =>
+  byTime(row.notes.filter((note) => note.owner_id !== personId)).map(asNote)
+
+/** What this person made. Row-level security also lets through the notes that the owner of a series shows them. */
+export function capturedOf(
+  row: {
+    notes: NoteRow[]
+    marks: {
+      id: string
+      episode_id: string
+      at_seconds: number
+      reason: string
+      resolved_at: string | null
+      created_at: string
+    }[]
+  },
+  personId: string,
+): Item[] {
   return [
-    ...sorted(row.notes).map((note) => ({
-      type: 'note' as const,
-      id: note.id,
-      episodeId: note.episode_id,
-      kind: note.kind === 'recap' ? ('recap' as const) : ('note' as const),
-      at: note.at_seconds,
-      body: note.body_md,
-      frame: note.frame_storage_id,
-    })),
-    ...sorted(row.marks).map((mark) => ({
+    ...byTime(row.notes.filter((note) => note.owner_id === personId)).map(asNote),
+    ...byTime(row.marks).map((mark) => ({
       type: 'mark' as const,
       id: mark.id,
       episodeId: mark.episode_id,
@@ -149,19 +160,19 @@ export async function applyChange(
 }
 
 /** What the person captured in one episode. */
-export async function capturedIn(episodeId: string): Promise<Item[]> {
+export async function capturedIn(episodeId: string, personId: string): Promise<Item[]> {
   const supabase = await createClient()
   const { data, error } = await supabase.from('episodes').select(CAPTURED_COLUMNS).eq('id', episodeId).maybeSingle()
   if (error) throw error
-  return data ? capturedOf(data) : []
+  return data ? capturedOf(data, personId) : []
 }
 
 /** What the person captured in these episodes. Those that aren't theirs to see are passed over. */
-export async function capturedInAll(episodeIds: string[]): Promise<Item[]> {
+export async function capturedInAll(episodeIds: string[], personId: string): Promise<Item[]> {
   const supabase = await createClient()
   const { data, error } = await supabase.from('episodes').select(CAPTURED_COLUMNS).in('id', episodeIds)
   if (error) throw error
-  return data.flatMap(capturedOf)
+  return data.flatMap((row) => capturedOf(row, personId))
 }
 
 export interface UnclearMoment {
