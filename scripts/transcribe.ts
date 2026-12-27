@@ -62,6 +62,8 @@ async function check(listens: boolean): Promise<string> {
   return email!
 }
 
+const stop = new AbortController()
+
 async function main() {
   const { series: slug, ...args } = readArguments()
   if (existsSync('.env.local')) process.loadEnvFile('.env.local')
@@ -78,13 +80,14 @@ async function main() {
       `You have no series "${slug}". ${all.length ? `Yours are: ${all.map((one) => one.slug).join(', ')}` : 'You have none yet'}.`,
     )
 
-  const stop = new AbortController()
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
     process.on(name, () => {
-      // Stops ffmpeg and removes the temporary files before it returns.
+      // A second time: at once.
+      if (stop.signal.aborted) process.exit(130)
+      // Stops ffmpeg and removes the temporary files before it returns. What was sent to Google is deleted after that,
+      // and then this ends with an error.
       stop.abort()
       console.error('\nStopped. Run the same command again to go on.')
-      process.exit(130)
     })
 
   const live = process.stdout.isTTY
@@ -110,6 +113,7 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
+  if (stop.signal.aborted) process.exit(130)
   console.error(error instanceof Error ? error.message : String(error))
   process.exit(1)
 })

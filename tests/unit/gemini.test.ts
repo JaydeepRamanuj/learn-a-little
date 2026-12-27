@@ -166,6 +166,49 @@ test('a limit that stays ends it, with what to do', async () => {
   await expect(listen()).rejects.toThrow(/limit[^]*tomorrow/)
 })
 
+test('a limit that is reached while listening is waited for too', async () => {
+  const asked = google({
+    'GET /v1beta/interactions/v1_one': [
+      [
+        200,
+        {
+          id: 'v1_one',
+          status: 'failed',
+          errors: [{ code: 'https://example.com/RESOURCE_EXHAUSTED', message: 'Quota' }],
+        },
+      ],
+      [200, DONE],
+    ],
+  })
+  expect(await listen()).toHaveLength(4)
+  expect(waits).toContain(60)
+  // The sound is there already.
+  expect(asked.filter((one) => one.what === 'POST /sent')).toHaveLength(1)
+})
+
+test('an answer that isn’t one is said to be so in words', async () => {
+  google({ 'POST /v1beta/interactions': [[200, { hello: 'there' }]] })
+  await expect(listen()).rejects.toThrow(/different form/)
+  google({ 'POST /sent': [[200, {}]] })
+  await expect(listen()).rejects.toThrow(/different form/)
+})
+
+test('stopping halfway still deletes the sound', async () => {
+  const asked = google({ 'GET /v1beta/interactions/v1_one': [[200, { id: 'v1_one', status: 'in_progress' }]] })
+  const stop = new AbortController()
+  const heard = hear({
+    path,
+    key: 'a-key',
+    signal: stop.signal,
+    wait: async () => {
+      stop.abort()
+      stop.signal.throwIfAborted()
+    },
+  })
+  await expect(heard).rejects.toThrow()
+  expect(asked.map((one) => one.what)).toContain('DELETE /v1beta/files/abc')
+})
+
 test('a request that may have been taken is not made twice', async () => {
   const asked = google({ 'POST /v1beta/interactions': [new TypeError('fetch failed')] })
   await expect(listen()).rejects.toThrow()
