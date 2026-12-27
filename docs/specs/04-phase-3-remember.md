@@ -88,7 +88,7 @@ export function nextReview(current: ReviewState | null, correct: boolean, today:
 
 Dates count from the day it is answered, not from the due day, so missed days only make a question overdue. "Today" is in the person's time zone. The attempt and the review item are written in one transaction, by a database function that takes the result of `nextReview` and refuses it if the item changed meanwhile.
 
-- **Quiz** on the episode page once questions exist. **Review** at `/review`: questions due today, oldest first, one at a time, with progress segments.
+- **Quiz** at `/quiz/<episode>`, from a button on the episode page once questions exist (D92). **Review** at `/review`: questions due today, oldest first, one at a time, at most 20 in a round (D99), with progress segments.
 - Choice: the app marks it. Short: write an answer, see the model answer, then "I had it" or "Not quite".
 - After answering: right or not, the explanation, the 1 / 7 / 30 ladder with the next step, "Next question", and "Watch 11:20", which opens the moment.
 - Options are shown in an order fixed per attempt, so the position can't be memorised.

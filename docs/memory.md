@@ -26,6 +26,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Searching on a real iPhone, with the keyboard over part of the results | not tried | needs the owner's phone |
 | The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
 | Gemini transcription | not tried: `GEMINI_API_KEY` was missing in session 10. The shape of requests and answers comes from its docs; the refusal of a wrong key is real. `tests/live/transcribe.test.ts` is ready | `pnpm test:live`, as soon as there is a key |
+| Questions written by a model over MCP, and answered by a person | not tried: the quizzes in tests are written by hand | after deployment |
 | Fetching an uploaded file back for the laptop script | yes, identical bytes | `pnpm test:live`, session 10 |
 | Reading along on a real iPhone: the list in its own box, following, and letting go under a finger | not tried | needs the owner's phone |
 | Gemini embeddings and answers | not tried | session 13 |
@@ -101,3 +102,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: The clone in a new container holds only 50 commits, so the branch may look as if it had split from GitHub's. `git fetch --unshallow origin claude/cool-fermat-4pidmx` shows that it hasn't.
 - 2026-12-27: `mcp-handler` 2 needs `@modelcontextprotocol/server`, not `@modelcontextprotocol/sdk`, and whole zod objects. Its client package can be given a `fetch` that calls the route directly: a real client without a server (`tests/db/mcp.test.ts`).
 - 2026-12-27: Taking the owner filters out of `src/server/mcp.ts` one by one shows which tests watch them. Those on the series, transcript and questions of an episode are a second lock; no test can fail without them alone.
+- 2026-12-27: A page that was just loaded can be seen before React has taken it over, and a press in between is lost. `signIn` in `tests/e2e/library-person.ts` waits for that. `__reactProps` on a button is there too early to go by.
+- 2026-12-27: A test with a fixed `Date` must stand in the past: with a later one the Supabase client takes its session for expired.
+- 2026-12-27: Rows inserted in one statement have the same `created_at`, so ordering by it alone is a matter of luck.
+- 2026-12-27: After a server action with `revalidatePath`, the page gets new props while its client components keep their state. `Round` therefore keeps the questions it began with.

@@ -17,3 +17,5 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-27: Transcripts in the export. They can be made again, and are long; now an export has notes, unclear moments and materials.
 - 2026-12-27: Correct a line of a transcript in the app. Now only a new import changes it.
 - 2026-12-27: Search finds words that were said across two lines of a transcript. Now all of them must be in one line.
+- 2026-12-27: Offer the quiz at the end of an episode, beside the countdown. Now it is a button under the video.
+- 2026-12-27: Keys 1 to 5 choose an option in a quiz.
