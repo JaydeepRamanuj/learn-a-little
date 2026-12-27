@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronRight } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Drawing } from '@/components/library/drawing'
 import { Watch } from '@/components/player/watch'
 import { Logo } from '@/components/shell/logo'
@@ -113,6 +113,16 @@ function Downloaded() {
     return () => void (gone = true)
     // Read again after every visit to an episode, which changes its place.
   }, [shelf, downloads, open])
+
+  // What was pressed is gone, and the new page begins at its top.
+  const moved = useRef(false)
+  useEffect(() => {
+    if (moved.current) {
+      document.getElementById('main')?.focus({ preventScroll: true })
+      window.scrollTo({ top: 0 })
+    }
+    moved.current = true
+  }, [open])
 
   if (!kept) return <Loading />
   const playable = kept

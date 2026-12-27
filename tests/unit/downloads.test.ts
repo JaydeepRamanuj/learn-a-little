@@ -190,6 +190,45 @@ describe('later', () => {
     expect(whole.getState()).toEqual([{ ...wanted, status: 'kept' }])
   })
 
+  test('one that was lost and can’t be had again is still known after a restart', async () => {
+    await make().start(wanted)
+    await shelf.clear()
+    files.b = 'bb'
+    const downloads = make()
+    await downloads.open()
+    await downloads.start(wanted)
+    expect(only(downloads)).toMatchObject({ status: 'failed' })
+    const again = make()
+    await again.open()
+    expect(only(again)).toMatchObject({ status: 'lost', title: 'Tools' })
+  })
+
+  test('when another tab has just fetched it, it isn’t fetched again', async () => {
+    let first: Promise<void> | undefined
+    const downloads = make({
+      alone: async (work) => {
+        await (first ??= make().start(wanted))
+        await work()
+      },
+    })
+    await downloads.start(wanted)
+    expect(only(downloads)).toMatchObject({ status: 'kept' })
+    expect(asked.filter((url) => url.endsWith('/a'))).toHaveLength(1)
+  })
+
+  test('giving up while another tab is fetching it doesn’t take that one’s files', async () => {
+    const downloads = make({
+      alone: async (_, { signal }) => {
+        await make().start(wanted)
+        downloads.cancel('one')
+        signal?.throwIfAborted()
+      },
+    })
+    await downloads.start(wanted)
+    expect(await shelf.episodes()).toHaveLength(1)
+    expect(downloads.getState()).toEqual([{ ...wanted, status: 'kept' }])
+  })
+
   test('files of a download whose page was closed are cleaned up, but not while another tab is at it', async () => {
     await shelf.putFile('one', 'part 0', new Blob(['aaaaaa']))
     await make({ alone: async () => {} }).open()

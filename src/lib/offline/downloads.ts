@@ -94,16 +94,24 @@ export class Downloads {
     this.set({ ...wanted, status: 'waiting' })
     // The browser may say no. Then it only throws things away more easily.
     await persist?.().catch(() => {})
-    try {
-      await alone(() => this.load(wanted, signal), { wait: true, signal })
-    } catch (error) {
-      await shelf.remove(wanted.id).catch(() => {})
-      this.running.delete(wanted.id)
-      this.unlist(wanted.id)
-      if (signal.aborted) this.drop(wanted.id)
-      else this.set({ ...wanted, status: 'failed', message: said(error) })
+    let begun = false
+    const work = () => {
+      begun = true
+      return this.load(wanted, signal)
     }
-    this.running.delete(wanted.id)
+    try {
+      await alone(work, { wait: true, signal })
+      this.running.delete(wanted.id)
+    } catch (error) {
+      // Before it began, the files may be those of another tab.
+      if (begun) await shelf.remove(wanted.id).catch(() => {})
+      this.running.delete(wanted.id)
+      if (signal.aborted) {
+        this.drop(wanted.id)
+        // It may have been there before, and lost.
+        await this.look().catch(() => {})
+      } else this.set({ ...wanted, status: 'failed', message: said(error) })
+    }
     this.options.tell?.()
   }
 
@@ -166,6 +174,9 @@ export class Downloads {
 
   private async load(wanted: Wanted, signal: AbortSignal) {
     const { shelf } = this.options
+    const there = (await shelf.episodes()).find(({ id }) => id === wanted.id)
+    // Another tab was faster.
+    if (there && (await shelf.whole(there))) return this.set({ ...about(there), status: 'kept' })
     this.set({ ...wanted, status: 'loading', done: 0 })
     const [copy] = await this.ask([wanted.id], signal)
     if (!copy) throw new Problem(GONE)
@@ -183,7 +194,7 @@ export class Downloads {
     await this.pictures(copy, signal)
     signal.throwIfAborted()
     const episode = toKeep(copy)
-    if (!(await shelf.keep(episode))) throw new Problem(NO_ROOM)
+    if (!(await shelf.keep(episode))) throw new Problem(STOPPED)
     write(this.options.device, this.list, [...this.listed().filter(({ id }) => id !== copy.id), about(episode)])
     this.set({ ...about(episode), status: 'kept' })
   }

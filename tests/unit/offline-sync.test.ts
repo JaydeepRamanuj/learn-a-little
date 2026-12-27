@@ -265,6 +265,13 @@ describe('places from offline', () => {
     expect(memory.length).toBe(0)
   })
 
+  test('say so when the device has no room for them', () => {
+    memory.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError')
+    }
+    expect(places.add(save())).toBe(false)
+  })
+
   test('belong to one person, and nonsense in storage is passed over', async () => {
     new Places('someone else', memory).add(save())
     memory.setItem('learn-a-little:place:me:one:1', '{"position":"far"}')

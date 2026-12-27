@@ -381,7 +381,7 @@ export function Watch({
         }}
         onDone={() => setAnswered(true)}
       />
-      <ShortcutsDialog open={help} onOpenChange={setHelp} audio={audio} />
+      <ShortcutsDialog open={help} onOpenChange={setHelp} audio={noFrames} />
     </div>
   )
 }

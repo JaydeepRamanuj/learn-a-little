@@ -28,7 +28,7 @@ export class Places {
     private readonly device: Device | undefined,
   ) {}
 
-  /** True, because it is kept. */
+  /** False when the device has no room for it. */
   add({ episodeId, position, age, watched, complete }: Save): boolean {
     const at = Date.now() - age
     const key = [PLACE, this.personId, episodeId, Math.floor(at / QUARTER)].join(':')
@@ -39,7 +39,7 @@ export class Places {
       watched: (before?.watched ?? 0) + watched,
       complete: complete ?? before?.complete,
     })
-    return true
+    return this.read(key)?.at === at
   }
 
   /** Oldest first. */
