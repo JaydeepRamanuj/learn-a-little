@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { Watch } from '@/components/player/watch'
 import { startAt } from '@/lib/progress/rules'
 import { currentSettings, requirePerson } from '@/server/person'
+import { quizSummary } from '@/server/questions'
 import { getTranscript } from '@/server/transcript'
 import { getEpisode } from '@/server/watch'
 
@@ -16,8 +17,9 @@ export async function generateMetadata({ params }: PageProps<'/watch/[id]'>): Pr
 
 export default async function WatchPage({ params, searchParams }: PageProps<'/watch/[id]'>) {
   const person = await requirePerson()
-  const [episode, { speed, pauseWhileTyping }, { t }] = await Promise.all([
+  const [episode, quiz, { speed, pauseWhileTyping }, { t }] = await Promise.all([
     params.then(({ id }) => episodeFor(id)),
+    params.then(({ id }) => quizSummary(id)),
     currentSettings(),
     searchParams,
   ])
@@ -27,6 +29,7 @@ export default async function WatchPage({ params, searchParams }: PageProps<'/wa
       key={episode.id}
       personId={person.id}
       episode={episode}
+      quiz={quiz}
       // Not waited for: it can be long, and most visits don't open it.
       transcript={getTranscript(episode.id)}
       start={startAt({ t, ...episode })}

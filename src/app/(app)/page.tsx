@@ -5,6 +5,7 @@ import { ContinueWatching } from '@/components/library/continue'
 import { Drawing } from '@/components/library/drawing'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
+import { DueForReview } from '@/components/review/due'
 import { LogoMark } from '@/components/shell/logo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,13 +17,20 @@ import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
 import { capturedIn, latestUnclear, type UnclearMoment } from '@/server/capture'
 import { requirePerson } from '@/server/person'
+import { dueQuestions, nextDueOn, today } from '@/server/questions'
 import { reorderSeries } from '@/server/series'
 
 export default async function LibraryPage() {
   await requirePerson()
   const series = await listSeries()
   const next = continueWatching(series)
-  const [captured, unclear] = await Promise.all([next ? capturedIn(next.episode.id) : [], latestUnclear()])
+  const [captured, unclear, due, dueNext, day] = await Promise.all([
+    next ? capturedIn(next.episode.id) : [],
+    latestUnclear(),
+    dueQuestions(),
+    nextDueOn(),
+    today(),
+  ])
   const newSeries = (
     <SeriesDialog
       trigger={
@@ -41,7 +49,12 @@ export default async function LibraryPage() {
       {/* What to continue with says enough to the eye. */}
       <h1 className={next ? 'sr-only' : 'mb-6'}>Library</h1>
       {next && <ContinueWatching {...next} captured={captured} />}
-      {series.some(({ episodes }) => episodes.length > 0) && <StillUnclear moments={unclear} />}
+      {series.some(({ episodes }) => episodes.length > 0) && (
+        <div className="mb-9 grid gap-3.5 md:mb-13 md:grid-cols-2 md:gap-5">
+          <DueForReview questions={due} nextDueOn={dueNext} today={day} />
+          <StillUnclear moments={unclear} />
+        </div>
+      )}
       {series.length === 0 ? (
         <Empty className="rounded-xl border border-dashed bg-card py-16">
           <EmptyHeader>
@@ -79,12 +92,12 @@ export default async function LibraryPage() {
 
 function StillUnclear({ moments }: { moments: UnclearMoment[] }) {
   return (
-    <section aria-labelledby="still-unclear" className="mb-9 md:mb-13">
-      <Card className="text-base [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(4.5)]">
+    <section aria-labelledby="still-unclear">
+      <Card className="h-full text-base [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(4.5)]">
         <CardContent>
-          <h2 id="still-unclear" className="mb-1.5">
-            Still unclear
-          </h2>
+          <div className="mb-1.5 flex min-h-11 items-center">
+            <h2 id="still-unclear">Still unclear</h2>
+          </div>
           {moments.length ? (
             <ul className="divide-y">
               {moments.map(({ id, episodeId, episodeTitle, at, reason }) => (

@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronLeft, Keyboard, RotateCcw } from 'lucide-react'
+import { Check, ChevronLeft, Keyboard, ListChecks, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -12,15 +12,17 @@ import { LastRecap, RecapDialog } from '@/components/capture/recap'
 import { Panel, type PanelTab } from '@/components/capture/panel'
 import { OriginButton } from '@/components/library/origin-dialog'
 import type { Lines } from '@/components/transcript/transcript'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Draft } from '@/lib/capture/draft'
 import { Frames } from '@/lib/capture/frames'
 import { markNear, type Mark } from '@/lib/capture/items'
 import { CaptureStore } from '@/lib/capture/store'
 import { beforeEnd } from '@/lib/progress/rules'
 import { formatTime } from '@/lib/timeline'
+import { cn } from '@/lib/utils'
 import { sendFile } from '@/lib/uploads/send'
 import { freshParts } from '@/server/episodes'
+import type { QuizSummary } from '@/server/questions'
 import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
 import { Controls } from './controls'
@@ -41,6 +43,7 @@ const sendPicture = (picture: Blob) =>
 export function Watch({
   personId,
   episode,
+  quiz,
   transcript,
   start,
   speed,
@@ -48,6 +51,7 @@ export function Watch({
 }: {
   personId: string
   episode: EpisodePage
+  quiz: QuizSummary | null
   transcript: Lines
   start: number
   speed: number
@@ -244,7 +248,7 @@ export function Watch({
             <OriginButton episode={episode} alone={episode.count === 1} />
           </div>
         </div>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
           {state.finished ? (
             <Button variant="outline" onClick={session.unfinish}>
               <RotateCcw data-icon="inline-start" />
@@ -255,6 +259,25 @@ export function Watch({
               <Check data-icon="inline-start" />
               Finish episode
             </Button>
+          )}
+          {quiz && (
+            <>
+              <Link href={`/quiz/${id}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+                <ListChecks data-icon="inline-start" />
+                {!quiz.answered
+                  ? 'Take the quiz'
+                  : quiz.answered < quiz.questions
+                    ? 'Go on with the quiz'
+                    : 'Take the quiz again'}
+              </Link>
+              <span className="text-sm text-muted-foreground">
+                {!quiz.answered
+                  ? `${quiz.questions} ${quiz.questions === 1 ? 'question' : 'questions'}`
+                  : quiz.answered < quiz.questions
+                    ? `${quiz.answered} of ${quiz.questions} answered`
+                    : `${quiz.right} of ${quiz.questions} right last time`}
+              </span>
+            </>
           )}
         </div>
       </div>

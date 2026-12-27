@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { SearchButton, SearchProvider } from '@/components/search/search'
 import { Logo } from '@/components/shell/logo'
 import { Dock, TopNavigation } from '@/components/shell/navigation'
+import { NewDay } from '@/components/shell/new-day'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { NoticeTimeZone } from '@/components/shell/time-zone'
 import { Button } from '@/components/ui/button'
@@ -11,10 +12,11 @@ import { AddEpisodesButton, UploadsProvider } from '@/components/uploads/uploads
 import { signOut } from '@/server/auth'
 import { listSeries } from '@/server/library'
 import { currentSettings, requirePerson } from '@/server/person'
+import { dueCount, today } from '@/server/questions'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requirePerson()
-  const [series, { timeZone }] = await Promise.all([listSeries(), currentSettings()])
+  const [series, { timeZone }, due, day] = await Promise.all([listSeries(), currentSettings(), dueCount(), today()])
   return (
     <UploadsProvider series={series.map(({ id, slug, title }) => ({ id, slug, title }))}>
       <SearchProvider>
@@ -29,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/" aria-label="Learn-a-little, go to library" className="flex min-h-11 items-center rounded-lg">
               <Logo />
             </Link>
-            <TopNavigation />
+            <TopNavigation due={due} />
             <div className="ml-auto flex min-w-0">
               <SearchButton />
               <ThemeSwitch />
@@ -57,8 +59,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         >
           {children}
         </main>
-        <Dock />
-        {!timeZone && <NoticeTimeZone />}
+        <Dock due={due} />
+        {timeZone ? <NewDay timeZone={timeZone} day={day} /> : <NoticeTimeZone />}
         <Toaster position="bottom-center" mobileOffset={{ bottom: '92px' }} />
       </SearchProvider>
     </UploadsProvider>
