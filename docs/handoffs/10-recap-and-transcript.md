@@ -37,7 +37,7 @@ Deleting a note, a tag or an episode needs nothing extra for search: the column 
 - [x] **4.** Read the current Gemini transcription docs, then `pnpm transcribe`, tested with recorded responses.
 - [x] **5.** Transcript tab: current line, follow, back to now, tap to jump, filter.
 - [x] **6.** Transcripts in search.
-- [ ] **7.** If a Gemini key is set: transcribe a short spoken clip and compare the times. Extend `docs/guides/`.
+- [x] **7.** If a Gemini key is set: transcribe a short spoken clip and compare the times. Extend `docs/guides/`. _No key was set, so nothing was transcribed for real. The guide is written._
 
 ## Not in this session
 
@@ -72,7 +72,7 @@ Deleting a note, a tag or an episode needs nothing extra for search: the column 
 | Recap comes before the countdown and shows in the next episode | `recap` (browser), phone and laptop. Nothing counts down while the question is open | works |
 | The live result is recorded, or left as unproven | `GEMINI_API_KEY` was missing | **unproven** |
 
-Task 7 is open for that reason. `tests/live/transcribe.test.ts` makes a spoken clip itself, sends it, and compares three times to a second; it runs as soon as `pnpm test:live` finds a key. The unit tests use answers written from Google's docs, not recorded ones. Real: Google's refusal of a wrong key, as shown by the command.
+The live half of task 7 waits for a key. `tests/live/transcribe.test.ts` makes a spoken clip itself, sends it, and compares three times to a second; it runs as soon as `pnpm test:live` finds a key. The unit tests use answers written from Google's docs, not recorded ones. Real: Google's refusal of a wrong key, as shown by the command.
 
 The new access rules were loosened to see the tests fail. A transcript of 1,500 lines showed no pause over a quarter of a second in the page while playing. The transcript tab, the filter, the question at the end, the empty state, the last recap and search were looked at on phone and laptop size, light and dark, with a long Devanagari title.
 
