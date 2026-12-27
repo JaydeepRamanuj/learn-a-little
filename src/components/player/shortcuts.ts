@@ -28,8 +28,8 @@ const ON_TOP = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="lis
 /** A list that was opened once stays in the page, hidden, and one that is closing is still seen for a moment. */
 const isOpen = (element: Element) => element.checkVisibility() && !element.closest('[data-closed]')
 
-/** Whether what has focus, or what is open on top, needs this key for itself. */
-export function isElsewhere(target: EventTarget | null, shortcut: Shortcut): boolean {
+/** Whether what has focus, or what is open on top, needs this key for itself. Without a shortcut: any key that types. */
+export function isElsewhere(target: EventTarget | null, shortcut?: Shortcut): boolean {
   if ([...document.querySelectorAll(ON_TOP)].some(isOpen)) return true
   if (!(target instanceof HTMLElement)) return false
   // The timeline is an input too, but nobody types in it.

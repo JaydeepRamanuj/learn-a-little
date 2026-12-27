@@ -58,6 +58,16 @@ test('an empty and a far too long name are refused, by the app and by the databa
   expect(await listTags()).toEqual([])
 })
 
+test('a name is the same however its letters are put together', async () => {
+  // One letter with its dot, or a letter and a dot.
+  await tagEpisode({ episodeId: one, name: '\u095bरूरी' })
+  await tagEpisode({ episodeId: two, name: '\u091c\u093cरूरी' })
+  expect(await listTags()).toHaveLength(1)
+  must(await owner.client.rpc('tag_episode', { p_episode_id: two, p_name: '\u095bरूरी' }))
+  expect(await listTags()).toHaveLength(1)
+  expect((await owner.client.from('tags').insert({ name: '\u095bऔर' })).error?.code).toBe('23514')
+})
+
 test('two people may have a tag with the same name, and one person may not have it twice', async () => {
   must(await owner.client.from('tags').insert({ name: 'Basics' }).select())
   must(await second.client.from('tags').insert({ name: 'Basics' }).select())

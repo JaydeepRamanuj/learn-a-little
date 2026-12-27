@@ -9,8 +9,8 @@ export interface UsedTag extends Tag {
 
 export const LONGEST_TAG = 50
 
-/** As it is stored: no spaces around it, and one between its words. */
-export const tagName = (text: string) => text.trim().replace(/\s+/g, ' ')
+/** As it is stored: no spaces around it, one between its words, and its letters put together in one way. */
+export const tagName = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ')
 /** "RAG" and "rag" are the same tag. */
 export const sameTag = (a: string, b: string) => tagName(a).toLowerCase() === tagName(b).toLowerCase()
 

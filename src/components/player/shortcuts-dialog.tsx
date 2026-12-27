@@ -11,6 +11,7 @@ const LIST: [keys: string[], does: string][] = [
   [['N'], 'Write a note'],
   [['F'], 'Save this picture to your notes'],
   [['M'], 'Save this moment as unclear'],
+  [['/'], 'Search notes and episodes'],
   [['?'], 'Show this list'],
 ]
 

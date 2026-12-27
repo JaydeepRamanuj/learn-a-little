@@ -53,6 +53,9 @@ export function seriesProgress(episodes: Watched[]): number | null {
 /** Closer to the end than this, opening an episode would end it at once. */
 const NEAR_END = 1
 
+/** The latest moment to go to. At the very end an episode would only be over. */
+export const beforeEnd = (seconds: number, duration: number) => Math.min(seconds, Math.max(duration - NEAR_END, 0))
+
 /** Where an episode opens. `t` is what the address asks for. */
 export function startAt({
   t,
@@ -67,6 +70,6 @@ export function startAt({
 }): number {
   const asked = typeof t === 'string' && t.trim() ? Number(t) : NaN
   const latestStart = Math.max(duration - NEAR_END, 0)
-  if (Number.isFinite(asked) && asked >= 0) return Math.min(asked, latestStart)
+  if (Number.isFinite(asked) && asked >= 0) return beforeEnd(asked, duration)
   return finished || position > latestStart ? 0 : position
 }

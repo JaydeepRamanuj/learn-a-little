@@ -3,9 +3,11 @@
 import { MonitorPlay, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Fragment } from 'react'
+import { DockSearch } from '@/components/search/search'
 import { cn } from '@/lib/utils'
 
-/** Only screens that exist. Add Review and Search here when they are built. */
+/** Only screens that exist. Add Review here when it is built. */
 const SCREENS = [
   { href: '/', label: 'Library', icon: MonitorPlay, inside: ['/series', '/watch'] },
   { href: '/settings', label: 'Settings', icon: Settings, inside: [] as string[] },
@@ -36,6 +38,9 @@ export function TopNavigation() {
   )
 }
 
+const IN_DOCK =
+  'flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium text-muted-foreground aria-[current=page]:text-brand-text'
+
 /** Along the bottom of a phone, within reach of a thumb. */
 export function Dock() {
   const path = usePathname()
@@ -46,15 +51,13 @@ export function Dock() {
       className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t bg-card px-1.5 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden"
     >
       {SCREENS.map((screen) => (
-        <Link
-          key={screen.href}
-          href={screen.href}
-          aria-current={isCurrent(path, screen) ? 'page' : undefined}
-          className="flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium text-muted-foreground aria-[current=page]:text-brand-text"
-        >
-          <screen.icon className="size-5" aria-hidden="true" />
-          {screen.label}
-        </Link>
+        <Fragment key={screen.href}>
+          {screen.href === '/settings' && <DockSearch className={cn(IN_DOCK, 'h-auto px-0')} />}
+          <Link href={screen.href} aria-current={isCurrent(path, screen) ? 'page' : undefined} className={IN_DOCK}>
+            <screen.icon className="size-5" aria-hidden="true" />
+            {screen.label}
+          </Link>
+        </Fragment>
       ))}
     </nav>
   )

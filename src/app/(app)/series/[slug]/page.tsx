@@ -1,4 +1,4 @@
-import { ChevronLeft, Pencil, Play, Trash2 } from 'lucide-react'
+import { ChevronLeft, Download, Pencil, Play, Trash2 } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -9,15 +9,18 @@ import { Drawing } from '@/components/library/drawing'
 import { EpisodeMenu } from '@/components/library/episode-menu'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
+import { TaggedRow, TagFilterBar, TagFilterProvider, TagList } from '@/components/tags/filter'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { AddEpisodesButton } from '@/components/uploads/uploads'
 import { nextInSeries } from '@/lib/progress/rules'
 import { formatTime } from '@/lib/timeline'
+import { cn } from '@/lib/utils'
 import { reorderEpisodes } from '@/server/episodes'
 import { getSeries, type EpisodeSummary } from '@/server/library'
 import { requirePerson } from '@/server/person'
 import { deleteSeries } from '@/server/series'
+import { listTags } from '@/server/tags'
 
 const seriesFor = cache(getSeries)
 
@@ -28,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<'/series/[slug]'>):
 
 export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>) {
   const person = await requirePerson()
-  const series = await seriesFor((await params).slug)
+  const [series, tags] = await Promise.all([params.then(({ slug }) => seriesFor(slug)), listTags()])
   if (!series) notFound()
   const { episodes } = series
   const next = nextInSeries(episodes)
@@ -70,6 +73,10 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                 <AddEpisodesButton variant="outline" />
               </>
             )}
+            <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }))}>
+              <Download data-icon="inline-start" />
+              Export notes
+            </a>
             <SeriesDialog
               series={{ id: series.id, title: series.title, description: series.description }}
               trigger={
@@ -116,19 +123,22 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
             </EmptyContent>
           </Empty>
         ) : (
-          <Reorderable
-            items={episodes.map(({ id, title }) => ({ id, title }))}
-            save={async (ids) => {
-              'use server'
-              return reorderEpisodes({ seriesId: series.id, ids })
-            }}
-          >
-            <ol className="divide-y">
-              {episodes.map((episode, index) => (
-                <EpisodeRow key={episode.id} episode={episode} number={index + 1} alone={episodes.length === 1} />
-              ))}
-            </ol>
-          </Reorderable>
+          <TagFilterProvider tags={tags} episodes={episodes.map(({ tags }) => ({ tags }))}>
+            <Reorderable
+              items={episodes.map(({ id, title }) => ({ id, title }))}
+              save={async (ids) => {
+                'use server'
+                return reorderEpisodes({ seriesId: series.id, ids })
+              }}
+            >
+              <TagFilterBar episodes={episodes.map(({ tags }) => ({ tags }))} />
+              <ol className="divide-y">
+                {episodes.map((episode, index) => (
+                  <EpisodeRow key={episode.id} episode={episode} number={index + 1} alone={episodes.length === 1} />
+                ))}
+              </ol>
+            </Reorderable>
+          </TagFilterProvider>
         )}
       </SeriesTabs>
     </>
@@ -136,10 +146,14 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
 }
 
 function EpisodeRow({ episode, number, alone }: { episode: EpisodeSummary; number: number; alone: boolean }) {
-  const { id, title, duration, position, finished, posterUrl } = episode
+  const { id, title, duration, position, finished, posterUrl, tags } = episode
   const watched = finished ? duration : position
   return (
-    <li className="grid grid-cols-[5.75rem_minmax(0,1fr)_auto] items-start gap-x-3.25 gap-y-1 py-3.25 md:grid-cols-[7.5rem_minmax(0,1fr)_auto] md:items-center md:gap-x-4 lg:grid-cols-[8.25rem_minmax(0,1fr)_13.75rem_auto] lg:gap-x-5">
+    <TaggedRow
+      episodeId={id}
+      tags={tags}
+      className="grid grid-cols-[5.75rem_minmax(0,1fr)_auto] items-start gap-x-3.25 gap-y-1 py-3.25 md:grid-cols-[7.5rem_minmax(0,1fr)_auto] md:items-center md:gap-x-4 lg:grid-cols-[8.25rem_minmax(0,1fr)_13.75rem_auto] lg:gap-x-5"
+    >
       {/* The title is the link people meet; this one only makes the picture work too. */}
       <Link
         href={`/watch/${id}`}
@@ -165,13 +179,14 @@ function EpisodeRow({ episode, number, alone }: { episode: EpisodeSummary; numbe
         <p className="-mt-2 text-sm text-muted-foreground tabular-nums">
           {finished ? 'Finished' : position > 0 ? `${formatTime(duration - position)} left` : formatTime(duration)}
         </p>
+        <TagList tags={tags} />
       </div>
       <div className="col-start-2 col-end-4 row-start-2 lg:col-start-3 lg:col-end-4 lg:row-start-1">
         <EpisodeStrip id={id} position={watched} duration={duration} />
       </div>
       <div className="col-start-3 row-start-1 lg:col-start-4">
-        <EpisodeMenu episode={{ id, title, origin: episode.origin }} alone={alone} />
+        <EpisodeMenu episode={{ id, title, origin: episode.origin, tags }} alone={alone} />
       </div>
-    </li>
+    </TaggedRow>
   )
 }

@@ -38,11 +38,9 @@ const STARTS_SOMETHING = /^(\s|[-+*>#=|]\s?|\d+[.)]\s|`{3}|~{3}|<)/
 /** An entry of a list. What someone wrote stays inside it, headings and unfinished code included. */
 const entry = (start: string, text: string, after?: string) => {
   const oneLine = !text.trim().includes('\n') && !STARTS_SOMETHING.test(text.trim())
-  const first = !text.trim()
-    ? `- ${start}`
-    : oneLine
-      ? `- ${[start, text.trim()].filter(Boolean).join(' ')}`
-      : `- ${start}\n\n${inside(text)}`
+  // Nothing may stand between the dash and the first words: an entry that begins empty ends there.
+  if (!start) return `- ${inside(text).trimStart()}${after ? `\n\n${inside(after)}` : ''}`
+  const first = oneLine ? `- ${start} ${text.trim()}` : `- ${start}\n\n${inside(text)}`
   return after ? `${first}\n\n${inside(after)}` : first
 }
 

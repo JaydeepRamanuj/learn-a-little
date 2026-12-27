@@ -15,12 +15,14 @@ import { Draft } from '@/lib/capture/draft'
 import { Frames } from '@/lib/capture/frames'
 import { markNear, type Mark } from '@/lib/capture/items'
 import { CaptureStore } from '@/lib/capture/store'
+import { beforeEnd } from '@/lib/progress/rules'
 import { formatTime } from '@/lib/timeline'
 import { sendFile } from '@/lib/uploads/send'
 import { freshParts } from '@/server/episodes'
 import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
 import { Controls } from './controls'
+import { nowOpen } from './here'
 import { showOnLockScreen } from './lock-screen'
 import { Pins } from './pins'
 import { WatchSession } from './session'
@@ -97,6 +99,15 @@ export function Watch({
   }, [session, store, frames, draft, router])
 
   useEffect(() => store.receive(captured), [store, captured])
+
+  useEffect(
+    () =>
+      nowOpen(id, (seconds) => {
+        session.seek(beforeEnd(seconds, session.getState().duration))
+        window.scrollTo({ top: 0 })
+      }),
+    [session, id],
+  )
 
   useEffect(
     () => showOnLockScreen(session, { title, series: series.title, pictureUrl: posterUrl }),

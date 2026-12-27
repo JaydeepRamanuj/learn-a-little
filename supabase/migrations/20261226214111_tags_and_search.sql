@@ -6,7 +6,9 @@ create table public.tags (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
-  name text not null check (name ~ '\S' and name = btrim(name) and char_length(name) <= 50)
+  name text not null check (
+    name ~ '\S' and name = btrim(name) and name is nfc normalized and char_length(name) <= 50
+  )
 );
 -- "RAG" and "rag" are the same tag. This is also the index for owner_id.
 create unique index tags_one_name on public.tags (owner_id, lower(name));
@@ -56,7 +58,7 @@ create policy "take own tags off" on public.episode_tags for delete to authentic
 create function public.tag_episode(p_episode_id uuid, p_name text) returns uuid
 language plpgsql set search_path = '' as $$
 declare
-  v_name text := btrim(p_name);
+  v_name text := btrim(normalize(p_name, nfc));
   v_tag uuid;
 begin
   insert into public.tags (name) values (v_name) on conflict (owner_id, lower(name)) do nothing;

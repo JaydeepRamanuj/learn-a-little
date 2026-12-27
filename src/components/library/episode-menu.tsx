@@ -1,10 +1,12 @@
 'use client'
 
-import { Ellipsis, Info, Pencil, Trash2 } from 'lucide-react'
+import { Ellipsis, Info, Pencil, Tags, Trash2 } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import { FormMessage } from '@/components/form-message'
 import { DeleteDialog } from '@/components/library/delete-dialog'
 import { OriginDialog } from '@/components/library/origin-dialog'
+import { useTagFilter } from '@/components/tags/filter'
+import { TagPicker } from '@/components/tags/tag-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -14,7 +16,7 @@ import { useSave } from '@/hooks/use-save'
 import { deleteEpisode, renameEpisode } from '@/server/episodes'
 import type { EpisodeSummary } from '@/server/library'
 
-type Episode = Pick<EpisodeSummary, 'id' | 'title' | 'origin'>
+type Episode = Pick<EpisodeSummary, 'id' | 'title' | 'origin' | 'tags'>
 interface DialogProps {
   episode: Episode
   open: boolean
@@ -24,8 +26,9 @@ interface DialogProps {
 
 /** What can be done with an episode, besides watching it. */
 export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boolean }) {
-  const [dialog, setDialog] = useState<'rename' | 'origin' | 'delete'>()
+  const [dialog, setDialog] = useState<'rename' | 'tags' | 'origin' | 'delete'>()
   const button = useRef<HTMLButtonElement>(null)
+  const { edit } = useTagFilter()
   const propsFor = (name: typeof dialog): Omit<DialogProps, 'returnFocusTo'> => ({
     episode,
     open: dialog === name,
@@ -47,10 +50,20 @@ export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boole
         >
           <Ellipsis />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        {/* The box for tags takes the focus itself. */}
+        <DropdownMenuContent align="end" finalFocus={dialog === 'tags' ? false : undefined}>
           <DropdownMenuItem onClick={() => setDialog('rename')}>
             <Pencil />
             Rename
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              edit(episode.id)
+              setDialog('tags')
+            }}
+          >
+            <Tags />
+            Tags
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setDialog('origin')}>
             <Info />
@@ -63,6 +76,16 @@ export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boole
         </DropdownMenuContent>
       </DropdownMenu>
       <RenameDialog {...propsFor('rename')} returnFocusTo={button} />
+      <TagPicker
+        episode={episode}
+        open={dialog === 'tags'}
+        onOpenChange={(open) => {
+          if (open) return
+          setDialog(undefined)
+          edit(undefined)
+        }}
+        returnFocusTo={button}
+      />
       <OriginDialog {...propsFor('origin')} returnFocusTo={button} alone={alone} />
       <DeleteDialog
         {...propsFor('delete')}

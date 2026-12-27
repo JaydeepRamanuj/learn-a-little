@@ -102,6 +102,16 @@ test('a series with nothing in it', () => {
   )
 })
 
+test('a recap of several lines stays inside its own entry', () => {
+  const recap = (body: string) =>
+    seriesAsMarkdown(
+      series({ episodes: [{ id: 'a', title: 'Tools' }], captured: [note('a', 60, body, { kind: 'recap' })] }),
+    )
+  expect(recap('One\n\nTwo')).toContain('### Recap\n\n- One\n\n  Two\n')
+  expect(recap('# Big\nwords')).toContain('### Recap\n\n- # Big\n  words\n')
+  expect(recap('```\nnever closed')).toContain('### Recap\n\n- ```\n  never closed\n')
+})
+
 test('an episode with only cleared moments has nothing to say', () => {
   const episodes = [{ id: 'a', title: 'Tools' }]
   expect(seriesAsMarkdown(series({ episodes, captured: [mark('a', 1, 'Why?', true)] }))).toContain('No notes yet.')
