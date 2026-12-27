@@ -8,7 +8,7 @@ Session 15.
 
 | Table | Columns beyond the common ones | Rules |
 |---|---|---|
-| `series_members` | series_id, user_id?, invited_email, token_hash, expires_at, accepted_at?, removed_at?, show_owner_notes bool | owner_id is the series owner; one active row per series and email, ignoring case |
+| `series_members` | series_id, user_id?, invited_email, token_hash, expires_at, accepted_at?, removed_at?, show_owner_notes bool, tries, tries_since? | owner_id is the series owner; one active row per series and email, ignoring case, and per series and person. Only the owner of the series can read it. Who accepted, and when, is written by `accept_invitation` alone |
 
 ## Invitations without email
 
@@ -32,13 +32,13 @@ Supabase's built-in email reaches only the organisation's own team members, so i
 
 Quizzes stay private because they are written from the owner's notes and unclear moments. Ask stays private because it uses the owner's key.
 
-This is enforced by the database, not by hiding buttons. `can_view_series` widens to accepted, not removed members. `owns_series` does not change. Creating a series or an upload ticket now also requires `is_app_owner()`: true only for the account made by `pnpm owner:create`, recorded in `user_settings.is_owner`, which nobody can change through the API. A policy on `notes` adds: readable when the row belongs to the series owner and that member's `show_owner_notes` is true.
+This is enforced by the database, not by hiding buttons. `can_view_series` widens to accepted, not removed members. `owns_series` does not change. Creating a series, a tag, a token for Claude, a storage report or an upload ticket now also requires `is_app_owner()`: true only for the account made by `pnpm owner:create`, recorded in `user_settings.is_owner`, which nobody can change through the API. A policy on `notes` adds: readable when the row belongs to the series owner and that member's `show_owner_notes` is true.
 
 ## Removing someone
 
 Their access ends at once, and their downloads are deleted when the app next opens online. Their own notes are kept, unreachable, and return if they are invited again. The dialog says plainly that a video link they saved earlier keeps working until the file is deleted, because the free plan has no expiring links.
 
-The share dialog, from the mockup: invite by email, list of people with state (invited, can watch), copy or renew link, remove, "Show them my notes" per person, and the line about streaming using the owner's allowance.
+The share dialog, from the mockup: invite by email, list of people with state (invited, can watch), copy the link when it was just made, new link, remove, "Show them my notes" per person, and the line about streaming using the owner's allowance.
 
 ## Tests this phase must have
 

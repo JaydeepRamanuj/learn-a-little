@@ -35,7 +35,7 @@ Things in this stack that catch people out:
 ```
 src/app/                 routes only; thin
 src/components/ui/       shadcn components
-src/components/<area>/   player, library, capture (notes and unclear moments), ask, materials, tags, search, review, settings, offline
+src/components/<area>/   player, library, capture (notes and unclear moments), ask, materials, tags, search, review, settings, offline, join
 src/lib/storage/         the ONLY place that knows Cloudinary
 src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
@@ -44,6 +44,7 @@ src/lib/search/          marking the words that were found, by the same rules as
 src/lib/transcript/      lines of a transcript: from files, from words, and which one is being said (pure)
 src/lib/gemini/          asking Google: vectors, and answers from given pieces (no database, the key is passed in)
 src/lib/export/          a series as markdown (pure)
+src/lib/share/           the token in an invitation (no database)
 src/lib/mcp/             for Claude: the token, pages of an answer, checking a quiz, the instructions (no database)
 src/lib/uploads/         sending files, and pictures taken from a video
 src/lib/offline/         downloads in the browser's database, and sending what was kept without a connection
@@ -146,7 +147,9 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 - Every table: `id uuid`, `owner_id uuid not null default auth.uid()`, `created_at`. Exceptions keyed by owner alone: `user_settings`, `storage_usage`.
 - Row-level security on every table, with explicit `grant`s in the migration; do not rely on new tables being exposed by default.
 - On personal tables (`progress`, `notes`, `marks`, `attempts`, `review_items`, `watch_log`) the owner is the person who made the record, not the owner of the series.
-- Policies go through `can_view_series(series_id)` and `owns_series(series_id)`, `security definer` SQL functions with `set search_path = ''`. In phase 1 both mean "is the owner". Phase 5 widens only `can_view_series`.
+- Policies go through `can_view_series(series_id)` and `owns_series(series_id)`, `security definer` SQL functions with `set search_path = ''`. `owns_series` means the owner. `can_view_series` also lets in people who accepted an invitation and weren't removed.
+- Invited people have accounts but no library. What only the owner of the app may do (series, tags, tokens for Claude, storage reports, upload tickets) asks `is_app_owner()`, or `isAppOwner()` on the server. Nobody can change `user_settings.is_owner` through the API.
+- On `notes` a person may read their own, and those the owner of the series shows them. Every query for "my notes" therefore names `owner_id`.
 - A child row's policy checks its parent, so nobody can attach a row to someone else's episode.
 
 ## Environment variables

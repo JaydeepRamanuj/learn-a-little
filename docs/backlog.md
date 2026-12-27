@@ -25,3 +25,5 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-27: Download a whole series at once.
 - 2026-12-27: Go on with a download where it broke off, instead of from the beginning.
 - 2026-12-27: Materials in downloads.
+- 2026-12-27: A new password for someone who forgot theirs. Nobody can reset one in the app now, neither the owner nor invited people; the owner can in Supabase's dashboard.
+- 2026-12-27: Search finds the notes an owner shows to someone.

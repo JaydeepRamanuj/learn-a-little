@@ -12,6 +12,8 @@ Tests are written first. A test that can't fail proves nothing, so watch each ne
 
 `pnpm check` runs lint, types, unit, database and docs. Run it before every commit that touches code. Run `pnpm e2e` before finishing a session.
 
+`createPerson` in `tests/db/helpers.ts` makes someone who owns an app; `createGuest` makes someone who doesn't. A new table needs a case in `tests/db/every-table.ts`, and a new function one in `tests/db/share-grid.test.ts`.
+
 ## Rules
 
 - **Access is tested by trying to break in.** Every table gets a second person who attempts select, insert, update and delete. Use real clients, never the admin client, for the attempt. An update or delete blocked by row-level security returns zero rows without an error, so check the row afterwards with the admin client.

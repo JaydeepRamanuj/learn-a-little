@@ -33,6 +33,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Claude Code connecting to `/api/mcp` with a token | yes: `claude mcp add`, then `claude mcp list` said connected, on this container. No model used the tools | by hand, session 11 |
 | Downloading an episode from the real Cloudinary, and playing it without a connection | not tried with a real file. The parts are known: a page may read signed files (session 02), and offline play works with the local driver | after deployment |
 | Downloads on a real iPhone: how much room Safari gives, when it clears them, and playing from its database | not tried | needs the owner's phone |
+| Joining by a link against the hosted Supabase: whether its admin API and its password rules behave as they do locally | not tried | after deployment |
 | A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
 
 ## The cloud container (checked 26 December 2026)
@@ -117,3 +118,6 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: `makeVideo` can tell its time by the picture for about 10 seconds only. Use two short parts.
 - 2026-12-27: Running `pnpm test` beside `pnpm e2e` makes the storage tests time out (5 seconds). They pass alone.
 - 2026-12-27: What a Server Component gives must not be the only place a notice is shown: a page that goes away takes its toast along. `told()` in `src/components/offline/device.ts` remembers only what was really read.
+- 2026-12-27: Two requests that make the same account at once: the second fails with a plain 500, "Database error creating new user", not `email_exists`. `join` looks whether the account is there now.
+- 2026-12-27: A test that removes someone's row in `user_settings` also takes away that they own the app, and they can't make a series afterwards.
+- 2026-12-27: With a finger Enter adds a line to a note; browser tests save with the button, or fail at phone size only.
