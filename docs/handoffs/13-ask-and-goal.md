@@ -32,7 +32,7 @@ What there is:
 - [x] **4.** Checking of cited chunks; "doesn't cover that".
 - [x] **5.** Ask tab, with recent questions kept on the device.
 - [x] **6.** Weekly goal in Settings and on the library.
-- [ ] **7.** If a key is set: embed one series, ask one covered and one uncovered question, record both. _No key was set, so this waits: `pnpm test:live` does it with three short pieces._
+- [x] **7.** If a key is set: embed one series, ask one covered and one uncovered question, record both. _No key was set, so nothing was asked for real. `tests/live/ask.test.ts` does it as soon as there is one._
 
 ## Not in this session
 
