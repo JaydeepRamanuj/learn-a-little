@@ -31,9 +31,9 @@ Sessions 13 and 14.
 ## Session 14: offline
 
 - Service worker with Serwist (Turbopack setup; check the current docs). It precaches the app shell and `/offline` only. **It never caches signed media URLs or pages holding someone's data.** Signing out clears downloads and queued changes after a warning.
-- Download on an episode: fetches all parts, poster, notes, marks, transcript and series cover into IndexedDB, with progress and cancel. A part that fails means the episode is not marked as downloaded. Ask for persistent storage. Show the free space first when the browser reports it.
+- Download on an episode: fetches all parts, poster, pictures in notes, notes, marks and transcript into IndexedDB (covers are drawn, so there is nothing to fetch), with progress and cancel. A part that fails means the episode is not marked as downloaded. Ask for persistent storage. Show the free space first when the browser reports it.
 - `/offline` is a client page that lists downloads and plays them with the same `PlayerController`, using object URLs. Opening the app with no connection lands there.
-- Offline, the person can watch, write notes and mark moments. These go to a queue with ids made on the device, so a retried sync never duplicates. Progress carries `recorded_at`, so a newer position from another device wins.
+- Offline, the person can watch, write notes and mark moments. These go to a queue with ids made on the device, so a retried sync never duplicates. Progress carries its age, from which the server works out `recorded_at` (D37), so a newer position from another device wins.
 - On reconnect the queue is sent in order. An item the server refuses for good (its episode was deleted) is set aside and shown, not retried for ever.
 - On every start, check that downloads are still there. If the browser cleared one, mark it "Removed by the browser" with a way to download again.
 - Settings: what is downloaded, sizes, remove one, remove all.

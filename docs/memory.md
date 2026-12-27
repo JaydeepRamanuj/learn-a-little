@@ -31,6 +31,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Reading along on a real iPhone: the list in its own box, following, and letting go under a finger | not tried | needs the owner's phone |
 | Gemini embeddings and answers | not tried: `GEMINI_API_KEY` was still missing in session 13. The names of the fields for embeddings were checked against the real service, which refuses unknown ones before it looks at the key. For answers only the docs were there. `tests/live/ask.test.ts` is ready, and prints distances to choose `TOO_FAR` in `src/server/ask.ts` by | `pnpm test:live`, as soon as there is a key |
 | Claude Code connecting to `/api/mcp` with a token | yes: `claude mcp add`, then `claude mcp list` said connected, on this container. No model used the tools | by hand, session 11 |
+| Downloading an episode from the real Cloudinary, and playing it without a connection | not tried with a real file. The parts are known: a page may read signed files (session 02), and offline play works with the local driver | after deployment |
+| Downloads on a real iPhone: how much room Safari gives, when it clears them, and playing from its database | not tried | needs the owner's phone |
 | A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
 
 ## The cloud container (checked 26 December 2026)
@@ -110,3 +112,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: Browser tests run with `GEMINI_API_KEY=not-a-key` and answer `/api/ask` themselves. What the server does with Google's answers is tested in `tests/db/ask.test.ts`, with only Google's part of `fetch` replaced.
 - 2026-12-27: A Server Component can't give a function to a client one, not even `getAriaValueText`. Types don't notice; the page breaks. `aria-valuetext` does the same.
 - 2026-12-27: Scripts can use `src/server/*-rows.ts`, which don't touch cookies. `transcriptLines` moved to `transcript-rows.ts` for that.
+- 2026-12-27: `context.setOffline` in Playwright lets through what a closing page sends with `keepalive`. Ask the database before reloading, not after.
+- 2026-12-27: The service worker is built while pages are generated, from the files in `.next/static`. `next start` serves it; `pnpm dev` doesn't register it.
+- 2026-12-27: `makeVideo` can tell its time by the picture for about 10 seconds only. Use two short parts.
+- 2026-12-27: Running `pnpm test` beside `pnpm e2e` makes the storage tests time out (5 seconds). They pass alone.
+- 2026-12-27: What a Server Component gives must not be the only place a notice is shown: a page that goes away takes its toast along. `told()` in `src/components/offline/device.ts` remembers only what was really read.

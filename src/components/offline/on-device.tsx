@@ -5,7 +5,10 @@ import { createContext, use, useEffect, useState, useSyncExternalStore, type Rea
 import { toast } from 'sonner'
 import { writing } from '@/components/capture/connect'
 import type { Download } from '@/lib/offline/downloads'
-import { notTold, onDevice, onNews, sendKept, told, welcome, type OnDevice } from './device'
+import { isWaiting, notTold, onDevice, onNews, sendKept, told, welcome, type OnDevice } from './device'
+
+const FIRST_RETRY = 2000
+const LAST_RETRY = 60_000
 
 const Device = createContext<OnDevice | null>(null)
 const NONE: Download[] = []
@@ -48,7 +51,10 @@ export function OnDeviceProvider({ personId, children }: { personId: string; chi
   }, [])
 
   useEffect(() => {
-    const send = async () => {
+    let gone = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const send = async (pause = FIRST_RETRY) => {
+      clearTimeout(timer)
       const sent = await sendKept(device).catch(() => false)
       const aside = notTold(personId)
       if (aside.length)
@@ -65,13 +71,20 @@ export function OnDeviceProvider({ personId, children }: { personId: string; chi
         )
       // The page was made before the server heard of it.
       if (sent) router.refresh()
+      // A network that is just back often fails the first request.
+      clearTimeout(timer)
+      if (!gone && navigator.onLine && isWaiting(device))
+        timer = setTimeout(() => void send(Math.min(pause * 2, LAST_RETRY)), pause)
     }
+    const now = () => void send()
     const back = () => document.visibilityState === 'visible' && void send()
     void send()
-    window.addEventListener('online', send)
+    window.addEventListener('online', now)
     document.addEventListener('visibilitychange', back)
     return () => {
-      window.removeEventListener('online', send)
+      gone = true
+      clearTimeout(timer)
+      window.removeEventListener('online', now)
       document.removeEventListener('visibilitychange', back)
     }
     // Also when going to another page: what the last one couldn't send is free then.

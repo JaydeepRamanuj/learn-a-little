@@ -9,11 +9,21 @@ One other person can watch one series and keep their own notes, and sees nothing
 
 ## State when you arrive
 
-_Written by the session before this one. Session 06 left the note below._
+Phases 1 to 4 are built. `GEMINI_API_KEY` was still missing in session 14, so asking and transcribing are unproven with the real service. Sharing needs neither.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check`, and `pnpm e2e` after it, not beside it.
+
 
 - The storage report (`/settings`, `/api/storage-usage`) covers the owner's whole Cloudinary account, and anyone signed in can ask for it. Give it to the owner of the app only.
 - Session 11: the Claude section in Settings and `makeToken()` are open to anyone signed in. Invited people don't get MCP (D17): hide the section, and refuse in the action and the insert policy of `mcp_tokens`. The tools themselves already filter by the owner of the episode, and `tests/db/mcp.test.ts` tries with rows of a second person on the same episode.
 - Session 13: hide the Ask tab from invited people (D17). Their questions are already refused before Google is asked, because `transcript_chunks` is readable for the owner only. The weekly goal and `watch_log` belong to the person watching, so they need nothing.
+- Session 14, downloads:
+  - Removing the downloads of someone who was removed already works: at each start `Downloads.refresh()` asks `/api/offline` for all downloaded episodes, and removes those that are missing from the answer. It rests on `getEpisode()` giving null, so on `can_view_series`. It needs a test with a removed member, and nothing else.
+  - `GET /api/capture`, `capturedInAll()` and `deviceCopy()` rely on row-level security leaving only the person's own notes. Once members may read the owner's notes, all users of `CAPTURED_COLUMNS` must filter by `owner_id`, or the owner's notes appear as the member's own, get into their downloads, and are sent back.
+  - Members may download. Download is in `EpisodeMenu`, which also has what they may not do. The size comes from `episode_parts.bytes`.
+  - Something written offline for a series someone was removed from is set aside in Settings ("Couldn't be saved").
+  - A page that anyone may open without signing in, such as `/join`, must be left out in `src/proxy.ts`. The service worker needs no change.
+  - Signing out goes through `src/components/offline/sign-out.tsx`, which clears the device. A new way to change accounts must do the same (`forgetEverything`).
 
 ## Tasks
 

@@ -199,7 +199,7 @@ function Poster({ id }: { id: string }) {
 }
 
 /** The files of an episode, as the player wants them. Null when one is missing. */
-async function readEpisode({ shelf }: OnDevice, kept: Kept, next: Kept | null, urls: string[]) {
+async function readEpisode({ shelf, places }: OnDevice, kept: Kept, next: Kept | null, urls: string[]) {
   const address = async (name: string) => {
     const file = await shelf.file(kept.id, name)
     if (!file) return null
@@ -220,8 +220,12 @@ async function readEpisode({ shelf }: OnDevice, kept: Kept, next: Kept | null, u
     if (url) pictures[item.frame] = url
   }
   const { transcript, ...rest } = kept
+  // Written at once, where the copy follows a moment later.
+  const place = places.waiting().findLast(({ episodeId }) => episodeId === kept.id)
   const episode: EpisodePage = {
     ...rest,
+    position: place?.position ?? rest.position,
+    finished: place?.complete ?? rest.finished,
     parts,
     pictures,
     posterUrl: await address(POSTER),

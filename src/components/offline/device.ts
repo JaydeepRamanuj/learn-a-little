@@ -128,6 +128,10 @@ async function sendNow({ personId, places, downloads }: OnDevice): Promise<boole
   return done
 }
 
+/** Whether anything still has to be sent, now or once its page is closed. */
+export const isWaiting = ({ personId, places }: OnDevice) =>
+  places.waiting().length > 0 || unsavedOf(deviceStorage(), personId).some(({ refused }) => !refused)
+
 const toldKey = (personId: string) => `${EVERYTHING}:told:${personId}`
 
 /** What was refused for good, and nobody has heard of yet. */

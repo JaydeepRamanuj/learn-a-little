@@ -177,7 +177,9 @@ test('a note that can’t be saved says so, survives a reload, and is saved once
   await page.addInitScript(() => {
     const real = window.fetch
     window.fetch = (address, options) =>
-      address === '/api/capture' && !('online' in window) ? Promise.reject(new TypeError()) : real(address, options)
+      String(address).startsWith('/api/capture') && !('online' in window)
+        ? Promise.reject(new TypeError())
+        : real(address, options)
   })
   await page.reload()
   await newNote(page).fill('Precious')

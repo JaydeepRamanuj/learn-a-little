@@ -116,6 +116,26 @@ test('an episode downloaded at home plays on the train, and what is written ther
   ).toBeGreaterThan(stopped - 1)
 })
 
+test('when the first try fails, it is tried again by itself', async ({ page, person }) => {
+  const { slug, ids } = await series(person, ['Tools'])
+  const key = `learn-a-little:unsaved:${person.id}:${ids[0]}:${crypto.randomUUID()}`
+  const id = key.split(':')[4]
+  const wanted = { type: 'note', id, episodeId: ids[0], kind: 'note', at: 3, body: 'On the train', frame: null }
+  let tries = 0
+  await page.route('**/api/capture?**', (route) => (tries++ ? route.continue() : route.abort()))
+  await page.evaluate(
+    ([name, value]) => localStorage.setItem(name!, value!),
+    [key, JSON.stringify({ type: 'note', id, base: null, wanted })],
+  )
+  // Any page sends it, not only the one of its episode.
+  await page.goto('/settings')
+  await expect.poll(async () => (await notesOf(person)).map((note) => note.body_md)).toEqual(['On the train'])
+  expect(tries).toBeGreaterThan(1)
+  await page.goto(`/series/${slug}`)
+  await page.getByRole('tab', { name: 'Notes' }).click()
+  await expect(page.getByText('On the train')).toBeVisible()
+})
+
 test('the browser keeps the app itself, and no page, answer or signed address', async ({ page, person }) => {
   const { slug, ids } = await series(person, ['Tools'])
   await page.goto(`/series/${slug}`)

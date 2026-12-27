@@ -9,6 +9,7 @@ flowchart LR
   L[Owner's laptop] -->|pnpm ingest: compress, split, upload| C[(Cloudinary)]
   L -->|episode rows| S[(Supabase)]
   B[App in browser] -->|direct upload, signed| C
+  B <-->|downloads, unsent notes| I[(On the device)]
   C -->|video, audio, PDF, images| B
   B <-->|pages, actions| N[Next.js on Vercel]
   N <-->|row-level security| S
@@ -34,7 +35,7 @@ Things in this stack that catch people out:
 ```
 src/app/                 routes only; thin
 src/components/ui/       shadcn components
-src/components/<area>/   player, library, capture (notes and unclear moments), ask, materials, tags, search, review, settings
+src/components/<area>/   player, library, capture (notes and unclear moments), ask, materials, tags, search, review, settings, offline
 src/lib/storage/         the ONLY place that knows Cloudinary
 src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
@@ -45,6 +46,8 @@ src/lib/gemini/          asking Google: vectors, and answers from given pieces (
 src/lib/export/          a series as markdown (pure)
 src/lib/mcp/             for Claude: the token, pages of an answer, checking a quiz, the instructions (no database)
 src/lib/uploads/         sending files, and pictures taken from a video
+src/lib/offline/         downloads in the browser's database, and sending what was kept without a connection
+src/app/sw.ts            the service worker: the app's own files and /offline, nothing else
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
 src/lib/review/          when a question comes back, and in which order its options stand (pure)
 src/server/              queries and server actions, one file per area
@@ -134,7 +137,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 ## Data access
 
 - Server Components read through `src/server/*` using the person's cookie client, so row-level security applies.
-- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), search (D68), asking a series (an answer takes a while), export, the daily job, MCP and dev storage.
+- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), search (D68), asking a series (an answer takes a while), what a device keeps (`/api/offline`), export, the daily job, MCP and dev storage.
 - Every action validates input with zod and returns `{ ok: true, data } | { ok: false, message }`. `message` is written for the person using the app.
 - The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly, except in the daily job, which works for everyone.
 
