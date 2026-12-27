@@ -7,7 +7,7 @@ import { checkQuiz, LONGEST, MOST_QUESTIONS, type Question } from '@/lib/mcp/qui
 import { bearerOf, hashOf } from '@/lib/mcp/token'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CAPTURED_COLUMNS, capturedOf } from './capture'
-import { transcriptLines } from './transcript'
+import { transcriptLines } from './transcript-rows'
 
 // Everything here skips row-level security. Every query names the owner, also in the tables it reads along.
 

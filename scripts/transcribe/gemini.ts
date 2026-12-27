@@ -1,17 +1,13 @@
 // Google's dedicated transcription model. Read on 27 December 2026: https://ai.google.dev/gemini-api/docs/transcription
 import { openAsBlob } from 'node:fs'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
+import { GOOGLE } from '@/lib/gemini/request'
 import type { Word } from '@/lib/transcript/words'
+import { patiently, pause, POLL_SECONDS, type Asking } from '../google'
 import { FileProblem } from '../ingest/ffmpeg'
 import { Stop } from '../stop'
 
-const GOOGLE = 'https://generativelanguage.googleapis.com'
 const MODEL = 'gemini-transcribe-1'
-const POLL_SECONDS = 5
-/** How long to wait for the free plan, which counts what is sent each minute. */
-const LIMIT_SECONDS = 60
-const TRIES = 5
 
 const file = z.object({
   name: z.string(),
@@ -89,55 +85,14 @@ export function wordsFrom(answer: unknown): Word[] {
   return words
 }
 
-export interface Hearing {
+export interface Hearing extends Asking {
   /** A FLAC file. */
   path: string
-  key: string
-  signal?: AbortSignal
-  busy?: (what: string) => void
-  /** Seconds. Replaced in tests. */
-  wait?: (seconds: number, signal?: AbortSignal) => Promise<unknown>
 }
 
 /** Sends a recording to Google and gives back its words. What was sent is deleted there afterwards. */
 export async function hear({ path, key, signal, busy, wait = pause }: Hearing): Promise<Word[]> {
-  async function waitForLimit(tried: number, message: string) {
-    if (tried >= TRIES)
-      throw new Stop(
-        `Google's limit for this key is reached: ${message}\nRun the same command again later, or tomorrow. What is done is kept.`,
-      )
-    busy?.('waiting a minute, because the free plan is at its limit')
-    await wait(LIMIT_SECONDS, signal)
-  }
-
-  /** `again`: asking twice does no harm. */
-  async function ask(address: string, init: RequestInit = {}, again = true): Promise<Response> {
-    for (let tried = 1; ; tried++) {
-      const response = await fetch(address, {
-        ...init,
-        headers: { 'x-goog-api-key': key, ...init.headers },
-        signal,
-      }).catch((error: unknown) => {
-        signal?.throwIfAborted()
-        if (!again || tried >= TRIES) throw error
-        return null
-      })
-      if (response?.ok) return response
-      if (response) {
-        const { message, wrongKey } = await reasonOf(response)
-        if (wrongKey)
-          throw new Stop('Google refused the key in GEMINI_API_KEY. Make a new one: docs/guides/transcribe.md')
-        if (response.status === 429) {
-          await waitForLimit(tried, message)
-          continue
-        }
-        if (response.status < 500 || !again || tried >= TRIES)
-          throw new FileProblem(`Google answered ${response.status}: ${message}`)
-      }
-      await wait(POLL_SECONDS, signal)
-    }
-  }
-
+  const { ask, waitForLimit } = patiently({ key, signal, busy, wait })
   busy?.('sending the sound')
   const sound = await openAsBlob(path, { type: 'audio/flac' })
   const started = await ask(`${GOOGLE}/upload/v1beta/files`, {
@@ -220,26 +175,5 @@ export async function hear({ path, key, signal, busy, wait = pause }: Hearing): 
         signal: AbortSignal.timeout(10_000),
       }).catch(() => {})
     await Promise.all([forget(stored.name), id && forget(`interactions/${id}`)])
-  }
-}
-
-const pause = (seconds: number, signal?: AbortSignal) => sleep(seconds * 1000, undefined, { signal })
-
-async function reasonOf(response: Response) {
-  const shape = z.object({
-    error: z.object({
-      message: z.string().default('no reason given'),
-      details: z.array(z.looseObject({ reason: z.string().optional() })).default([]),
-    }),
-  })
-  // Some answers come as a list of one.
-  const body: unknown = await response.json().catch(() => null)
-  const { data } = shape.safeParse(Array.isArray(body) ? body[0] : body)
-  return {
-    message: data?.error.message ?? 'no reason given',
-    wrongKey:
-      response.status === 401 ||
-      response.status === 403 ||
-      !!data?.error.details.some(({ reason }) => reason === 'API_KEY_INVALID'),
   }
 }

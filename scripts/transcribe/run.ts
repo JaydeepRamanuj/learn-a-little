@@ -25,6 +25,8 @@ export interface TranscribeOptions {
   folder?: string
   /** Turns a recording into words. */
   hear?: (hearing: Pick<Hearing, 'path' | 'signal' | 'busy'>) => Promise<Word[]>
+  /** Makes a new transcript ready for questions, and says in how many pieces. */
+  prepare?: (episodeId: string, busy: (what: string) => void) => Promise<number>
   signal?: AbortSignal
   say: (line: string) => void
   progress?: (text: string) => void
@@ -64,6 +66,7 @@ export async function transcribe(options: TranscribeOptions): Promise<Outcome[]>
   try {
     const originals = await originalsIn(options.folder)
     const outcomes: Outcome[] = []
+    let { prepare } = options
     for (const episode of chosen) {
       signal?.throwIfAborted()
       const name = `${episode.number}. ${episode.title}`
@@ -88,6 +91,13 @@ export async function transcribe(options: TranscribeOptions): Promise<Outcome[]>
         say(`${name}: ${segments.length} ${segments.length === 1 ? 'line' : 'lines'}. Compare some with the video:`)
         for (const { start, text } of spread(segments, SAMPLES)) say(`  ${formatTime(start).padStart(7)}  ${text}`)
         outcomes.push('done')
+        // The transcript is saved, so what goes wrong from here on doesn't undo it.
+        await prepare?.(episode.id, (what) => options.progress?.(`${name}: ${what}`)).catch((error: unknown) => {
+          signal?.throwIfAborted()
+          // A limit or a refused key: the next episode would only wait for the same.
+          if (error instanceof Stop) prepare = undefined
+          say(`  Not ready for questions yet. ${explain(error)}\n  Later: pnpm embed with the same --series`)
+        })
       } catch (error) {
         signal?.throwIfAborted()
         if (error instanceof Stop) throw error
@@ -180,7 +190,7 @@ function spread<T>(items: T[], count: number): T[] {
 }
 
 function explain(error: unknown): string {
-  if (error instanceof FileProblem) return error.message
+  if (error instanceof FileProblem || error instanceof Stop) return error.message
   if (error instanceof AssetNotFoundError) return "Its file isn't in storage any more."
   if (error instanceof TypeError && error.message === 'fetch failed')
     return 'The connection was lost. Run the same command again.'

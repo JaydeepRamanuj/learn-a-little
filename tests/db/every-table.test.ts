@@ -236,6 +236,12 @@ const cases: Record<string, Case> = {
     change: { revoked_at: '2026-01-05T00:00:00Z' },
     standsAlone: true,
   },
+  transcript_chunks: {
+    row: async (owner, made) =>
+      must(await admin.from('transcript_chunks').insert(chunk(owner.id, made.episodeId)).select()),
+    another: async (owner_id, made) => chunk(owner_id, made.episodeId),
+    change: { text: 'Taken' },
+  },
   user_settings: {
     row: async (owner) => must(await owner.client.from('user_settings').insert({ timezone: 'Asia/Kolkata' }).select()),
     another: async (owner_id) => ({ owner_id }),
@@ -266,6 +272,14 @@ const cases: Record<string, Case> = {
   },
 }
 
+const chunk = (owner_id: string, episode_id: string) => ({
+  owner_id,
+  episode_id,
+  start_seconds: 0,
+  end_seconds: 1,
+  text: 'Said',
+  embedding: JSON.stringify(Array.from({ length: 768 }, () => 0.1)),
+})
 const token = (name: string) => ({
   name,
   token_hash: createHash('sha256').update(randomUUID()).digest('hex'),

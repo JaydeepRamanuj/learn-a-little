@@ -22,7 +22,8 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm docs:check",
     "owner:create": "tsx --conditions=react-server scripts/owner-create.ts",
     "ingest": "tsx --conditions=react-server scripts/ingest.ts",
-    "transcribe": "tsx --conditions=react-server scripts/transcribe.ts"
+    "transcribe": "tsx --conditions=react-server scripts/transcribe.ts",
+    "embed": "tsx --conditions=react-server scripts/embed.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

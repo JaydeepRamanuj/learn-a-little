@@ -5,9 +5,11 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { env } from '@/lib/env'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { prepare } from './embed/run'
 import { missingPrograms } from './ingest/ffmpeg'
-import { findPersonId } from './people'
+import { findSeries } from './series'
 import { Stop } from './stop'
+import { terminal } from './terminal'
 import { hear } from './transcribe/gemini'
 import { transcribe } from './transcribe/run'
 
@@ -62,58 +64,33 @@ async function check(listens: boolean): Promise<string> {
   return email!
 }
 
-const stop = new AbortController()
+const { signal, say, busy, wipe } = terminal()
 
 async function main() {
   const { series: slug, ...args } = readArguments()
   if (existsSync('.env.local')) process.loadEnvFile('.env.local')
   const email = await check(!args.subtitles)
   const admin = createAdminClient()
-  const ownerId = await findPersonId(admin, email)
-  if (!ownerId)
-    throw new Stop('No account has the address in INGEST_OWNER_EMAIL. Make it with pnpm owner:create <email>.')
-  const { data: all, error } = await admin.from('series').select('id, slug').eq('owner_id', ownerId).order('position')
-  if (error) throw new Stop(`Couldn't read your series: ${error.message}`)
-  const series = all.find((one) => one.slug === slug)
-  if (!series)
-    throw new Stop(
-      `You have no series "${slug}". ${all.length ? `Yours are: ${all.map((one) => one.slug).join(', ')}` : 'You have none yet'}.`,
-    )
-
-  for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
-    process.on(name, () => {
-      // A second time: at once.
-      if (stop.signal.aborted) process.exit(130)
-      // Stops ffmpeg and removes the temporary files before it returns. What was sent to Google is deleted after that,
-      // and then this ends with an error.
-      stop.abort()
-      console.error('\nStopped. Run the same command again to go on.')
-    })
-
-  const live = process.stdout.isTTY
-  const wipe = () => live && process.stdout.write('\r\x1b[K')
+  const { ownerId, seriesId } = await findSeries(admin, email, slug)
   const key = env().GEMINI_API_KEY
   const outcomes = await transcribe({
     ...args,
     ownerId,
-    seriesId: series.id,
+    seriesId,
     hear: key ? (hearing) => hear({ ...hearing, key }) : undefined,
-    signal: stop.signal,
-    say: (line) => {
-      wipe()
-      console.log(line)
-    },
-    progress: (text) => {
-      if (!live) return
-      wipe()
-      process.stdout.write(text.slice(0, process.stdout.columns - 1))
-    },
+    // Someone who gives a file may do so because nothing should go to Google.
+    prepare: key && !args.subtitles ? (id, busy) => prepare(ownerId, id, { key, signal, busy }) : undefined,
+    signal,
+    say,
+    progress: busy,
   }).finally(wipe)
+  if (args.subtitles && key && outcomes.includes('done'))
+    say(`To ask questions about it: pnpm embed --series ${slug}. That sends its words to Google.`)
   if (outcomes.includes('failed')) process.exitCode = 1
 }
 
 main().catch((error: unknown) => {
-  if (stop.signal.aborted) process.exit(130)
+  if (signal.aborted) process.exit(130)
   console.error(error instanceof Error ? error.message : String(error))
   process.exit(1)
 })

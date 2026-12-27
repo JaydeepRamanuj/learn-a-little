@@ -307,6 +307,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"transcript_chunks": {
+                  Row: {
+                    "created_at": string,"embedding": string,"end_seconds": number,"episode_id": string,"id": string,"owner_id": string,"start_seconds": number,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"embedding": string,"end_seconds": number,"episode_id": string,"id"?: string,"owner_id"?: string,"start_seconds": number,"text": string
+                  }
+                  Update: {
+                    "created_at"?: string,"embedding"?: string,"end_seconds"?: number,"episode_id"?: string,"id"?: string,"owner_id"?: string,"start_seconds"?: number,"text"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transcript_chunks_episode_id_fkey"
+      columns: ["episode_id"]
+isOneToOne: false
+      referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"transcript_segments": {
                   Row: {
                     "created_at": string,"end_seconds": number,"episode_id": string,"id": string,"owner_id": string,"search": unknown,"start_seconds": number,"text": string
@@ -382,6 +402,11 @@ isOneToOne: false
 "log_watch":
 { Args: { "p_day": string,"p_episode_id": string,"p_seconds": number }; Returns: undefined
                            },
+"match_chunks":
+{ Args: { "p_embedding": string,"p_limit": number,"p_series_id": string }; Returns: {
+              "distance": number,"end_seconds": number,"episode_id": string,"start_seconds": number,"text": string
+            }[]
+                           },
 "owns_episode":
 { Args: { "episode_id": string }; Returns: boolean
                            },
@@ -393,6 +418,9 @@ isOneToOne: false
                            },
 "reorder_series":
 { Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"replace_chunks":
+{ Args: { "p_chunks": Json,"p_episode_id": string,"p_owner_id": string,"p_transcript_at": string }; Returns: number
                            },
 "replace_transcript":
 { Args: { "p_episode_id": string,"p_owner_id": string,"p_segments": Json }; Returns: number
