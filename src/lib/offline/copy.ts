@@ -33,6 +33,13 @@ export interface Kept extends Omit<DeviceCopy, 'parts' | 'posterUrl' | 'pictures
   parts: (TimelinePart & { bytes: number })[]
 }
 
+/** The server answers for no more than this at once. */
+export const MOST_AT_ONCE = 100
+export const inGroups = (ids: string[]): string[][] =>
+  Array.from({ length: Math.ceil(ids.length / MOST_AT_ONCE) }, (_, group) =>
+    ids.slice(group * MOST_AT_ONCE, (group + 1) * MOST_AT_ONCE),
+  )
+
 export const POSTER = 'poster'
 export const partFile = (index: number) => `part ${index}`
 export const pictureFile = (storageId: string) => `picture ${storageId}`

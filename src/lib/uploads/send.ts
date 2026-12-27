@@ -4,6 +4,10 @@ import type { UploadTicket } from '@/lib/storage/types'
 export class UploadRefused extends Error {
   override name = 'UploadRefused'
 }
+/** The file arrived and is still good. Only what comes after it went wrong. */
+export class NotSaved extends Error {
+  override name = 'NotSaved'
+}
 
 interface SendOptions {
   signal: AbortSignal

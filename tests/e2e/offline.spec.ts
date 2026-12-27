@@ -103,6 +103,13 @@ test('an episode downloaded at home plays on the train, and what is written ther
 
   await online(context, true)
   await expect.poll(async () => (await notesOf(person)).map((note) => note.body_md)).toEqual(['On the train'])
+  // The place is sent after the notes, and the next page opens where the server says.
+  await expect
+    .poll(async () => {
+      const [place] = must(await admin.from('progress').select('position_seconds').eq('episode_id', ids[0]!))
+      return place?.position_seconds ?? 0
+    })
+    .toBeGreaterThan(stopped - 1)
   await page.goto(`/watch/${ids[0]}`)
   await button(page, 'Pause').click()
   await expect(page.getByRole('tabpanel', { name: 'Notes' }).getByText('On the train')).toBeVisible()
@@ -209,11 +216,15 @@ test('signing out warns, and then leaves nothing behind', async ({ page, context
   const dialog = page.getByRole('alertdialog', { name: 'Sign out on this device?' })
   await expect(dialog).toContainText('The downloaded episode is removed from it.')
   await expect(dialog).toContainText('One thing you wrote or watched here isn’t saved yet')
+  await expect(dialog).not.toContainText('Someone else')
   await dialog.getByRole('button', { name: 'Stay signed in' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeFocused()
 
+  // Someone whose session ran out here before. Their words would go too.
+  await page.evaluate(() => localStorage.setItem('learn-a-little:draft:someone:one', '{"text":"Half a thought"}'))
   await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(dialog).toContainText('Someone else who used this device')
   await dialog.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL('/login')
   const left = await page.evaluate(async () => {

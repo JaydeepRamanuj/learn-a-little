@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { write, type Device } from '@/lib/capture/device'
 import type { Item } from '@/lib/capture/items'
-import { partFile, pictureFile, POSTER, sizeOf, toKeep, type DeviceCopy, type Kept } from './copy'
+import { inGroups, partFile, pictureFile, POSTER, sizeOf, toKeep, type DeviceCopy, type Kept } from './copy'
 import type { Shelf } from './shelf'
 
 export interface Wanted {
@@ -146,7 +146,8 @@ export class Downloads {
     if (!ids.length) return
     let copies: DeviceCopy[]
     try {
-      copies = await this.ask(ids)
+      copies = []
+      for (const some of inGroups(ids)) copies.push(...(await this.ask(some)))
     } catch {
       // Without a connection the old ones are still good.
       return

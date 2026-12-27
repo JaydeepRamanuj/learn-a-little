@@ -241,7 +241,7 @@ test('the timeline follows a finger, a click and the keyboard, and doesn’t flo
   const page = await openPaused(signedIn, `/watch/${ids[0]}`)
   const saves: number[] = []
   page.on('request', (request) => {
-    if (request.url().endsWith('/api/progress')) saves.push(request.postDataJSON().position)
+    if (new URL(request.url()).pathname === '/api/progress') saves.push(request.postDataJSON().position)
   })
   const track = (await page.locator('[data-slot="slider-track"]').boundingBox())!
   const y = track.y + track.height / 2
@@ -363,12 +363,12 @@ test('an episode that doesn’t load says so, and trying again goes on from the 
 test('when saving fails it says so, and catches up by itself', async ({ page: signedIn, person }) => {
   const { ids } = await series(person, { One: [long] })
   const page = await openPaused(signedIn, `/watch/${ids[0]}`)
-  await page.route('**/api/progress', (route) => route.abort())
+  await page.route('**/api/progress?**', (route) => route.abort())
   await timeline(page).focus()
   await page.keyboard.press('ArrowRight')
   const warning = page.getByText("Your place isn't being saved right now. Trying again.")
   await expect(warning).toBeVisible()
-  await page.unroute('**/api/progress')
+  await page.unroute('**/api/progress?**')
   await expect(warning).toBeHidden({ timeout: 15_000 })
   await savedAt(ids[0]!, 10)
 })

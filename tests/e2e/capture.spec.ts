@@ -2,9 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, type Locator, type Page } from '@playwright/test'
-import { admin, createSeries, must, type Person } from '../db/helpers'
+import { admin, createPerson, createSeries, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
-import { addEpisode, test } from './library-person'
+import { addEpisode, signIn, test } from './library-person'
 import { button, isPlaying, pictureAt, reaches, seconds } from './watching'
 
 // These tests are about writing while something plays, so the video may start by itself.
@@ -502,4 +502,36 @@ test('everything about notes fits the screen and a thumb, whatever is written', 
   await fits(page.getByText(/^(Change why: )?y+$/))
   await page.goto('/')
   await fits(page.getByRole('region', { name: 'Still unclear' }))
+})
+
+test('what one person changes is never saved as someone else’s who signed in meanwhile', async ({ page, person }) => {
+  const { ids, slug } = await series(person, { One: [long] })
+  await addMark(person, ids[0]!, 40, 'Mine')
+  const second = await createPerson('second')
+  const other = await page.context().newPage()
+  try {
+    await page.goto(`/series/${slug}`)
+    await tab(page, 'Unclear').click()
+    await page.context().clearCookies()
+    await signIn(other, second)
+    const answer = page.waitForResponse('**/api/capture*')
+    await page.getByRole('button', { name: 'Clear now, moment at 0:40' }).click()
+    // Not 404: that would be for good, and the first person can still save it.
+    expect((await answer).status()).toBe(401)
+    expect(await marksOf(second)).toEqual([])
+
+    await page.context().clearCookies()
+    await signIn(other, person)
+    await expect.poll(async () => (await marksOf(person))[0]!.resolved_at, { timeout: 20_000 }).not.toBeNull()
+
+    // A place in an episode says whose it is too.
+    await page.goto(`/watch/${ids[0]}`)
+    const place = page.waitForRequest('**/api/progress*')
+    await isPlaying(page)
+    await button(page, 'Pause').click()
+    expect(new URL((await place).url()).searchParams.get('person')).toBe(person.id)
+  } finally {
+    await other.close()
+    await removePerson(second)
+  }
 })

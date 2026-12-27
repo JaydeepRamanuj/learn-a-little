@@ -213,3 +213,29 @@ test('the lines of a long talk scroll and change without holding up the page', a
   // A quarter of a second would be felt.
   expect(await page.evaluate(() => (window as unknown as { longest: number }).longest)).toBeLessThan(250)
 })
+
+test('the last line can be pressed without ending the episode, also when it was said at the very end', async ({
+  page: first,
+  person,
+}) => {
+  const { id } = await episode(person, 5)
+  const { duration_seconds } = must(await admin.from('episodes').select('duration_seconds').eq('id', id).single())
+  must(
+    await admin
+      .from('transcript_segments')
+      .insert({
+        owner_id: person.id,
+        episode_id: id,
+        start_seconds: duration_seconds,
+        end_seconds: duration_seconds,
+        text: 'Goodbye',
+      })
+      .select(),
+  )
+  const page = await openPaused(first, `/watch/${id}`)
+  await page.getByRole('tab', { name: 'Transcript' }).click()
+  await lines(page).filter({ hasText: 'Goodbye' }).getByRole('button').click()
+  await expect.poll(() => seconds(page)).toBeGreaterThan(duration_seconds - 2)
+  expect(await seconds(page)).toBeLessThan(duration_seconds)
+  await expect(page.getByText('What did you learn?')).toBeHidden()
+})

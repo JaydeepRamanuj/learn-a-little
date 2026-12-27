@@ -1,6 +1,6 @@
 import { limitFor } from '@/lib/storage/types'
 import { byName, mediaKindOf, titleFrom, type MediaKind } from './files'
-import { UploadRefused } from './send'
+import { NotSaved, UploadRefused } from './send'
 
 export interface TargetSeries {
   id: string
@@ -187,7 +187,10 @@ export class UploadQueue {
       if (refused) work.sent = undefined
       this.change(id, {
         status: 'failed',
-        message: refused ? error.message : 'The upload stopped. Check your connection, then try again.',
+        message:
+          refused || error instanceof NotSaved
+            ? error.message
+            : 'The upload stopped. Check your connection, then try again.',
       })
       this.next()
     }

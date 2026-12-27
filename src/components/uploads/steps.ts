@@ -1,7 +1,8 @@
 import { drawFrame } from '@/lib/uploads/frame'
 import type { QueueSteps } from '@/lib/uploads/queue'
-import { sendFile, UploadRefused } from '@/lib/uploads/send'
+import { NotSaved, sendFile, UploadRefused } from '@/lib/uploads/send'
 import { saveEpisode } from '@/server/episodes'
+import { SIGNED_OUT, TRY_AGAIN } from '@/server/result'
 
 const WIDEST = 640
 
@@ -38,13 +39,17 @@ async function captureFrame(file: File): Promise<Blob> {
   }
 }
 
+/** Nothing was wrong with the file then. */
+const WORKS_LATER: string[] = [TRY_AGAIN.message, SIGNED_OUT.message]
+
 export const browserSteps: QueueSteps = {
   send: sendFile,
   picture: async (file, signal) =>
     sendFile(await captureFrame(file), { kind: 'image', contentType: 'image/jpeg' }, { signal }),
   async save(input) {
     const result = await saveEpisode(input)
-    if (!result.ok) throw new UploadRefused(result.message)
+    if (!result.ok)
+      throw WORKS_LATER.includes(result.message) ? new NotSaved(result.message) : new UploadRefused(result.message)
     return result.data.id
   },
 }

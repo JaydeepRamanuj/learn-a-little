@@ -157,6 +157,28 @@ describe('notes and unclear moments made offline', () => {
     expect(memory.length).toBe(0)
   })
 
+  test('from more episodes than the server answers for at once are all sent', async () => {
+    const ids = Array.from({ length: 101 }, (_, index) => `episode ${index}`)
+    const store = new CaptureStore({
+      personId: 'me',
+      episodeIds: ids,
+      items: [],
+      send: async () => 'failed',
+      device: memory,
+    })
+    for (const id of ids) store.put(note('Written', { id: `n ${id}`, episodeId: id }))
+    await store.close()
+    const asked: number[] = []
+    await back({
+      read: async (episodes) => {
+        asked.push(episodes.length)
+        return { items: [], missing: [] }
+      },
+    })
+    expect(asked).toEqual([100, 1])
+    expect(rows.size).toBe(101)
+  })
+
   test('are set aside without a try when the person may not see the episode any more, also a change to an old one', async () => {
     rows.set('m1', mark())
     rows.set('n2', note('Old', { id: 'n2' }))

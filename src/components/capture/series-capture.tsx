@@ -51,7 +51,7 @@ export function SeriesTabs({
         personId,
         episodeIds: episodes.map(({ id }) => id),
         items: captured,
-        send,
+        send: (change) => send(change, personId),
         device: deviceStorage(),
       }),
   )

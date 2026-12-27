@@ -25,7 +25,7 @@ const LONGEST_WAIT = 4000
 export function SignOut() {
   const device = useDevice()
   const [busy, setBusy] = useState(false)
-  const [losing, setLosing] = useState<{ downloads: number; unsent: number }>()
+  const [losing, setLosing] = useState<ReturnType<typeof wouldLose>>()
   const button = useRef<HTMLButtonElement>(null)
 
   const leave = async () => {
@@ -45,7 +45,7 @@ export function SignOut() {
     // Most of what waits can still be saved.
     await Promise.race([sendKept(device).catch(() => {}), new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT))])
     const now = wouldLose(device)
-    if (!now.downloads && !now.unsent) return leave()
+    if (!now.downloads && !now.unsent && !now.others) return leave()
     setBusy(false)
     setLosing(now)
   }
@@ -74,6 +74,8 @@ export function SignOut() {
                     : `The ${losing.downloads} downloaded episodes are removed from it.`),
                 losing?.unsent &&
                   `${losing.unsent === 1 ? 'One thing' : `${losing.unsent} things`} you wrote or watched here ${losing.unsent === 1 ? 'isn’t' : 'aren’t'} saved yet, and would be lost.`,
+                losing?.others &&
+                  'Someone else who used this device wrote or watched things that aren’t saved yet. Those would be lost too.',
               ]
                 .filter(Boolean)
                 .join(' ')}

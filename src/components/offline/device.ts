@@ -163,7 +163,11 @@ export const keepHabits = (personId: string, changed: Partial<Habits>) =>
   write(deviceStorage(), habitsKey(personId), { ...habits(personId), ...changed })
 
 /** What signing out would take away. */
-export function wouldLose({ personId, downloads, places }: OnDevice): { downloads: number; unsent: number } {
+export function wouldLose({ personId, downloads, places }: OnDevice): {
+  downloads: number
+  unsent: number
+  others: boolean
+} {
   const device = deviceStorage()
   return {
     downloads: downloads.getState().filter(({ status }) => status !== 'failed' && status !== 'lost').length,
@@ -172,6 +176,10 @@ export function wouldLose({ personId, downloads, places }: OnDevice): { download
       keysOf(device, `${EVERYTHING}:draft:${personId}:`).length +
       // Someone's place is one thing for each episode, however often it was saved.
       new Set(places.waiting().map(({ episodeId }) => episodeId)).size,
+    // Left by someone whose session ended without signing out. It waits for them, and can't be had again.
+    others: ['unsaved', 'draft', 'place'].some((kind) =>
+      keysOf(device, `${EVERYTHING}:${kind}:`).some((key) => !key.startsWith(`${EVERYTHING}:${kind}:${personId}:`)),
+    ),
   }
 }
 

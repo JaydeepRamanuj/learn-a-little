@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { UploadQueue, type QueueSteps, type SaveInput } from '@/lib/uploads/queue'
-import { UploadRefused } from '@/lib/uploads/send'
+import { NotSaved, UploadRefused } from '@/lib/uploads/send'
 
 const series = { id: 'series-1', slug: 'agents', title: 'Agents' }
 const file = (name: string, size = 1000) => ({ name, size, type: '' }) as File
@@ -191,6 +191,26 @@ test('when only saving failed, trying again doesn’t send the file again', asyn
   sending.get('1.mp4')!.done()
   await settle()
   expect(states()).toEqual({ '1.mp4': 'failed' })
+  working = true
+  queue.retry(queue.items[0]!.id)
+  await settle()
+  expect(states()).toEqual({ '1.mp4': 'done' })
+  expect(send).toHaveBeenCalledOnce()
+})
+
+test('when the server says that saving didn’t work, trying again doesn’t send the file again either', async () => {
+  let working = false
+  const { queue, sending, send, states } = setUp({
+    save: async () => {
+      if (!working) throw new NotSaved('This didn’t work. Try again in a moment.')
+      return 'episode'
+    },
+  })
+  queue.add([file('1.mp4')], series)
+  await settle()
+  sending.get('1.mp4')!.done()
+  await settle()
+  expect(queue.items[0]).toMatchObject({ status: 'failed', message: 'This didn’t work. Try again in a moment.' })
   working = true
   queue.retry(queue.items[0]!.id)
   await settle()

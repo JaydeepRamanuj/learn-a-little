@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import type { DeviceCopy } from '@/lib/offline/copy'
+import { MOST_AT_ONCE, type DeviceCopy } from '@/lib/offline/copy'
 import { picturesOf } from './capture'
 import type { Person } from './person'
 import { getTranscript } from './transcript'
@@ -15,7 +15,7 @@ export function askedFor(request: Request, person: Person): boolean {
   return asked === null || asked === person.id
 }
 
-const ids = z.array(z.uuid()).min(1).max(100)
+const ids = z.array(z.uuid()).min(1).max(MOST_AT_ONCE)
 
 /** The episodes in the address, or null when they make no sense. */
 export function episodeIds(request: Request): string[] | null {

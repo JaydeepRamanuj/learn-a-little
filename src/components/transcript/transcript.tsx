@@ -1,5 +1,6 @@
 'use client'
 
+import { beforeEnd } from '@/lib/progress/rules'
 import { LocateFixed, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import {
@@ -120,7 +121,7 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
   }
   const go = useCallback(
     (index: number) => {
-      session.seek(lines[index]!.start)
+      session.seek(beforeEnd(lines[index]!.start, session.getState().duration))
       setFollowing(true)
     },
     [lines, session],

@@ -81,6 +81,7 @@ export function Watch({
     () =>
       new WatchSession({
         episode,
+        personId,
         start,
         speed,
         ...(offline

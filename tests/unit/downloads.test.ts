@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, test } from 'vitest'
-import type { DeviceCopy } from '@/lib/offline/copy'
+import { toKeep, type DeviceCopy } from '@/lib/offline/copy'
 import { Downloads, type Download } from '@/lib/offline/downloads'
 import { Shelf } from '@/lib/offline/shelf'
 import { Memory } from '../helpers/memory'
@@ -261,6 +261,21 @@ describe('later', () => {
     await downloads.refresh()
     expect(downloads.getState().map(({ title }) => title)).toEqual(['Better title'])
     expect((await shelf.episodes())[0]).toMatchObject({ position: 4, transcript: [{ text: 'Hello' }] })
+  })
+
+  test('more of them than the server answers for at once are asked for in turns', async () => {
+    const ids = Array.from({ length: 101 }, (_, index) => `episode ${index}`)
+    for (const id of ids) {
+      for (const [index, bytes] of [6, 4].entries())
+        await shelf.putFile(id, `part ${index}`, new Blob(['x'.repeat(bytes)]))
+      await shelf.keep(toKeep(copy({ id })))
+    }
+    // All are there still, except the last: its series isn't shared any more.
+    copies = ids.slice(0, 100).map((id) => copy({ id, posterUrl: null, pictures: {} }))
+    await make().refresh()
+    const sizes = asked.map((url) => new URL(url, 'http://localhost').searchParams.get('episodes')!.split(',').length)
+    expect(sizes).toEqual([100, 1])
+    expect(await shelf.episodes()).toHaveLength(100)
   })
 
   test('nothing is removed because the server can’t be reached, or someone else is signed in', async () => {

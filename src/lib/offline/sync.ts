@@ -2,6 +2,7 @@ import { remember, unsavedOf, write, type Device } from '@/lib/capture/device'
 import type { CapturedInAll, Change, Item } from '@/lib/capture/items'
 import { CaptureStore, type Answer } from '@/lib/capture/store'
 import type { Outcome, Save } from '@/lib/progress/saver'
+import { inGroups } from './copy'
 import { asSave, type Places } from './places'
 
 interface Options {
@@ -41,9 +42,14 @@ async function sendCaptured({ personId, device, inUse, read, sendChange, newId }
   const open = await inUse()
   const asked = [...new Set(waiting.map(({ episodeId }) => episodeId))].filter((id) => !open.includes(id))
   if (!asked.length) return nothing
-  const there = await read(asked)
-  if (!there) return nothing
-  const { items, missing } = there
+  const items: Item[] = []
+  const missing: string[] = []
+  for (const some of inGroups(asked)) {
+    const there = await read(some)
+    if (!there) return nothing
+    items.push(...there.items)
+    missing.push(...there.missing)
+  }
   // Nothing can be saved there any more. That isn't the same as deleted elsewhere: the words are shown in Settings. A
   // delete has none.
   for (const one of waiting)

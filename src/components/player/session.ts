@@ -28,6 +28,7 @@ interface Options {
     recordedAt: string | null
     parts: PlayablePart[]
   }
+  personId: string
   start: number
   speed: number
   freshParts: () => Promise<Result<PlayablePart[]>>
@@ -36,11 +37,11 @@ interface Options {
   keepPlace?: (save: Save) => boolean
 }
 
-const ADDRESS = '/api/progress'
+/** Says whose it is: someone else may have signed in since, in another tab or before a connection came back. */
+const addressFor = (personId: string) => `/api/progress?person=${personId}`
 
-/** `personId` is whose it is, for what may have been kept since before someone else signed in. */
-export async function sendPlace(save: Save, personId?: string): Promise<Outcome> {
-  const response = await fetch(personId ? `${ADDRESS}?person=${personId}` : ADDRESS, {
+export async function sendPlace(save: Save, personId: string): Promise<Outcome> {
+  const response = await fetch(addressFor(personId), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(save),
@@ -54,8 +55,8 @@ export async function sendPlace(save: Save, personId?: string): Promise<Outcome>
   return status === 400 || status === 404 ? 'refused' : 'failed'
 }
 
-const beacon = (save: Save) =>
-  navigator.sendBeacon(ADDRESS, new Blob([JSON.stringify(save)], { type: 'application/json' }))
+const beacon = (save: Save, personId: string) =>
+  navigator.sendBeacon(addressFor(personId), new Blob([JSON.stringify(save)], { type: 'application/json' }))
 
 /** Enough to read a slide by, and small to keep. */
 const WIDEST_FRAME = 1280
@@ -113,7 +114,7 @@ export class WatchSession {
   open(stage: HTMLElement): void {
     stage.append(...mediaPair(this.options.episode.kind))
     this.visit++
-    const { keepPlace } = this.options
+    const { keepPlace, personId } = this.options
     const player = this.load(this.options.episode.parts, this.current.seconds)
     this.saver = new ProgressSaver({
       episodeId: this.options.episode.id,
@@ -123,7 +124,7 @@ export class WatchSession {
       state: player.state,
       ...(keepPlace
         ? { send: async (save) => (keepPlace(save) ? 'saved' : 'failed'), beacon: keepPlace }
-        : { send: sendPlace, beacon }),
+        : { send: (save) => sendPlace(save, personId), beacon: (save) => beacon(save, personId) }),
       onFinished: (finished) => this.change({ finished }),
       onFailing: (failing) => this.change({ failing }),
       onElsewhere: this.catchUp,
