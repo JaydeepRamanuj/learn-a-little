@@ -48,7 +48,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 ## Repository
 
 - All work is on `claude/cool-fermat-4pidmx`.
-- `main` exists since 26 December 2026, made from the first commit, `3c34d41`, with the owner's permission. Sessions never push to it. GitHub's default branch is still `claude/cool-fermat-4pidmx`, so the final pull request must name `main` as its base.
+- `main` exists since 26 December 2026, made from the first commit, `3c34d41`, with the owner's permission. Sessions never push to it. GitHub's default branch is still `claude/cool-fermat-4pidmx`, so the pull request of session 16 names `main` as its base.
 
 ## Things learned
 
@@ -121,3 +121,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: Two requests that make the same account at once: the second fails with a plain 500, "Database error creating new user", not `email_exists`. `join` looks whether the account is there now.
 - 2026-12-27: A test that removes someone's row in `user_settings` also takes away that they own the app, and they can't make a series afterwards.
 - 2026-12-27: With a finger Enter adds a line to a note; browser tests save with the button, or fail at phone size only.
+- 2026-12-27: axe-core finds in seconds what screenshots don't show: contrast, names, roles. `tests/e2e/accessibility.spec.ts` runs it; it can't tell whether a page makes sense.
+- 2026-12-27: Row-level security hides a refused delete: no error and no rows. Ask for the deleted rows back (`.select('id')`), and look whether the person can still see the parent.
+- 2026-12-27: `playwright` tests are read as CommonJS here, so `import.meta` doesn't work in them.
+- 2026-12-27: On a phone with a slow connection (1.6 Mbit/s, a processor four times slower) the library shows after 1 second on the first visit and 0.3 after that. The first picture of a video took 5 seconds; its poster stands there meanwhile.

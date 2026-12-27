@@ -139,6 +139,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 
 - Server Components read through `src/server/*` using the person's cookie client, so row-level security applies.
 - Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), search (D68), asking a series (an answer takes a while), what a device keeps (`/api/offline`), export, the daily job, MCP and dev storage.
+- Every request that saves a note, an unclear moment or a place says whose it is (`?person=`), and is refused with 401 when someone else is signed in (D121).
 - Every action validates input with zod and returns `{ ok: true, data } | { ok: false, message }`. `message` is written for the person using the app.
 - The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly, except in the daily job, which works for everyone.
 

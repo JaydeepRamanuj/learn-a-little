@@ -145,3 +145,6 @@ Format: what was decided, why, and who decided (**owner** or **agent**). The own
 | D137 | 2026-12-27 | Deleting an episode or a series says that notes of invited people go too, also when they were removed since. | Their notes are kept for a new invitation, and the owner can't see that they are there | agent |
 | D138 | 2026-12-27 | `axe-core` is a dependency for tests. It looks at every page in both themes. | Session 16 found pale tabs and a button without a name that looking at screenshots had missed | agent |
 | D139 | 2026-12-27 | The pull request holds the whole build, and nothing in the history was changed for it. | The owner asked for one pull request (D2). The history was searched: no keys, signed addresses or personal details | agent |
+| D140 | 2026-12-27 | Signing out still removes what others left unsaved on the device (D122), but says so first. | The words of someone whose session had ended were deleted without a warning | agent |
+| D141 | 2026-12-27 | After an upload, only an answer about the file itself makes the app forget it. "Try again in a moment" and "signed out" keep it. | A short hiccup made someone send 95 MB again | agent |
+| D142 | 2026-12-27 | Browser tests refuse to run unless the database is on this computer, as the database tests already did. | Whoever follows the deploy guide has real keys in `.env.local` | agent |

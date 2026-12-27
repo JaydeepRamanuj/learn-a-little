@@ -23,7 +23,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 13 | [ask and goal](13-ask-and-goal.md) | done | 21aa420 |
 | 14 | [offline](14-offline.md) | done | 4a7c897 |
 | 15 | [share](15-share.md) | done | fc69ed0 |
-| 16 | [release](16-release.md) | in progress | |
+| 16 | [release](16-release.md) | done | dcddaa6 |
 
 ## How sessions follow each other
 

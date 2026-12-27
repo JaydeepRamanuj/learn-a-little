@@ -18,7 +18,7 @@ Supabase's built-in email reaches only the organisation's own team members, so i
 - A new person sets a password on that page. The server creates their account with the admin API for exactly the invited email. Public sign-up stays off.
 - Someone who already has an account signs in, and the signed-in email must match the invited one.
 - An expired, used, removed or unknown link shows the same message, so nothing can be learned from it.
-- Accepting is one transaction. A refresh or a double click does not fail or create two accounts. Attempts are rate limited.
+- Accepting is one transaction. A refresh or a double click does not fail or create two accounts. Attempts are rate limited, and a new link starts the count anew.
 
 ## What an invited person gets
 
@@ -36,7 +36,7 @@ This is enforced by the database, not by hiding buttons. `can_view_series` widen
 
 ## Removing someone
 
-Their access ends at once, and their downloads are deleted when the app next opens online. Their own notes are kept, unreachable, and return if they are invited again. The dialog says plainly that a video link they saved earlier keeps working until the file is deleted, because the free plan has no expiring links.
+Their access ends at once, and their downloads are deleted when the app next opens online. Their own notes are kept, unreachable, and return if they are invited again. What they wrote offline and couldn't send any more is set aside in Settings. The dialog says plainly that a video link they saved earlier keeps working until the file is deleted, because the free plan has no expiring links.
 
 The share dialog, from the mockup: invite by email, list of people with state (invited, can watch), copy the link when it was just made, new link, remove, "Show them my notes" per person, and the line about streaming using the owner's allowance.
 
