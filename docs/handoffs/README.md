@@ -21,7 +21,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 11 | [mcp](11-mcp.md) | done | 14b3ea7 |
 | 12 | [review](12-review.md) | done | b4f9771 |
 | 13 | [ask and goal](13-ask-and-goal.md) | done | 21aa420 |
-| 14 | [offline](14-offline.md) | in progress | |
+| 14 | [offline](14-offline.md) | done | 4a7c897 |
 | 15 | [share](15-share.md) | planned | |
 | 16 | [release](16-release.md) | planned | |
 
