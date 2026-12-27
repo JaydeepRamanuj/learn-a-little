@@ -26,13 +26,13 @@ What there is:
 
 ## Tasks
 
-- [ ] **1.** Migration: `vector` extension, `transcript_chunks`, matching function that runs as the caller. Access tests first.
-- [ ] **2.** Chunking with tests. `pnpm embed`, and embedding after `pnpm transcribe`.
-- [ ] **3.** Read the current Gemini embedding and answer docs. Answering on the server with recorded responses in tests.
-- [ ] **4.** Checking of cited chunks; "doesn't cover that".
-- [ ] **5.** Ask tab, with recent questions kept on the device.
-- [ ] **6.** Weekly goal in Settings and on the library.
-- [ ] **7.** If a key is set: embed one series, ask one covered and one uncovered question, record both.
+- [x] **1.** Migration: `vector` extension, `transcript_chunks`, matching function that runs as the caller. Access tests first.
+- [x] **2.** Chunking with tests. `pnpm embed`, and embedding after `pnpm transcribe`.
+- [x] **3.** Read the current Gemini embedding and answer docs. Answering on the server with recorded responses in tests.
+- [x] **4.** Checking of cited chunks; "doesn't cover that".
+- [x] **5.** Ask tab, with recent questions kept on the device.
+- [x] **6.** Weekly goal in Settings and on the library.
+- [ ] **7.** If a key is set: embed one series, ask one covered and one uncovered question, record both. _No key was set, so this waits: `pnpm test:live` does it with three short pieces._
 
 ## Not in this session
 
@@ -52,4 +52,20 @@ What there is:
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- `transcript_chunks`, `replace_chunks` (secret key only) and `match_chunks` (runs as the caller). Only the owner of a series can read its pieces. A new transcript takes the old pieces along.
+- `chunksOf()` in `src/lib/transcript/chunks.ts`; `pnpm embed`; `pnpm transcribe` makes what it heard ready by itself, but not a file given with `--srt`, because that promise is that nothing goes to Google.
+- `src/lib/gemini`: vectors, and answers from given pieces. `src/server/ask.ts` and `POST /api/ask`: one try, 40 seconds, a plain message for each thing that can go wrong.
+- The Ask tab, with the last 20 questions and answers on the device, and what is missing with the command for it.
+- The weekly goal in Settings and at the bottom of the library.
+
+**"Done when", checked**
+
+- _Every shown answer has at least one moment that opens at the right time:_ numbers that weren't given are dropped, and an answer without any is shown as not covered (`tests/unit/ask-gemini.test.ts`, `tests/db/ask.test.ts`). In a browser, at both sizes, pressing a moment opened that episode at that second (`tests/e2e/ask.spec.ts`). Answers kept on the device lose the moments of deleted episodes.
+- _An uncovered question says so:_ both ways, when the model says so and when nothing is near enough. With Google's answers written by hand, not real ones.
+- _The weekly bar is right across a Sunday night:_ one second before and at midnight in Kolkata, against the real database (`tests/db/week.test.ts`), and for New York in `tests/unit/week.test.ts`.
+
+**By hand:** screenshots of the Ask tab, the library and Settings at both sizes in light and dark, beside the mockup; the app without a key; `pnpm embed` against the real Google with a wrong key, which was refused in plain words. `pnpm test:live`: Cloudinary passed, the two tests for Gemini were skipped.
+
+**Not proven:** no real vector and no real answer has been seen. The distance limit of 0.6 (`TOO_FAR` in `src/server/ask.ts`) is a guess.
