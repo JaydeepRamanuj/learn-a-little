@@ -9,7 +9,25 @@ The end of an episode asks what was learned, and the words of the video can be r
 
 ## State when you arrive
 
-_Written by the session before this one._
+Phase 2 is done: notes, unclear moments, saved frames, materials, tags, search and export.
+
+**First thing to do:** `./scripts/session-setup.sh`, then `pnpm check` and `pnpm e2e`. `GEMINI_API_KEY` was missing in session 09.
+
+For the recap:
+
+- A recap is a note with `kind: 'recap'`. The store, the lists ("Recap" above the words), the database and the export know it already; nothing makes one yet. `at` is the episode's end.
+- "Finish episode" and a natural ending show `src/components/player/end-card.tsx` with its countdown (D39). The recap comes before it.
+- `isElsewhere()` keeps the player's keys and `/` quiet while a dialog is open.
+
+For transcripts in search:
+
+- Add a third part to `search_all` in a **new** migration (`create or replace`, same columns): `kind` = `transcript`. Generate the table's `search` column with `public.search_words(text)`, never with `to_tsvector` alone (D66).
+- `src/server/search.ts` turns rows into `Found`, and `src/components/search/search.tsx` draws one `Group` for each kind. Add the group there and in `Results`, and in the `showFirst` choice. "Search notes and episodes" is written in `search.tsx` three times and once in `shortcuts-dialog.tsx`.
+- `marked(text, query)` and `excerpt()` in `src/lib/search/words.ts` mark words by the same rules, also for the filter box in the transcript tab.
+- Choosing a result calls `goHere(episodeId, seconds)` in `src/components/player/here.ts`, which seeks when that episode is open. Tapping a line in the tab can use `session.seek`.
+- `tests/db/every-table.test.ts` fails until the new table has a case.
+
+Deleting a note, a tag or an episode needs nothing extra for search: the column is generated.
 
 ## Tasks
 

@@ -34,11 +34,13 @@ Things in this stack that catch people out:
 ```
 src/app/                 routes only; thin
 src/components/ui/       shadcn components
-src/components/<area>/   player, library, capture (notes and unclear moments), materials, review, settings
+src/components/<area>/   player, library, capture (notes and unclear moments), materials, tags, search, review, settings
 src/lib/storage/         the ONLY place that knows Cloudinary
 src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
 src/lib/capture/         notes and unclear moments in the browser: rules, saving, the draft
+src/lib/search/          marking the words that were found, by the same rules as the database (pure)
+src/lib/export/          a series as markdown (pure)
 src/lib/uploads/         sending files, and pictures taken from a video
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
 src/lib/review/          spaced review rules (pure)
@@ -128,7 +130,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 ## Data access
 
 - Server Components read through `src/server/*` using the person's cookie client, so row-level security applies.
-- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), export, the daily job, MCP and dev storage.
+- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), search (D68), export, the daily job, MCP and dev storage.
 - Every action validates input with zod and returns `{ ok: true, data } | { ok: false, message }`. `message` is written for the person using the app.
 - The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly, except in the daily job, which works for everyone.
 

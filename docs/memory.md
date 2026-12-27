@@ -23,6 +23,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Installing the app on a real phone | not tried. Chromium reports no problem with the manifest | needs the owner's phone |
 | Writing a note on a real phone: the box above the keyboard, the video still in sight | not tried. Imitated in Chromium, for Android's way and for Safari's | needs the owner's phone |
 | Saving a frame, and reading a long PDF, on a real iPhone. Safari can't write WebP, so frames become JPEG there | not tried | needs the owner's phone |
+| Searching on a real iPhone, with the keyboard over part of the results | not tried | needs the owner's phone |
 | The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
 | Gemini transcription | not tried | session 10 |
 | Gemini embeddings and answers | not tried | session 13 |
@@ -82,3 +83,9 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-26: A dialog that is just opening is still growing, so `boundingBox()` inside it is a little too small. Use `offsetWidth`, or compare only after it has settled.
 - 2026-12-26: Behind an open dialog everything is hidden from Playwright's `getByRole`, the timeline included.
 - 2026-12-26: pdf.js draws in the page and reads in a worker, which Next.js builds from `new URL('…', import.meta.url)`. The API and the worker must come from the same package version.
+- 2026-12-27: `supabase db reset` while browser tests run breaks them ("unexpected postmaster exit"). Wait for them first.
+- 2026-12-27: In newer Chrome `scrollTo` gives back a promise. `useEffect(() => x.scrollTo(…))` then breaks the page when it cleans up. Use braces.
+- 2026-12-27: cmdk (shadcn's `command.tsx`) chooses nothing when its whole list is replaced at once, so Enter does nothing. `search.tsx` chooses the first result itself, with a value that differs in every answer. It also takes every Enter pressed inside it, buttons included.
+- 2026-12-27: On Base UI's `DropdownMenuContent`, `finalFocus={() => true}` is not the same as leaving it out: it takes the focus back from a dialog that the menu just opened. Pass `undefined` for the usual behaviour.
+- 2026-12-27: A link with `buttonVariants(…)` needs `cn(…)` around it, or `outline` has no border.
+- 2026-12-27: After a pause of the container Docker is down, and so is Supabase. Run `./scripts/session-setup.sh` again, and push after every task.

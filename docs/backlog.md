@@ -12,3 +12,4 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-26: Full screen for the video. Neither the spec nor the mockup has it; a phone turned sideways shows the video small.
 - 2026-12-26: Notes that couldn't be saved go out from any page, not only when their episode or series is opened again.
 - 2026-12-26: Bare web addresses in a note become links. Now only `[text](https://…)` and `<https://…>` do.
+- 2026-12-27: Search finds the reasons of unclear moments, and the titles and texts of materials. Now it finds episodes and notes.
