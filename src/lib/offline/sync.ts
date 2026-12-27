@@ -18,8 +18,8 @@ interface Options {
 }
 
 export interface Synced {
-  /** How many the server refused for good just now. */
-  refused: number
+  /** Whether the server has anything now that it didn't have. */
+  sent: boolean
   /** What the server has now, for each episode that something was sent for. */
   confirmed: Map<string, Item[]>
 }
@@ -29,13 +29,13 @@ export interface Synced {
  * the device. What fails stays for the next time.
  */
 export async function sync(options: Options): Promise<Synced> {
-  const result = await sendCaptured(options)
-  await sendPlaces(options)
-  return result
+  const captured = await sendCaptured(options)
+  const placed = await sendPlaces(options)
+  return { ...captured, sent: captured.sent || placed }
 }
 
 async function sendCaptured({ personId, device, inUse, read, sendChange, newId }: Options): Promise<Synced> {
-  const nothing: Synced = { refused: 0, confirmed: new Map() }
+  const nothing: Synced = { sent: false, confirmed: new Map() }
   const waiting = unsavedOf(device, personId).filter(({ refused }) => !refused)
   if (!waiting.length) return nothing
   const open = await inUse()
@@ -46,19 +46,22 @@ async function sendCaptured({ personId, device, inUse, read, sendChange, newId }
   // The same rules as on the episode's own page, also for what was changed elsewhere meanwhile.
   const store = new CaptureStore({ personId, episodeIds, items, send: sendChange, device, newId })
   store.open()
-  await store.close()
+  const sent = await store.close()
   const { confirmed } = store
   return {
-    refused: Object.values(store.getState().status).filter((status) => status === 'refused').length,
+    sent,
     confirmed: new Map(episodeIds.map((id) => [id, confirmed.filter(({ episodeId }) => episodeId === id)])),
   }
 }
 
-async function sendPlaces({ places, sendPlace }: Options) {
+async function sendPlaces({ places, sendPlace }: Options): Promise<boolean> {
+  let sent = false
   for (const place of places.waiting()) {
     const outcome = await sendPlace(asSave(place)).catch((): Outcome => 'failed')
     // The rest would fail too, and must not overtake this one.
-    if (outcome === 'failed') return
+    if (outcome === 'failed') break
     places.sent(place)
+    sent = true
   }
+  return sent
 }

@@ -9,6 +9,7 @@ import { Drawing } from '@/components/library/drawing'
 import { EpisodeMenu } from '@/components/library/episode-menu'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
+import { DownloadStatus } from '@/components/offline/download'
 import { TaggedRow, TagFilterBar, TagFilterProvider, TagList } from '@/components/tags/filter'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
@@ -137,7 +138,13 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
               <TagFilterBar episodes={episodes.map(({ tags }) => ({ tags }))} />
               <ol className="divide-y">
                 {episodes.map((episode, index) => (
-                  <EpisodeRow key={episode.id} episode={episode} number={index + 1} alone={episodes.length === 1} />
+                  <EpisodeRow
+                    key={episode.id}
+                    episode={episode}
+                    number={index + 1}
+                    alone={episodes.length === 1}
+                    series={series.title}
+                  />
                 ))}
               </ol>
             </Reorderable>
@@ -148,7 +155,18 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   )
 }
 
-function EpisodeRow({ episode, number, alone }: { episode: EpisodeSummary; number: number; alone: boolean }) {
+function EpisodeRow({
+  episode,
+  number,
+  alone,
+  series,
+}: {
+  episode: EpisodeSummary
+  number: number
+  alone: boolean
+  /** The title of its series. */
+  series: string
+}) {
   const { id, title, duration, position, finished, posterUrl, tags } = episode
   const watched = finished ? duration : position
   return (
@@ -183,12 +201,17 @@ function EpisodeRow({ episode, number, alone }: { episode: EpisodeSummary; numbe
           {finished ? 'Finished' : position > 0 ? `${formatTime(duration - position)} left` : formatTime(duration)}
         </p>
         <TagList tags={tags} />
+        <DownloadStatus id={id} />
       </div>
       <div className="col-start-2 col-end-4 row-start-2 lg:col-start-3 lg:col-end-4 lg:row-start-1">
         <EpisodeStrip id={id} position={watched} duration={duration} />
       </div>
       <div className="col-start-3 row-start-1 lg:col-start-4">
-        <EpisodeMenu episode={{ id, title, origin: episode.origin, tags }} alone={alone} />
+        <EpisodeMenu
+          episode={{ id, title, bytes: episode.bytes, origin: episode.origin, tags }}
+          series={series}
+          alone={alone}
+        />
       </div>
     </TaggedRow>
   )

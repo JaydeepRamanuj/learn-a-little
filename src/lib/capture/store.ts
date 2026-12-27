@@ -109,6 +109,10 @@ export class CaptureStore {
     return this.saves > 0
   }
 
+  get episodeIds() {
+    return this.options.episodeIds
+  }
+
   /** What the server is known to have. What wasn't saved yet is kept elsewhere on the device. */
   get confirmed(): Item[] {
     return inOrder([...this.entries.values()].flatMap(({ saved }) => saved ?? []))

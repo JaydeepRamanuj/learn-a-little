@@ -42,7 +42,8 @@ export const Panel = memo(function Panel({
 }: {
   episodeId: string
   seriesId: string
-  materials: Material[]
+  /** Left out where there is no connection to get them. */
+  materials?: Material[]
   /** Addresses of pictures in notes, by storage id. */
   pictures: Record<string, string>
   frames: Frames
@@ -84,7 +85,7 @@ export const Panel = memo(function Panel({
             <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
             <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
             <TabsTrigger value="transcript">Transcript</TabsTrigger>
-            <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
+            {materials && <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>}
           </TabsList>
           <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
             {notes.length ? (
@@ -109,13 +110,15 @@ export const Panel = memo(function Panel({
               <Transcript lines={transcript} session={session} command={transcribe} />
             </Suspense>
           </TabsContent>
-          <TabsContent value="materials" className={PANE}>
-            <Materials
-              materials={materials}
-              beside={{ seriesId, episodeId }}
-              belongsTo={(material) => (material.episodeId ? undefined : 'for the whole series')}
-            />
-          </TabsContent>
+          {materials && (
+            <TabsContent value="materials" className={PANE}>
+              <Materials
+                materials={materials}
+                beside={{ seriesId, episodeId }}
+                belongsTo={(material) => (material.episodeId ? undefined : 'for the whole series')}
+              />
+            </TabsContent>
+          )}
         </Tabs>
         {tab === 'notes' && (
           <Composer

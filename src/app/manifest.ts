@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-/** Lets a phone or laptop install the app. There is no service worker until downloads need one (decision D18). */
+/** Lets a phone or laptop install the app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',

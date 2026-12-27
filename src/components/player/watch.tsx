@@ -10,6 +10,9 @@ import { connect, deviceStorage, send } from '@/components/capture/connect'
 import { followKeyboard } from '@/components/capture/keyboard'
 import { LastRecap, RecapDialog } from '@/components/capture/recap'
 import { Panel, type PanelTab } from '@/components/capture/panel'
+import { keepHabits } from '@/components/offline/device'
+import { keepUp } from '@/components/offline/keep-up'
+import { useDevice } from '@/components/offline/on-device'
 import { OriginButton } from '@/components/library/origin-dialog'
 import type { Lines } from '@/components/transcript/transcript'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -18,6 +21,7 @@ import { Frames } from '@/lib/capture/frames'
 import { markNear, type Mark } from '@/lib/capture/items'
 import { CaptureStore } from '@/lib/capture/store'
 import { beforeEnd } from '@/lib/progress/rules'
+import type { Save } from '@/lib/progress/saver'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
 import { sendFile } from '@/lib/uploads/send'
@@ -39,6 +43,9 @@ import { Timeline } from './timeline'
 const sendPicture = (picture: Blob) =>
   sendFile(picture, { kind: 'image', contentType: picture.type }, { signal: AbortSignal.timeout(60_000) })
 
+const BACK =
+  'mt-1 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-base font-medium text-muted-foreground hover:text-foreground md:mt-3.5'
+
 /** The watch page. Give it the episode's id as `key`: one of these is one visit. */
 export function Watch({
   personId,
@@ -48,6 +55,7 @@ export function Watch({
   start,
   speed,
   pauseWhileTyping,
+  offline,
 }: {
   personId: string
   episode: EpisodePage
@@ -56,15 +64,44 @@ export function Watch({
   start: number
   speed: number
   pauseWhileTyping: boolean
+  /** For a downloaded copy: what needs the server isn't there. */
+  offline?: {
+    /** Keeps a place on the device until it can be sent. */
+    keepPlace: (save: Save) => boolean
+    /** To another downloaded episode, or to the list of them. */
+    goTo: (episodeId: string | null) => void
+  }
 }) {
   const router = useRouter()
+  const device = useDevice()
+  const isOffline = !!offline
   const { id, title, series, posterUrl, captured, pictures, materials } = episode
   const audio = episode.kind === 'audio'
   const [session] = useState(
-    () => new WatchSession({ episode, start, speed, freshParts: () => freshParts(id), saveSpeed }),
+    () =>
+      new WatchSession({
+        episode,
+        start,
+        speed,
+        ...(offline
+          ? {
+              freshParts: async () => ({ ok: true, data: episode.parts }),
+              saveSpeed: async (speed) => keepHabits(personId, { speed }),
+              keepPlace: offline.keepPlace,
+            }
+          : { freshParts: () => freshParts(id), saveSpeed }),
+      }),
   )
   const [store] = useState(
-    () => new CaptureStore({ personId, episodeIds: [id], items: captured, send, device: deviceStorage() }),
+    () =>
+      new CaptureStore({
+        personId,
+        episodeIds: [id],
+        items: captured,
+        // The server may know someone else by now.
+        send: (change) => send(change, personId),
+        device: deviceStorage(),
+      }),
   )
   const [frames] = useState(() => new Frames({ store, send: sendPicture }))
   const [draft] = useState(() => new Draft(personId, id, deviceStorage()))
@@ -87,6 +124,7 @@ export function Watch({
   useEffect(() => {
     session.open(media.current!)
     const leave = connect(store)
+    const stopKeepingUp = keepUp(device, id, store, session)
     draft.open()
     recapDraft.open()
     const forgetKeyboard = followKeyboard()
@@ -96,6 +134,7 @@ export function Watch({
     if (new URLSearchParams(window.location.search).has('t'))
       window.history.replaceState(null, '', window.location.pathname)
     return () => {
+      stopKeepingUp()
       forgetKeyboard()
       window.removeEventListener('beforeunload', ask)
       // "Add why" needs this page. A deleted note can still be brought back from the next one.
@@ -108,10 +147,14 @@ export function Watch({
         return isSending && store.close()
       })
       void Promise.all([session.close(), leave(), pictureSaved]).then(
-        (saved) => saved.some(Boolean) && router.refresh(),
+        (saved) => saved.some(Boolean) && !isOffline && router.refresh(),
       )
     }
-  }, [session, store, frames, draft, recapDraft, router])
+  }, [session, store, frames, draft, recapDraft, router, device, id, isOffline])
+
+  useEffect(() => {
+    if (!isOffline) keepHabits(personId, { speed, pauseWhileTyping })
+  }, [isOffline, personId, speed, pauseWhileTyping])
 
   useEffect(() => store.receive(captured), [store, captured])
 
@@ -162,8 +205,10 @@ export function Watch({
     })
   }, [session, store, draft, id])
 
+  // A picture can't wait on the device, only words can.
+  const noFrames = audio || isOffline
   const frame = useCallback(async () => {
-    if (audio) return
+    if (noFrames) return
     const taken = session.frame()
     if (!taken) return void toast('The picture is still loading. Try again in a moment.')
     const { at } = taken
@@ -178,7 +223,7 @@ export function Watch({
     } catch {
       toast.error('This picture couldn’t be taken. Reload the page, then try again.')
     }
-  }, [session, frames, id, audio])
+  }, [session, frames, id, noFrames])
 
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
@@ -205,11 +250,18 @@ export function Watch({
     <div data-watching="" className="lg:grid lg:grid-cols-[minmax(0,1fr)_25.25rem] lg:items-start lg:gap-7">
       <div className="mx-auto w-full md:max-w-[max(32rem,calc((100dvh-15.5rem)*16/9))]">
         <div className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:border-0 md:p-0">
-          <Stage media={media} session={session} state={state} episode={episode} asking={!answered} />
+          <Stage
+            media={media}
+            session={session}
+            state={state}
+            episode={episode}
+            asking={!answered}
+            goTo={offline?.goTo}
+          />
           <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
             <Pins store={store} duration={state.duration} onSeek={go} />
           </Timeline>
-          <Controls session={session} state={state} onMark={mark} onFrame={audio ? undefined : frame} />
+          <Controls session={session} state={state} onMark={mark} onFrame={noFrames ? undefined : frame} />
           <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
             {state.failing
               ? "Your place isn't being saved right now. Trying again."
@@ -220,16 +272,21 @@ export function Watch({
           </p>
         </div>
         {episode.lastRecap && <LastRecap {...episode.lastRecap} />}
-        <Link
-          href={`/series/${series.slug}`}
-          className="mt-1 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground md:mt-3.5"
-        >
-          <ChevronLeft className="size-5 shrink-0" aria-hidden="true" />
-          <span className="line-clamp-1 wrap-anywhere">{series.title}</span>
-        </Link>
+        {offline ? (
+          <Button variant="ghost" className={cn(BACK, 'justify-start')} onClick={() => offline.goTo(null)}>
+            <ChevronLeft className="size-5 shrink-0" aria-hidden="true" />
+            Downloads
+          </Button>
+        ) : (
+          <Link href={`/series/${series.slug}`} className={BACK}>
+            <ChevronLeft className="size-5 shrink-0" aria-hidden="true" />
+            <span className="line-clamp-1 wrap-anywhere">{series.title}</span>
+          </Link>
+        )}
         <div className="flex items-start justify-between gap-4.5">
           <div className="min-w-0">
             <h1 className="mb-1.25 text-[clamp(1.5625rem,3vw,2.0625rem)] wrap-anywhere">{title}</h1>
+            {offline && <p className="wrap-anywhere text-muted-foreground">{series.title}</p>}
             <p className="text-muted-foreground">
               Episode {episode.number} of {episode.count}
               {state.finished && ', finished'}
@@ -245,7 +302,7 @@ export function Watch({
             >
               <Keyboard />
             </Button>
-            <OriginButton episode={episode} alone={episode.count === 1} />
+            {!offline && <OriginButton episode={episode} alone={episode.count === 1} />}
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -284,7 +341,7 @@ export function Watch({
       <Panel
         episodeId={id}
         seriesId={series.id}
-        materials={materials}
+        materials={offline ? undefined : materials}
         pictures={pictures}
         frames={frames}
         transcript={transcript}

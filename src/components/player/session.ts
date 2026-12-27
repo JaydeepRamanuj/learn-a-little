@@ -32,12 +32,15 @@ interface Options {
   speed: number
   freshParts: () => Promise<Result<PlayablePart[]>>
   saveSpeed: (speed: number) => Promise<unknown>
+  /** Where places go when there is no connection. */
+  keepPlace?: (save: Save) => boolean
 }
 
 const ADDRESS = '/api/progress'
 
-async function send(save: Save): Promise<Outcome> {
-  const response = await fetch(ADDRESS, {
+/** `personId` is whose it is, for what may have been kept since before someone else signed in. */
+export async function sendPlace(save: Save, personId?: string): Promise<Outcome> {
+  const response = await fetch(personId ? `${ADDRESS}?person=${personId}` : ADDRESS, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(save),
@@ -47,8 +50,8 @@ async function send(save: Save): Promise<Outcome> {
   const { ok, status } = response
   if (ok) return 'saved'
   if (status === 409) return (await response.json()) as Place
-  // Someone who is signed out may sign in again in another tab.
-  return status === 401 || status >= 500 ? 'failed' : 'refused'
+  // Only these two are about the place itself. Someone who is signed out, for example, may sign in again.
+  return status === 400 || status === 404 ? 'refused' : 'failed'
 }
 
 const beacon = (save: Save) =>
@@ -110,6 +113,7 @@ export class WatchSession {
   open(stage: HTMLElement): void {
     stage.append(...mediaPair(this.options.episode.kind))
     this.visit++
+    const { keepPlace } = this.options
     const player = this.load(this.options.episode.parts, this.current.seconds)
     this.saver = new ProgressSaver({
       episodeId: this.options.episode.id,
@@ -117,8 +121,9 @@ export class WatchSession {
       known: this.options.episode.recordedAt,
       finished: this.current.finished,
       state: player.state,
-      send,
-      beacon,
+      ...(keepPlace
+        ? { send: async (save) => (keepPlace(save) ? 'saved' : 'failed'), beacon: keepPlace }
+        : { send: sendPlace, beacon }),
       onFinished: (finished) => this.change({ finished }),
       onFailing: (failing) => this.change({ failing }),
       onElsewhere: this.catchUp,

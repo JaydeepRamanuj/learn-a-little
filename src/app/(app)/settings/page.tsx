@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { Suspense } from 'react'
 import { ClaudeAccess } from '@/components/settings/claude-access'
 import { GoalChoice } from '@/components/settings/goal-choice'
+import { NotSaved, OfflineEpisodes } from '@/components/settings/offline-episodes'
 import { StorageMeter, StorageMeterWaiting } from '@/components/settings/storage-meter'
 import { ThemeChoice } from '@/components/settings/theme-choice'
 import { TimeZoneChoice } from '@/components/settings/time-zone-choice'
@@ -24,11 +25,15 @@ export default async function SettingsPage() {
     <div className="max-w-190">
       <h1 className="mb-6">Settings</h1>
       <div className="flex flex-col gap-4">
+        <NotSaved />
         <Section id="storage" title="Storage">
           {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
           <Suspense fallback={<StorageMeterWaiting />}>
             <Storage />
           </Suspense>
+        </Section>
+        <Section id="offline" title="Offline episodes">
+          <OfflineEpisodes />
         </Section>
         <Section id="theme" title="Theme">
           <p className="mb-3.5 text-muted-foreground">Dark is easier on the eyes at night</p>

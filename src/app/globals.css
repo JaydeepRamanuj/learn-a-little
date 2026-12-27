@@ -214,6 +214,9 @@
   :root {
     --above-dock: calc(4.5rem + env(safe-area-inset-bottom));
   }
+  :root:has([data-no-dock]) {
+    --above-dock: env(safe-area-inset-bottom);
+  }
   /* While someone types beside a video, the keyboard leaves room for the video and the box, and nothing else.
      --keyboard is set by src/components/capture/keyboard.ts. */
   :root:has([data-watching] textarea:focus) {

@@ -1,10 +1,13 @@
 'use client'
 
-import { Ellipsis, Info, Pencil, Tags, Trash2 } from 'lucide-react'
+import { CircleX, Download, Ellipsis, Info, Pencil, Tags, Trash2 } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
+import { toast } from 'sonner'
 import { FormMessage } from '@/components/form-message'
 import { DeleteDialog } from '@/components/library/delete-dialog'
 import { OriginDialog } from '@/components/library/origin-dialog'
+import { DownloadDialog, useDownload } from '@/components/offline/download'
+import { useDevice } from '@/components/offline/on-device'
 import { useTagFilter } from '@/components/tags/filter'
 import { TagPicker } from '@/components/tags/tag-picker'
 import { Button } from '@/components/ui/button'
@@ -16,7 +19,7 @@ import { useSave } from '@/hooks/use-save'
 import { deleteEpisode, renameEpisode } from '@/server/episodes'
 import type { EpisodeSummary } from '@/server/library'
 
-type Episode = Pick<EpisodeSummary, 'id' | 'title' | 'origin' | 'tags'>
+type Episode = Pick<EpisodeSummary, 'id' | 'title' | 'origin' | 'tags' | 'bytes'>
 interface DialogProps {
   episode: Episode
   open: boolean
@@ -24,9 +27,22 @@ interface DialogProps {
   returnFocusTo: RefObject<HTMLElement | null>
 }
 
+const about = ({ id, title, bytes }: Episode) => ({ id, title, bytes })
+
 /** What can be done with an episode, besides watching it. */
-export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boolean }) {
-  const [dialog, setDialog] = useState<'rename' | 'tags' | 'origin' | 'delete'>()
+export function EpisodeMenu({
+  episode,
+  series,
+  alone,
+}: {
+  episode: Episode
+  /** The title of its series. */
+  series: string
+  alone: boolean
+}) {
+  const { downloads } = useDevice()
+  const download = useDownload(episode.id)
+  const [dialog, setDialog] = useState<'download' | 'rename' | 'tags' | 'origin' | 'delete'>()
   const button = useRef<HTMLButtonElement>(null)
   const { edit } = useTagFilter()
   const propsFor = (name: typeof dialog): Omit<DialogProps, 'returnFocusTo'> => ({
@@ -52,6 +68,22 @@ export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boole
         </DropdownMenuTrigger>
         {/* The box for tags takes the focus itself. */}
         <DropdownMenuContent align="end" finalFocus={dialog === 'tags' ? false : undefined}>
+          {!download || download.status === 'failed' || download.status === 'lost' ? (
+            <DropdownMenuItem onClick={() => setDialog('download')}>
+              <Download />
+              Download
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              onClick={async () => {
+                await downloads.remove(episode.id)
+                toast('Download removed')
+              }}
+            >
+              <CircleX />
+              Remove download
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => setDialog('rename')}>
             <Pencil />
             Rename
@@ -75,6 +107,7 @@ export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boole
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <DownloadDialog {...propsFor('download')} episode={{ ...about(episode), series }} returnFocusTo={button} />
       <RenameDialog {...propsFor('rename')} returnFocusTo={button} />
       <TagPicker
         episode={episode}
@@ -94,7 +127,10 @@ export function EpisodeMenu({ episode, alone }: { episode: Episode; alone: boole
         action="Delete episode"
         onDelete={() => deleteEpisode(episode.id)}
         // The button that had focus is gone with its row.
-        onDeleted={() => document.getElementById('main')?.focus()}
+        onDeleted={() => {
+          void downloads.remove(episode.id).catch(() => {})
+          document.getElementById('main')?.focus()
+        }}
       >
         Its file, its materials, your progress, your notes and where it came from are deleted too. This can&apos;t be
         undone.

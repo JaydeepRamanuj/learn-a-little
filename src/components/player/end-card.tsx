@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { EpisodePage } from '@/server/watch'
 
@@ -12,26 +12,32 @@ export function EndCard({
   next,
   series,
   waits,
+  goTo,
 }: Pick<EpisodePage, 'next' | 'series'> & {
   /** Something else comes first. */
   waits: boolean
+  goTo?: (episodeId: string | null) => void
 }) {
   const router = useRouter()
   const [left, setLeft] = useState(COUNTDOWN)
   const [stopped, setStopped] = useState(false)
   const counting = !!next && !stopped && !waits
-  const address = next ? `/watch/${next.id}` : `/series/${series.slug}`
+  const nextId = next?.id ?? null
+  const goOn = useCallback(() => {
+    if (goTo) goTo(nextId)
+    else router.push(nextId ? `/watch/${nextId}` : `/series/${series.slug}`)
+  }, [goTo, router, nextId, series.slug])
 
   useEffect(() => {
     if (!counting) return
-    if (left === 0) return router.push(address)
+    if (left === 0) return goOn()
     const timer = setTimeout(() => setLeft(left - 1), 1000)
     return () => clearTimeout(timer)
-  }, [counting, left, router, address])
+  }, [counting, left, goOn])
 
   const go = (
-    <Button className="bg-white text-stage hover:bg-white/85" onClick={() => router.push(address)}>
-      {next ? 'Play now' : 'Back to the series'}
+    <Button className="bg-white text-stage hover:bg-white/85" onClick={goOn}>
+      {next ? 'Play now' : goTo ? 'Back to downloads' : 'Back to the series'}
     </Button>
   )
   return (

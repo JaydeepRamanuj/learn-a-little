@@ -4,9 +4,10 @@ import type { Answer, CaptureStore } from '@/lib/capture/store'
 /** A browser lets a page that is closing send only 64 kB in all, and refuses what is larger. */
 const SMALL = 15_000
 
-export async function send(change: Change): Promise<Answer> {
+/** `personId` is whose it is, for what may have been written before someone else signed in. */
+export async function send(change: Change, personId?: string): Promise<Answer> {
   const body = JSON.stringify(change)
-  const { ok, status } = await fetch('/api/capture', {
+  const { ok, status } = await fetch(personId ? `/api/capture?person=${personId}` : '/api/capture', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body,
@@ -14,8 +15,24 @@ export async function send(change: Change): Promise<Answer> {
     keepalive: body.length < SMALL,
   })
   if (ok) return 'saved'
-  // Someone who is signed out may sign in again in another tab.
-  return status === 401 || status >= 500 ? 'failed' : 'refused'
+  // Only these two are about the change itself. Someone who is signed out, for example, may sign in again.
+  return status === 400 || status === 404 ? 'refused' : 'failed'
+}
+
+const WRITING = 'learn-a-little:writing:'
+
+/** Says to all tabs that a page sends its own notes for these episodes, until it is called off. */
+function startWriting(episodeIds: string[]): () => void {
+  let stop = () => {}
+  const until = new Promise<void>((resolve) => (stop = resolve))
+  void navigator.locks?.request(WRITING + episodeIds.join(), { mode: 'shared' }, () => until).catch(() => {})
+  return stop
+}
+
+/** The episodes that are open in some tab. */
+export async function writing(): Promise<string[]> {
+  const held = (await navigator.locks?.query())?.held ?? []
+  return held.flatMap(({ name }) => (name?.startsWith(WRITING) ? name.slice(WRITING.length).split(',') : []))
 }
 
 /** Null on the server, and where storage is switched off: then even asking for it throws. */
@@ -32,6 +49,7 @@ export function connect(store: CaptureStore): () => Promise<boolean> {
   const hide = (event: Event) => {
     if (event.type === 'pagehide' || document.visibilityState === 'hidden') store.flush()
   }
+  const stopWriting = startWriting(store.episodeIds)
   store.open()
   document.addEventListener('visibilitychange', hide)
   window.addEventListener('pagehide', hide)
@@ -40,6 +58,6 @@ export function connect(store: CaptureStore): () => Promise<boolean> {
     document.removeEventListener('visibilitychange', hide)
     window.removeEventListener('pagehide', hide)
     window.removeEventListener('online', store.retry)
-    return store.close()
+    return store.close().finally(stopWriting)
   }
 }

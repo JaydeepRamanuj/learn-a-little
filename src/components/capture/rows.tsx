@@ -4,6 +4,7 @@ import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { memo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { useOnline } from '@/components/offline/on-device'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { FrameState } from '@/lib/capture/frames'
@@ -59,11 +60,14 @@ const SAID: Partial<Record<Status, string>> = {
   refused: "This can't be saved. The episode may have been deleted. Copy the text if you want to keep it.",
 }
 
-const SaveStatus = ({ status }: { status?: Status }) => (
-  <p role="status" className="col-start-2 -col-end-1 text-sm text-muted-foreground not-empty:pb-1.5">
-    {status && SAID[status]}
-  </p>
-)
+function SaveStatus({ status }: { status?: Status }) {
+  const online = useOnline()
+  return (
+    <p role="status" className="col-start-2 -col-end-1 text-sm text-muted-foreground not-empty:pb-1.5">
+      {status === 'failing' && !online ? 'Kept on this device until you are online' : status && SAID[status]}
+    </p>
+  )
+}
 
 export const NoteRow = memo(function NoteRow({
   item: note,

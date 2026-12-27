@@ -100,7 +100,7 @@ const back = (rest: Partial<Parameters<typeof sync>[0]> = {}) =>
 describe('notes and unclear moments made offline', () => {
   test('are sent when there is a connection, and once', async () => {
     await offline(note('On the train'), mark({ episodeId: 'two' }))
-    expect(await back()).toMatchObject({ refused: 0 })
+    expect(await back()).toMatchObject({ sent: true })
     expect([...rows.values()]).toEqual([note('On the train'), mark({ episodeId: 'two' })])
     await back()
     expect(changes).toHaveLength(2)
@@ -145,10 +145,10 @@ describe('notes and unclear moments made offline', () => {
   test('are set aside when their episode is gone, shown, and not sent again', async () => {
     await offline(note('Worth keeping'))
     answer = 'refused'
-    expect(await back()).toMatchObject({ refused: 1 })
+    expect(await back()).toMatchObject({ sent: false })
     expect(setAside(memory, 'me').map(({ item }) => item)).toEqual([note('Worth keeping')])
     expect(setAside(memory, 'someone else')).toEqual([])
-    expect(await back()).toMatchObject({ refused: 0 })
+    await back()
     expect(changes).toHaveLength(1)
     forgetSetAside(memory, setAside(memory, 'me')[0]!.key)
     expect(memory.length).toBe(0)

@@ -1,7 +1,6 @@
 'use server'
 
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
-import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { safeNext } from '@/lib/safe-next'
 import { createClient } from '@/lib/supabase/server'
@@ -31,9 +30,10 @@ export async function signIn(form: FormData): Promise<Result<{ next: string }>> 
   return { ok: false, message: "Signing in didn't work. Try again in a moment." }
 }
 
-export async function signOut() {
+/** Says that it worked, and doesn't go to another page: the browser first removes what it kept. */
+export async function signOut(): Promise<Result> {
   const supabase = await createClient()
   // This device only. Signing out on the laptop shouldn't stop the phone.
   await supabase.auth.signOut({ scope: 'local' })
-  redirect('/login')
+  return { ok: true, data: undefined }
 }

@@ -15,6 +15,7 @@ export function Stage({
   state,
   episode,
   asking,
+  goTo,
 }: {
   media: RefObject<HTMLDivElement | null>
   session: WatchSession
@@ -22,6 +23,8 @@ export function Stage({
   episode: EpisodePage
   /** Someone is being asked what they learned. */
   asking: boolean
+  /** For a downloaded copy: the way to another one, or to the list of them. */
+  goTo?: (episodeId: string | null) => void
 }) {
   const { status, over } = state
   const audio = episode.kind === 'audio'
@@ -39,7 +42,7 @@ export function Stage({
       <div ref={media} className="absolute inset-0" />
 
       {over ? (
-        <EndCard next={episode.next} series={episode.series} waits={asking} />
+        <EndCard next={episode.next} series={episode.series} waits={asking} goTo={goTo} />
       ) : status === 'error' ? (
         <div
           role="alert"
