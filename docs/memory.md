@@ -25,7 +25,9 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Saving a frame, and reading a long PDF, on a real iPhone. Safari can't write WebP, so frames become JPEG there | not tried | needs the owner's phone |
 | Searching on a real iPhone, with the keyboard over part of the results | not tried | needs the owner's phone |
 | The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
-| Gemini transcription | not tried | session 10 |
+| Gemini transcription | not tried: `GEMINI_API_KEY` was missing in session 10. The shape of requests and answers comes from its docs; the refusal of a wrong key is real. `tests/live/transcribe.test.ts` is ready | `pnpm test:live`, as soon as there is a key |
+| Fetching an uploaded file back for the laptop script | yes, identical bytes | `pnpm test:live`, session 10 |
+| Reading along on a real iPhone: the list in its own box, following, and letting go under a finger | not tried | needs the owner's phone |
 | Gemini embeddings and answers | not tried | session 13 |
 
 ## The cloud container (checked 26 December 2026)
@@ -89,3 +91,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: On Base UI's `DropdownMenuContent`, `finalFocus={() => true}` is not the same as leaving it out: it takes the focus back from a dialog that the menu just opened. Pass `undefined` for the usual behaviour.
 - 2026-12-27: A link with `buttonVariants(…)` needs `cn(…)` around it, or `outline` has no border.
 - 2026-12-27: After a pause of the container Docker is down, and so is Supabase. Run `./scripts/session-setup.sh` again, and push after every task.
+- 2026-12-27: Supabase may fail to start with "address already in use" on 54322 with nothing there: some program's outgoing connection got that port. `SUPABASE_DB_PORT=54422 ./scripts/session-setup.sh` gets round it. Then set the same variable for every `supabase` command, and `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54422/postgres` for the tests.
+- 2026-12-27: `openPaused` in `tests/e2e/watching.ts` needs the strict autoplay setting at the top of the test file (`document-user-activation-required`). With the loose one it waits for ever.
+- 2026-12-27: PostgREST gives at most 1,000 rows, and says nothing when there were more. `getTranscript` asks page by page.
+- 2026-12-27: The free Gemini plan takes 100,000 tokens a minute, and a second of sound is 25: about 66 minutes of sound. One longer recording may never fit.
+- 2026-12-27: ffmpeg here can speak: `-f lavfi -i "flite=text='…'"`. Good for a test that needs words. Other computers' ffmpeg often can't.

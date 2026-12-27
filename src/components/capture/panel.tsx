@@ -1,8 +1,9 @@
 'use client'
 
-import { memo, useRef, useSyncExternalStore, type RefObject } from 'react'
+import { memo, Suspense, useRef, useSyncExternalStore, type RefObject } from 'react'
 import type { WatchSession } from '@/components/player/session'
 import { Materials } from '@/components/materials/materials'
+import { Transcript, TranscriptLoading, type Lines } from '@/components/transcript/transcript'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Draft } from '@/lib/capture/draft'
@@ -14,7 +15,7 @@ import { Composer } from './composer'
 import { MarkList, NoteList } from './lists'
 import { useTypingPause } from './use-typing-pause'
 
-export type PanelTab = 'notes' | 'unclear' | 'materials'
+export type PanelTab = 'notes' | 'unclear' | 'transcript' | 'materials'
 
 const PANE =
   'min-h-55 px-0 pt-1 pb-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-4.5 focus-visible:-outline-offset-3'
@@ -26,7 +27,10 @@ export const Panel = memo(function Panel({
   materials,
   pictures,
   frames,
+  transcript,
+  transcribe,
   session,
+  onGo,
   store,
   draft,
   box,
@@ -42,7 +46,12 @@ export const Panel = memo(function Panel({
   /** Addresses of pictures in notes, by storage id. */
   pictures: Record<string, string>
   frames: Frames
+  transcript: Lines
+  /** The command that makes a transcript. */
+  transcribe: string
   session: WatchSession
+  /** To the time of a note or an unclear moment. */
+  onGo: (seconds: number) => void
   store: CaptureStore
   draft: Draft
   box: RefObject<HTMLTextAreaElement | null>
@@ -60,7 +69,7 @@ export const Panel = memo(function Panel({
     store,
     status,
     typing,
-    onGo: session.seek,
+    onGo,
     onGone: () => pane.current?.focus({ preventScroll: true }),
   }
   const unclear = marks.filter((mark) => !mark.cleared).length
@@ -71,9 +80,10 @@ export const Panel = memo(function Panel({
     <aside aria-label="Notes and materials" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
       <Card className="gap-0 overflow-visible py-0 text-base max-lg:rounded-none max-lg:bg-transparent max-lg:ring-0 lg:h-[calc(100dvh-6.75rem)] lg:min-h-115 lg:overflow-hidden">
         <Tabs value={tab} onValueChange={(next) => onTab(next as PanelTab)} className="min-h-0 flex-1 gap-0">
-          <TabsList variant="line" className="shrink-0 lg:px-2">
+          <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 lg:px-2">
             <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
             <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
+            <TabsTrigger value="transcript">Transcript</TabsTrigger>
             <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
           </TabsList>
           <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
@@ -93,6 +103,11 @@ export const Panel = memo(function Panel({
               onExplain={onExplain}
               {...list}
             />
+          </TabsContent>
+          <TabsContent value="transcript" className="flex min-h-0 flex-col lg:px-4.5">
+            <Suspense fallback={<TranscriptLoading />}>
+              <Transcript lines={transcript} session={session} command={transcribe} />
+            </Suspense>
           </TabsContent>
           <TabsContent value="materials" className={PANE}>
             <Materials

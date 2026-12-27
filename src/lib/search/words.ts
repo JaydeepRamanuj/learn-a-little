@@ -36,6 +36,17 @@ export function marked(text: string, query: string): Piece[] {
   return pieces
 }
 
+/** Whether every word of a query is in the text, in any order, as `search_all` in the database asks. */
+export function hasAll(text: string, query: string): boolean {
+  const words = query.normalize('NFC').match(new RegExp(`${IN_WORD}+`, 'gu'))
+  if (!words) return false
+  const plain = text.normalize('NFC')
+  return words.every((word, index) => {
+    const end = index === words.length - 1 ? '' : `(?!${IN_WORD})`
+    return new RegExp(`(?<!${IN_WORD})${word}${end}`, 'iu').test(plain)
+  })
+}
+
 /** The part of a long text around the first word that was found, cut between words. */
 export function excerpt(text: string, query: string): string {
   const plain = text.normalize('NFC')

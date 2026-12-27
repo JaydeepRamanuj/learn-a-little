@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { Watch } from '@/components/player/watch'
 import { startAt } from '@/lib/progress/rules'
 import { currentSettings, requirePerson } from '@/server/person'
+import { getTranscript } from '@/server/transcript'
 import { getEpisode } from '@/server/watch'
 
 const episodeFor = cache(getEpisode)
@@ -26,6 +27,8 @@ export default async function WatchPage({ params, searchParams }: PageProps<'/wa
       key={episode.id}
       personId={person.id}
       episode={episode}
+      // Not waited for: it can be long, and most visits don't open it.
+      transcript={getTranscript(episode.id)}
       start={startAt({ t, ...episode })}
       speed={speed}
       pauseWhileTyping={pauseWhileTyping}

@@ -8,8 +8,10 @@ import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import { connect, deviceStorage, send } from '@/components/capture/connect'
 import { followKeyboard } from '@/components/capture/keyboard'
+import { LastRecap, RecapDialog } from '@/components/capture/recap'
 import { Panel, type PanelTab } from '@/components/capture/panel'
 import { OriginButton } from '@/components/library/origin-dialog'
+import type { Lines } from '@/components/transcript/transcript'
 import { Button } from '@/components/ui/button'
 import { Draft } from '@/lib/capture/draft'
 import { Frames } from '@/lib/capture/frames'
@@ -39,12 +41,14 @@ const sendPicture = (picture: Blob) =>
 export function Watch({
   personId,
   episode,
+  transcript,
   start,
   speed,
   pauseWhileTyping,
 }: {
   personId: string
   episode: EpisodePage
+  transcript: Lines
   start: number
   speed: number
   pauseWhileTyping: boolean
@@ -61,6 +65,12 @@ export function Watch({
   const [frames] = useState(() => new Frames({ store, send: sendPicture }))
   const [draft] = useState(() => new Draft(personId, id, deviceStorage()))
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState)
+  const [recapDraft] = useState(() => new Draft(personId, `${id}:recap`, deviceStorage()))
+  const { notes } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
+  const recap = notes.findLast((note) => note.kind === 'recap')
+  /** What was learned has been written down, or skipped, for this time that the episode is over. */
+  const [answered, setAnswered] = useState(false)
+  if (answered && !state.over) setAnswered(false)
   const [help, setHelp] = useState(false)
   const [tab, setTab] = useState<PanelTab>('notes')
   /** The unclear moment whose reason is being written. */
@@ -74,6 +84,7 @@ export function Watch({
     session.open(media.current!)
     const leave = connect(store)
     draft.open()
+    recapDraft.open()
     const forgetKeyboard = followKeyboard()
     const ask = (event: BeforeUnloadEvent) => frames.busy && event.preventDefault()
     window.addEventListener('beforeunload', ask)
@@ -96,17 +107,20 @@ export function Watch({
         (saved) => saved.some(Boolean) && router.refresh(),
       )
     }
-  }, [session, store, frames, draft, router])
+  }, [session, store, frames, draft, recapDraft, router])
 
   useEffect(() => store.receive(captured), [store, captured])
+
+  // A recap belongs to the very end. Going there must not finish the episode again.
+  const go = useCallback((seconds: number) => session.seek(beforeEnd(seconds, session.getState().duration)), [session])
 
   useEffect(
     () =>
       nowOpen(id, (seconds) => {
-        session.seek(beforeEnd(seconds, session.getState().duration))
+        go(seconds)
         window.scrollTo({ top: 0 })
       }),
-    [session, id],
+    [go, id],
   )
 
   useEffect(
@@ -187,9 +201,9 @@ export function Watch({
     <div data-watching="" className="lg:grid lg:grid-cols-[minmax(0,1fr)_25.25rem] lg:items-start lg:gap-7">
       <div className="mx-auto w-full md:max-w-[max(32rem,calc((100dvh-15.5rem)*16/9))]">
         <div className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:border-0 md:p-0">
-          <Stage media={media} session={session} state={state} episode={episode} />
+          <Stage media={media} session={session} state={state} episode={episode} asking={!answered} />
           <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
-            <Pins store={store} duration={state.duration} onSeek={session.seek} />
+            <Pins store={store} duration={state.duration} onSeek={go} />
           </Timeline>
           <Controls session={session} state={state} onMark={mark} onFrame={audio ? undefined : frame} />
           <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
@@ -201,6 +215,7 @@ export function Watch({
                   'You have finished this episode somewhere else. Press play to go on here.'}
           </p>
         </div>
+        {episode.lastRecap && <LastRecap {...episode.lastRecap} />}
         <Link
           href={`/series/${series.slug}`}
           className="mt-1 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground md:mt-3.5"
@@ -249,7 +264,10 @@ export function Watch({
         materials={materials}
         pictures={pictures}
         frames={frames}
+        transcript={transcript}
+        transcribe={`pnpm transcribe --series ${series.slug} --episode ${episode.number}`}
         session={session}
+        onGo={go}
         store={store}
         draft={draft}
         box={box}
@@ -258,6 +276,30 @@ export function Watch({
         explaining={explaining}
         onExplain={setExplaining}
         pauseWhileTyping={pauseWhileTyping}
+      />
+      <RecapDialog
+        asking={state.over && !answered}
+        recap={recap}
+        isLast={!episode.next}
+        draft={recapDraft}
+        at={state.duration}
+        onSave={(body) => {
+          store.put(
+            recap
+              ? { ...recap, body }
+              : {
+                  type: 'note',
+                  id: crypto.randomUUID(),
+                  episodeId: id,
+                  kind: 'recap',
+                  at: Math.round(state.duration * 1000) / 1000,
+                  body,
+                  frame: null,
+                },
+          )
+          toast('Recap added to your notes')
+        }}
+        onDone={() => setAnswered(true)}
       />
       <ShortcutsDialog open={help} onOpenChange={setHelp} audio={audio} />
     </div>

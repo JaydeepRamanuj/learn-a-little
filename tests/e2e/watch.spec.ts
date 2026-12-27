@@ -6,7 +6,7 @@ import { admin, createPerson, createSeries, must, removePerson, type Person } fr
 import { makeAudio, makeVideo } from '../helpers/media'
 import { inFront } from '../helpers/player-page'
 import { addEpisode, signIn, test } from './library-person'
-import { button, isPlaying, openPaused, pictureAt, reaches, seconds, timeline } from './watching'
+import { button, isPlaying, openPaused, pictureAt, reaches, seconds, skipRecap, timeline } from './watching'
 
 // As strict as a phone: nothing plays until the page has been tapped.
 test.use({ launchOptions: { args: ['--autoplay-policy=document-user-activation-required'] } })
@@ -167,10 +167,12 @@ test('after an episode the next one starts by itself, and after the last one it 
   const { slug, ids } = await series(person, { One: [short], Two: [short] })
   await page.goto(`/series/${slug}`)
   await page.getByRole('link', { name: 'Play episode 1' }).click()
+  await skipRecap(page)
   await expect(page.getByText('Next episode', { exact: true })).toBeVisible()
   await expect(page.getByText(/^Starts in \d$/)).toBeVisible()
   await expect(page.getByText('Episode 1 of 2, finished')).toBeVisible()
   await expect(page).toHaveURL(`/watch/${ids[1]}`, { timeout: 10_000 })
+  await skipRecap(page)
   await expect(page.getByText('That was the last episode of')).toBeVisible({ timeout: 10_000 })
   await expect.poll(async () => !!(await saved(ids[1]!))?.completed_at).toBe(true)
   await button(page, 'Back to the series').click()
@@ -186,6 +188,7 @@ test('the next episode can be stopped from starting, or started at once', async 
   const { ids } = await series(person, { One: [short], Two: [long] })
   await page.goto('/')
   await page.getByRole('link', { name: 'Start', exact: true }).click()
+  await skipRecap(page)
   await button(page, 'Cancel').click()
   await expect(page.getByText(/^Starts in/)).toHaveCount(0)
   // Longer than the countdown would have taken.
@@ -204,6 +207,7 @@ test('an episode is finished by hand, starts from the beginning next time, and c
   const page = await openPaused(signedIn, `/watch/${ids[0]}?t=20`)
   await expect.poll(() => seconds(page)).toBe(20)
   await button(page, 'Finish episode').click()
+  await skipRecap(page)
   await expect(page.getByText('That was the last episode of')).toBeVisible()
   await expect.poll(async () => !!(await saved(ids[0]!))?.completed_at).toBe(true)
   await page.reload()

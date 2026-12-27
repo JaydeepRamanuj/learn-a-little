@@ -25,10 +25,10 @@ Sessions 10 to 12.
 **Transcript**
 
 ```
-pnpm transcribe --series <slug> [--episode <n>] [--force] [--srt <file>]
+pnpm transcribe --series <slug> [--episode <n>] [--force] [--srt <file>] [--folder <folder>]
 ```
 
-- Runs on the laptop. Extracts mono 16 kHz audio from the original files or, if they are gone, from the uploaded parts.
+- Runs on the laptop. Extracts mono 16 kHz audio from the original files (`--folder` says where they are) or, without them, from the uploaded parts.
 - Uses `gemini-transcribe-1` with word timestamps (checked in the docs on 26 December 2026: up to 8 hours in one request, 93 languages, mixed languages supported). This replaces the brief's plan of 10-minute pieces with added offsets, so there is no drift to correct. **Re-read the current docs before coding; the Interactions API was `v1beta`.**
 - Words are grouped into segments that end at sentence punctuation, or after 12 seconds, or at a pause over 1 second.
 - `--srt` imports an SRT or VTT file instead, for transcripts made locally with Whisper. This also lets everything downstream be tested with no key.

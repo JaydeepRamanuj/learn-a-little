@@ -13,3 +13,7 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-26: Notes that couldn't be saved go out from any page, not only when their episode or series is opened again.
 - 2026-12-26: Bare web addresses in a note become links. Now only `[text](https://…)` and `<https://…>` do.
 - 2026-12-27: Search finds the reasons of unclear moments, and the titles and texts of materials. Now it finds episodes and notes.
+- 2026-12-27: A setting to skip the question at the end of an episode, for listening to several in a row without touching the phone.
+- 2026-12-27: Transcripts in the export. They can be made again, and are long; now an export has notes, unclear moments and materials.
+- 2026-12-27: Correct a line of a transcript in the app. Now only a new import changes it.
+- 2026-12-27: Search finds words that were said across two lines of a transcript. Now all of them must be in one line.

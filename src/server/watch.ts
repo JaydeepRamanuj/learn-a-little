@@ -15,6 +15,8 @@ export interface EpisodePage extends Omit<EpisodeSummary, 'tags'> {
   number: number
   count: number
   next: { id: string; title: string } | null
+  /** What the person wrote at the end of the episode before this one. */
+  lastRecap: { title: string; body: string } | null
   /** The person's notes and unclear moments, by time. */
   captured: Item[]
   /** Addresses of the pictures in the notes, by storage id. */
@@ -52,6 +54,17 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
   const inOrder = episodes.toSorted((a, b) => a.position - b.position)
   const place = inOrder.findIndex((one) => one.id === id)
   const next = inOrder[place + 1]
+  const before = inOrder[place - 1]
+  const { data: recaps, error: problem } = before
+    ? await supabase
+        .from('notes')
+        .select('body_md')
+        .eq('episode_id', before.id)
+        .eq('kind', 'recap')
+        .order('created_at', { ascending: false })
+        .limit(1)
+    : { data: [], error: null }
+  if (problem) throw problem
   return {
     id: data.id,
     title: data.title,
@@ -69,6 +82,7 @@ export async function getEpisode(id: string): Promise<EpisodePage | null> {
     number: place + 1,
     count: inOrder.length,
     next: next ? { id: next.id, title: next.title } : null,
+    lastRecap: before && recaps[0] ? { title: before.title, body: recaps[0].body_md } : null,
     captured,
     pictures: picturesOf(captured),
     materials: [...materialsOf(data), ...materialsOf({ materials })],

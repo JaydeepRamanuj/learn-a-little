@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { excerpt, marked } from '@/lib/search/words'
+import { excerpt, hasAll, marked } from '@/lib/search/words'
 
 const hits = (text: string, query: string) =>
   marked(text, query)
@@ -65,4 +65,12 @@ test('a short note, and one found near its beginning, begin where they begin', (
   // Found only in the address of a link, which isn't shown.
   expect(excerpt('word '.repeat(100), 'nowhere')).toMatch(/^word word/)
   expect(excerpt('x'.repeat(5000), 'x').length).toBeLessThan(220)
+})
+
+test('a line has a query when every word is in it, in any order, the last one also unfinished', () => {
+  const line = 'The tool’s schema: मॉडल को क्षमता, GPT-3.5'
+  for (const query of ['tool', 'schema tool', 'SCHEMA the', 'tool sch', 'क्षम', '3.5', 'schema:'])
+    expect(hasAll(line, query), query).toBe(true)
+  for (const query of ['sch tool', 'chema', 'tool banana', 'मॉ को', '&', ''])
+    expect(hasAll(line, query), query).toBe(false)
 })

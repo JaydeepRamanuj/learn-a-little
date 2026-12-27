@@ -7,6 +7,12 @@ export const seconds = async (page: Page) => Number(await timeline(page).inputVa
 export const reaches = (page: Page, time: number) =>
   expect.poll(() => seconds(page), { timeout: 15_000 }).toBeGreaterThan(time)
 export const isPlaying = (page: Page) => expect(button(page, 'Pause')).toBeVisible()
+/** Says nothing about what was learned, when an episode is over. */
+export const skipRecap = (page: Page) =>
+  page
+    .getByRole('dialog', { name: 'What did you learn?' })
+    .getByRole('button', { name: 'Skip' })
+    .click({ timeout: 15_000 })
 /** The picture on screen is the one that belongs to the time the page shows. */
 export const pictureAt = (page: Page, time: number) =>
   // Not `expect.poll`, which gives up when asking fails: just after loading there is no video yet.

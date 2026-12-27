@@ -8,11 +8,18 @@ import type { EpisodePage } from '@/server/watch'
 const COUNTDOWN = 5
 
 /** After the last second: on to the next episode by itself, unless someone says no. */
-export function EndCard({ next, series }: Pick<EpisodePage, 'next' | 'series'>) {
+export function EndCard({
+  next,
+  series,
+  waits,
+}: Pick<EpisodePage, 'next' | 'series'> & {
+  /** Something else comes first. */
+  waits: boolean
+}) {
   const router = useRouter()
   const [left, setLeft] = useState(COUNTDOWN)
   const [stopped, setStopped] = useState(false)
-  const counting = !!next && !stopped
+  const counting = !!next && !stopped && !waits
   const address = next ? `/watch/${next.id}` : `/series/${series.slug}`
 
   useEffect(() => {

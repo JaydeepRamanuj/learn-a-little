@@ -72,11 +72,11 @@ function SearchBox({ onChoose }: { onChoose: (found: Found) => void }) {
   const [current, setCurrent] = useState('')
   const list = useRef<HTMLDivElement>(null)
   const { results, message } = answer ?? {}
-  const count = results ? results.episodes.length + results.notes.length : 0
+  const count = results ? results.episodes.length + results.notes.length + results.transcripts.length : 0
 
   // A new answer starts at its top, with its first result chosen. cmdk doesn't do that when the whole list is another one.
   const showFirst = useEffectEvent(() => {
-    const first = results?.episodes[0] ?? results?.notes[0]
+    const first = results?.episodes[0] ?? results?.notes[0] ?? results?.transcripts[0]
     setCurrent(first ? valueOf(answer!.query, first) : '')
     void list.current?.scrollTo({ top: 0 })
   })
@@ -99,7 +99,7 @@ function SearchBox({ onChoose }: { onChoose: (found: Found) => void }) {
       <CommandInput
         value={typed}
         onValueChange={setTyped}
-        placeholder="Search notes and episodes"
+        placeholder="Search notes, episodes, transcripts"
         maxLength={200}
         enterKeyHint="go"
       />
@@ -144,6 +144,7 @@ function SearchBox({ onChoose }: { onChoose: (found: Found) => void }) {
               found={results.notes}
               onChoose={onChoose}
             />
+            <Group heading="Transcripts" query={answer!.query} found={results.transcripts} onChoose={onChoose} />
           </>
         )}
       </CommandList>
@@ -203,7 +204,7 @@ export function SearchButton() {
     <Button
       variant="outline"
       onClick={open}
-      aria-label="Search notes and episodes"
+      aria-label="Search notes, episodes and transcripts"
       aria-keyshortcuts="/"
       className="bg-card font-normal text-muted-foreground max-lg:w-11 max-lg:px-0 max-md:hidden lg:w-[min(18.75rem,30vw)] lg:justify-start lg:px-3"
     >
