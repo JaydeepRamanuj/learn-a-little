@@ -29,7 +29,7 @@ const materialsOf = async (person: Person) =>
   must(await admin.from('materials').select().eq('owner_id', person.id).order('created_at'))
 const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
 const tab = (page: Page, name: 'Notes' | 'Materials') => page.getByRole('tab', { name })
-const saveFrame = (page: Page) => button(page, 'Save this frame to notes')
+const saveFrame = (page: Page) => button(page, 'Save frame to notes')
 const isStored = (storageId: string) =>
   stored.confirmUpload(storageId).then(
     () => true,

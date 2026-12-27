@@ -204,13 +204,15 @@ export function SearchButton() {
     <Button
       variant="outline"
       onClick={open}
-      aria-label="Search notes, episodes and transcripts"
+      aria-label="Search notes and episodes"
       aria-keyshortcuts="/"
       className="bg-card font-normal text-muted-foreground max-lg:w-11 max-lg:px-0 max-md:hidden lg:w-[min(18.75rem,30vw)] lg:justify-start lg:px-3"
     >
       <SearchIcon />
       <span className="truncate max-lg:hidden">Search notes and episodes</span>
-      <Kbd className="ml-auto max-lg:hidden pointer-coarse:hidden">/</Kbd>
+      <Kbd aria-hidden="true" className="ml-auto max-lg:hidden pointer-coarse:hidden">
+        /
+      </Kbd>
     </Button>
   )
 }

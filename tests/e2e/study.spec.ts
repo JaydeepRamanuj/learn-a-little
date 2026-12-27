@@ -39,7 +39,7 @@ test('an episode is studied without another app: watched, written about, found a
   await reaches(page, 2)
   await page.getByRole('textbox', { name: 'New note' }).fill('A tool has a **name** and a schema')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await button(page, 'Save this frame to notes').click()
+  await button(page, 'Save frame to notes').click()
   await expect(page.getByRole('tabpanel', { name: 'Notes' }).getByRole('listitem')).toHaveCount(2)
   await button(page, "Didn't get this").click()
   await expect(page.getByRole('tab', { name: /Unclear/ })).toContainText('1')

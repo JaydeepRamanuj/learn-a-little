@@ -76,7 +76,7 @@ export function Controls({
           <Button
             variant="outline"
             className="max-md:w-12 max-md:px-0"
-            aria-label="Save this frame to notes"
+            aria-label="Save frame to notes"
             disabled={!state.shown}
             onClick={onFrame}
           >

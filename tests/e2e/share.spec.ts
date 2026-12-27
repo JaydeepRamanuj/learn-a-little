@@ -172,7 +172,7 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await expect(row).toBeHidden()
 
     // What they wrote is kept, so deleting still says that it goes.
-    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'More for Tools' }).click()
     await page.getByRole('menuitem', { name: 'Delete' }).click()
     await expect(page.getByRole('alertdialog')).toContainText('So are the notes of the people you invited.')
@@ -264,23 +264,26 @@ test('an invitation can be renewed and taken back, by keyboard too, and is only 
 
 test('someone whose account was made meanwhile is asked for its password, not for a new one', async ({
   page,
+  browser,
   person,
 }) => {
   const series = await createSeries(person, 'Agents')
   const email = `new-${randomUUID()}@example.com`
   const { token } = await invite(person, series.id, email)
-  await page.goto(`/join/${token}`)
-  await page.getByLabel('Choose a password').fill('another long password')
+  const theirs = await otherDevice(browser, page)
+  await theirs.goto(`/join/${token}`)
+  await theirs.getByLabel('Choose a password').fill('another long password')
   const made = await admin.auth.admin.createUser({ email, password: 'a long password', email_confirm: true })
   if (made.error) throw made.error
   try {
-    await page.getByRole('button', { name: 'Start watching' }).click()
-    await expect(page.getByText("This isn't the password of that account.")).toBeVisible()
-    await expect(page.getByText('You already have an account here.')).toBeVisible()
-    await page.getByLabel('Password').fill('a long password')
-    await page.getByRole('button', { name: 'Sign in and watch' }).click()
-    await page.waitForURL(`**/series/${series.slug}`)
+    await theirs.getByRole('button', { name: 'Start watching' }).click()
+    await expect(theirs.getByText("This isn't the password of that account.")).toBeVisible()
+    await expect(theirs.getByText('You already have an account here.')).toBeVisible()
+    await theirs.getByLabel('Password').fill('a long password')
+    await theirs.getByRole('button', { name: 'Sign in and watch' }).click()
+    await theirs.waitForURL(`**/series/${series.slug}`)
   } finally {
+    await theirs.context().close()
     await removePerson(made.data.user)
   }
 })

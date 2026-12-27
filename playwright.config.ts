@@ -3,6 +3,11 @@ import { defineConfig, devices } from '@playwright/test'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
+// These tests make and delete people and rows. They must never run against a real project.
+const database = process.env.NEXT_PUBLIC_SUPABASE_URL
+if (database && !['127.0.0.1', 'localhost'].includes(new URL(database).hostname))
+  throw new Error('Browser tests only run against local Supabase.')
+
 const port = 3100 // not 3000, so that it can run beside `pnpm dev`
 
 export default defineConfig({
