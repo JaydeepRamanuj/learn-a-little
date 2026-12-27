@@ -21,7 +21,7 @@ A new quiz takes the place of the episode's old one. If list_episodes says there
 
 ## The two kinds
 
-- "choice": 3 or 4 options (2 to 5 are allowed), and exactly one is right. The wrong ones are what someone who half understood would pick: a common mix-up, or something true that doesn't answer the question. Keep them about as long as the right one. No "all of the above". answer is the place of the right option, counted from 0, as text: "0" is the first. Vary the place.
+- "choice": 3 or 4 options (2 to 5 are allowed), and exactly one is right. The wrong ones are what someone who half understood would pick: a common mix-up, or something true that doesn't answer the question. Keep them about as long as the right one. The app shows them in another order each time, so no "all of the above" and no "the first two". answer is the place of the right option, counted from 0, as text: "0" is the first. Vary the place.
 - "short": the person writes an answer, then compares it with yours and decides whether they had it. answer is a model answer of one to three sentences. Use it for "explain why" and "in your own words". One or two in a quiz is plenty.
 
 ## The other fields

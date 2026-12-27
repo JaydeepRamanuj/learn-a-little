@@ -367,7 +367,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "can_view_episode":
+            "answer_question":
+{ Args: { "p_after": Json,"p_attempt_id": string,"p_before": Json,"p_is_correct": boolean,"p_question_id": string,"p_response": string }; Returns: boolean
+                           },
+"can_view_episode":
 { Args: { "episode_id": string }; Returns: boolean
                            },
 "can_view_series":
