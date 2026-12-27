@@ -219,6 +219,8 @@ test('episodes are put in another order by keyboard and by dragging, and it stay
   await expect.poll(saved).toEqual(['Two', 'One', 'Three'])
   await expect(page.getByRole('button', { name: 'Move One' })).toBeFocused()
 
+  // On a phone the end of the list can lie under the bar at the foot of the screen.
+  await page.getByRole('button', { name: 'Done' }).evaluate((button) => button.scrollIntoView({ block: 'center' }))
   const from = (await page.getByRole('button', { name: 'Move Three' }).boundingBox())!
   const to = (await page.getByRole('button', { name: 'Move Two' }).boundingBox())!
   const middle = (box: typeof from) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })

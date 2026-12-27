@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import type { DeviceCopy } from '@/lib/offline/copy'
+import { picturesOf } from './capture'
 import type { Person } from './person'
 import { getTranscript } from './transcript'
 import { getEpisode } from './watch'
@@ -26,11 +27,12 @@ export async function deviceCopy(id: string): Promise<DeviceCopy | null> {
   const episode = await getEpisode(id)
   if (!episode) return null
   const { title, kind, duration, number, count, series, position, finished, recordedAt, lastRecap } = episode
-  const { captured, parts, posterUrl, pictures } = episode
+  const { captured, parts, posterUrl } = episode
   const lines = await getTranscript(id)
   return {
     ...{ id, title, kind, duration, number, count, series, position, finished, recordedAt, lastRecap },
-    ...{ captured, parts, posterUrl, pictures },
+    // Without the notes the owner shows them: those aren't theirs to keep.
+    ...{ captured, parts, posterUrl, pictures: picturesOf(captured) },
     transcript: lines.ok ? lines.data : null,
   }
 }

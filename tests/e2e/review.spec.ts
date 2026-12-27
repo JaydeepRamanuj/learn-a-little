@@ -187,6 +187,8 @@ test('options change places from one attempt to the next, but not while someone 
   // One order twelve times in a row happens once in 24^11.
   for (let visit = 0; visit < 12 && seen.size < 2; visit++) {
     await page.goto(`/quiz/${episode}`)
+    // The page comes in pieces, and `options` doesn't wait.
+    await expect(main(page).getByRole('button', { name: 'It keeps what mattered' })).toBeVisible()
     seen.add((await options(page)).join('|'))
   }
   expect(seen.size).toBe(2)

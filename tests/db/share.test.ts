@@ -277,6 +277,11 @@ describe('someone who was let in', () => {
     const whole = (await getSeries(series.slug))!
     expect([whole.shown.length, whole.captured.length]).toEqual([2, 1])
     expect(JSON.stringify([page, whole])).not.toContain('Owner is lost')
+    // A picture in one of them can be seen, and isn't kept on a device either.
+    const frame = await pendingUpload(owner.id)
+    must(await owner.client.from('notes').update({ frame_storage_id: frame }).eq('id', page.shown[0]!.id).select())
+    expect(Object.keys((await getEpisode(episode))!.pictures)).toEqual([frame])
+    expect((await (await get(onDevice)).json())[0].pictures).toEqual({})
     // Reading isn't changing.
     const [theirs] = page.shown
     expect((await write(theirs!.id, 'Taken')).status).toBe(404)
