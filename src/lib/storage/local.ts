@@ -154,6 +154,12 @@ export function createLocalDriver(folder: string): LocalDriver {
       return driver.confirmUpload(id)
     },
 
+    async downloadFile({ storageId, path }) {
+      await copyFile(parse(storageId).path, path).catch((error) => {
+        throw isMissing(error) ? new AssetNotFoundError('The file is not in storage') : error
+      })
+    },
+
     async remove(storageId) {
       try {
         await rm(parse(storageId).path)

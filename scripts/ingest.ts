@@ -13,6 +13,7 @@ import { missingPrograms } from './ingest/ffmpeg'
 import { table } from './ingest/plan'
 import { ingest } from './ingest/run'
 import { findPersonId } from './people'
+import { Stop } from './stop'
 
 const USAGE = `pnpm ingest <folder> --series <slug> [--create "<title>"] [--dry-run]
 
@@ -20,9 +21,6 @@ const USAGE = `pnpm ingest <folder> --series <slug> [--create "<title>"] [--dry-
   --create   makes the series with this title if it isn't there yet
   --dry-run  says what would happen, and changes nothing`
 const GUIDE = 'docs/guides/ingest.md'
-
-/** Something to put right before any work starts. */
-class Stop extends Error {}
 
 function readArguments() {
   let parsed

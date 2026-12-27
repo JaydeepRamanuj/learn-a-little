@@ -12,6 +12,7 @@ export interface Probed {
   bytes: number
   seconds: number
   hasPicture: boolean
+  hasSound: boolean
 }
 
 /** Runs a program without a shell, so that no file name can mean anything else. Aborting kills it at once. */
@@ -61,7 +62,8 @@ export async function probe(path: string, signal?: AbortSignal): Promise<Probed>
   if (!(seconds > 0)) throw new FileProblem("Its length can't be read. It may be damaged.")
   // Cover art on a recording is a picture, but not a video.
   const hasPicture = streams.some((stream) => stream.codec_type === 'video' && !stream.disposition?.attached_pic)
-  return { bytes: (await stat(path)).size, seconds, hasPicture }
+  const hasSound = streams.some((stream) => stream.codec_type === 'audio')
+  return { bytes: (await stat(path)).size, seconds, hasPicture, hasSound }
 }
 
 const QUIET = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y']
@@ -121,6 +123,33 @@ export async function takePicture(input: string, folder: string, seconds: number
     [
       ...[...QUIET, '-ss', String(seconds / 10), '-i', at(input), '-map', '0:V:0', '-frames:v', '1'],
       ...['-vf', "scale='min(640,iw)':-2", '-q:v', '4', '-update', '1', at(output)],
+    ],
+    signal,
+  )
+  return output
+}
+
+/**
+ * The sound of an episode as one small file for a transcript: one channel, 16 kHz, nothing lost. Each file takes exactly
+ * the time it has in the episode, however long its own sound is, so that times in the one are times in the other.
+ */
+export async function takeSound(
+  files: { path: string; seconds: number }[],
+  folder: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const output = join(folder, 'sound.flac')
+  const pieces = files.map(
+    ({ seconds }, index) =>
+      `[${index}:a:0]aresample=16000:async=1:first_pts=0,aformat=channel_layouts=mono,` +
+      `apad=whole_dur=${seconds},atrim=end=${seconds}[s${index}]`,
+  )
+  const joined = `${files.map((_, index) => `[s${index}]`).join('')}concat=n=${files.length}:v=0:a=1[sound]`
+  await run(
+    'ffmpeg',
+    [
+      ...[...QUIET, ...files.flatMap(({ path }) => ['-i', at(path)])],
+      ...['-filter_complex', [...pieces, joined].join(';'), '-map', '[sound]', '-c:a', 'flac', at(output)],
     ],
     signal,
   )

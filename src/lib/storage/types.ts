@@ -38,6 +38,8 @@ export interface StorageDriver {
   playbackUrl(storageId: StorageId): string
   /** For scripts. To leave a trace of the file before it is sent, make a ticket first and pass its id. */
   uploadFile(input: { path: string; kind: AssetKind; storageId?: StorageId }): Promise<AssetInfo>
+  /** For scripts. Writes the file as it was uploaded to `path`. Throws AssetNotFoundError. */
+  downloadFile(input: { storageId: StorageId; path: string; signal?: AbortSignal }): Promise<void>
   remove(storageId: StorageId): Promise<'deleted' | 'missing'>
   usage(): Promise<StorageUsage>
 }

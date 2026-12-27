@@ -40,12 +40,13 @@ src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
 src/lib/capture/         notes and unclear moments in the browser: rules, saving, the draft
 src/lib/search/          marking the words that were found, by the same rules as the database (pure)
+src/lib/transcript/      lines of a transcript: from files, from words, and which one is being said (pure)
 src/lib/export/          a series as markdown (pure)
 src/lib/uploads/         sending files, and pictures taken from a video
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
 src/lib/review/          spaced review rules (pure)
 src/server/              queries and server actions, one file per area
-scripts/                 ingest (its parts in scripts/ingest/), transcribe, owner:create, docs check
+scripts/                 ingest and transcribe (their parts in folders of the same name), owner:create, docs check
 supabase/migrations/     schema, append-only once pushed
 tests/unit  tests/db  tests/e2e  tests/live
 ```
@@ -84,6 +85,7 @@ export interface StorageDriver {
   confirmUpload(storageId: StorageId): Promise<AssetInfo>
   playbackUrl(storageId: StorageId): string
   uploadFile(input: { path: string; kind: AssetKind; storageId?: StorageId }): Promise<AssetInfo>  // Node only
+  downloadFile(input: { storageId: StorageId; path: string; signal?: AbortSignal }): Promise<void>  // Node only
   remove(storageId: StorageId): Promise<'deleted' | 'missing'>
   usage(): Promise<StorageUsage>
 }

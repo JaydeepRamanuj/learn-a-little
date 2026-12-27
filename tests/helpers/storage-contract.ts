@@ -169,6 +169,16 @@ export function storageContract(driver: StorageDriver, send: Send) {
       expect(without.storageId).not.toBe(storageId)
     })
 
+    test('a script can fetch a file back as it was', async () => {
+      const path = makeVideo(folder, { name: 'fetched.mp4' })
+      const storageId = await upload('video', 'video/mp4', path)
+      const copy = join(folder, 'copy.mp4')
+      await driver.downloadFile({ storageId, path: copy })
+      expect((await readFile(copy)).equals(await readFile(path))).toBe(true)
+      const { storageId: never } = await ticketFor('video', 'video/mp4')
+      await expect(driver.downloadFile({ storageId: never, path: copy })).rejects.toThrow(AssetNotFoundError)
+    })
+
     test('a file that never arrived is not found, and removing it is not a failure', async () => {
       const { storageId } = await ticketFor('video', 'video/mp4')
       await expect(driver.confirmUpload(storageId)).rejects.toThrow(AssetNotFoundError)

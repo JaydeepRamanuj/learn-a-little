@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { openAsBlob } from 'node:fs'
+import { createWriteStream, openAsBlob } from 'node:fs'
 import { stat } from 'node:fs/promises'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import type { ReadableStream } from 'node:stream/web'
 import { v2 as cloudinary } from 'cloudinary'
 import { z } from 'zod'
 import { checkSize, checkUpload, contentTypeOf, formatsFor, kindOf } from './formats'
@@ -127,6 +130,14 @@ export function createCloudinaryDriver(options: CloudinaryOptions): StorageDrive
       const response = await fetch(ticket.url, { method: 'POST', body: form })
       if (!response.ok) throw await failure('take the file', response)
       return driver.confirmUpload(ticket.storageId)
+    },
+
+    async downloadFile({ storageId, path, signal }) {
+      const response = await fetch(driver.playbackUrl(storageId), { signal })
+      if (response.status === 404) throw new AssetNotFoundError('The file is not in storage')
+      // Its address is signed, so it must not get into a message.
+      if (!response.ok || !response.body) throw new Error(`Cloudinary did not give the file (${response.status})`)
+      await pipeline(Readable.fromWeb(response.body as ReadableStream), createWriteStream(path))
     },
 
     async remove(storageId) {

@@ -34,6 +34,7 @@ export const storage: StorageDriver = {
   confirmUpload: async (storageId) => driver().confirmUpload(storageId),
   playbackUrl: (storageId) => driver().playbackUrl(storageId),
   uploadFile: async (input) => driver().uploadFile(input),
+  downloadFile: async (input) => driver().downloadFile(input),
   remove: async (storageId) => driver().remove(storageId),
   usage: async () => driver().usage(),
 }
