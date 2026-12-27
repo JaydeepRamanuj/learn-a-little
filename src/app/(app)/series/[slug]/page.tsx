@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { askable } from '@/server/ask'
 import { reorderEpisodes } from '@/server/episodes'
 import { getSeries, type EpisodeSummary } from '@/server/library'
-import { membersOf } from '@/server/member-rows'
+import { membersOf, wasShared } from '@/server/member-rows'
 import { requirePerson } from '@/server/person'
 import { deleteSeries } from '@/server/series'
 import { listTags } from '@/server/tags'
@@ -38,7 +38,9 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   const [series, tags] = await Promise.all([params.then(({ slug }) => seriesFor(slug)), listTags()])
   if (!series) notFound()
   const { episodes, isOwn } = series
-  const [canBeAsked, members] = isOwn ? await Promise.all([askable(series.id), membersOf(series.id)]) : [undefined, []]
+  const [canBeAsked, members, othersToo] = isOwn
+    ? await Promise.all([askable(series.id), membersOf(series.id), wasShared(series.id)])
+    : [undefined, [], false]
   const next = nextInSeries(episodes)
   const what =
     episodes.length === 0
@@ -106,9 +108,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                   onDelete={deleteSeries.bind(null, series.id)}
                 >
                   {what}
-                  {members.some(({ state }) => state === 'watching') &&
-                    ' So are the notes of the people you invited.'}{' '}
-                  This can&apos;t be undone.
+                  {othersToo && ' So are the notes of the people you invited.'} This can&apos;t be undone.
                 </DeleteDialog>
               </>
             )}
@@ -161,6 +161,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                     alone={episodes.length === 1}
                     series={series.title}
                     mayChange={isOwn}
+                    othersToo={othersToo}
                   />
                 ))}
               </ol>
@@ -178,6 +179,7 @@ function EpisodeRow({
   alone,
   series,
   mayChange,
+  othersToo,
 }: {
   episode: EpisodeSummary
   number: number
@@ -185,6 +187,7 @@ function EpisodeRow({
   /** The title of its series. */
   series: string
   mayChange: boolean
+  othersToo: boolean
 }) {
   const { id, title, duration, position, finished, posterUrl, tags } = episode
   const watched = finished ? duration : position
@@ -231,6 +234,7 @@ function EpisodeRow({
           series={series}
           alone={alone}
           mayChange={mayChange}
+          othersToo={othersToo}
         />
       </div>
     </TaggedRow>

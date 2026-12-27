@@ -26,11 +26,11 @@ export function episodeIds(request: Request): string[] | null {
 export async function deviceCopy(id: string): Promise<DeviceCopy | null> {
   const episode = await getEpisode(id)
   if (!episode) return null
-  const { title, kind, duration, number, count, series, position, finished, recordedAt, lastRecap } = episode
+  const { title, kind, duration, number, count, series, isOwn, position, finished, recordedAt, lastRecap } = episode
   const { captured, parts, posterUrl } = episode
   const lines = await getTranscript(id)
   return {
-    ...{ id, title, kind, duration, number, count, series, position, finished, recordedAt, lastRecap },
+    ...{ id, title, kind, duration, number, count, series, isOwn, position, finished, recordedAt, lastRecap },
     // Without the notes the owner shows them: those aren't theirs to keep.
     ...{ captured, parts, posterUrl, pictures: picturesOf(captured) },
     transcript: lines.ok ? lines.data : null,

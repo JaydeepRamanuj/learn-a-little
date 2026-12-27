@@ -170,7 +170,7 @@ describe('deleting', () => {
     store.remove(note('ab'))
     expect(store.getState().notes).toEqual([])
     await wait(2000)
-    expect(api.sent).toEqual([{ remove: { type: 'note', id: 'n1' } }])
+    expect(api.sent).toEqual([{ remove: { type: 'note', id: 'n1', episodeId: 'one' } }])
     expect(api.rows.size).toBe(0)
   })
 
@@ -247,6 +247,17 @@ describe('when saving fails', () => {
     expect(store.getState().status.n1).toBe('refused')
     expect(store.getState().notes).toEqual([note('Precious')])
   })
+})
+
+test('a delete that is refused for good brings the note back, and says so', async () => {
+  const api = server([note('a')])
+  const store = open(api)
+  api.answer = 'refused'
+  store.remove(note('a'))
+  await wait()
+  expect(store.getState().notes).toEqual([note('a')])
+  expect(store.getState().status.n1).toBe('refused')
+  expect(memory.length).toBe(0)
 })
 
 describe('leaving and coming back', () => {

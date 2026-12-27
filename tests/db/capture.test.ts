@@ -108,10 +108,10 @@ describe('notes', () => {
   test('a deleted one comes back under the same id', async () => {
     const mine = note()
     await post({ put: mine })
-    expect(await status({ remove: { type: 'note', id: mine.id } })).toBe(204)
+    expect(await status({ remove: { type: 'note', id: mine.id, episodeId: mine.episodeId } })).toBe(204)
     expect(await notes()).toEqual([])
     // Deleting twice is fine too.
-    expect(await status({ remove: { type: 'note', id: mine.id } })).toBe(204)
+    expect(await status({ remove: { type: 'note', id: mine.id, episodeId: mine.episodeId } })).toBe(204)
     expect(await status({ put: mine })).toBe(204)
     expect(await notes()).toMatchObject([{ id: mine.id, body_md: mine.body }])
   })
@@ -197,14 +197,14 @@ describe('pictures in notes', () => {
   test('a deleted note comes back with its picture, and without undo the file goes', async () => {
     const mine = note({ frame: await upload() })
     await post({ put: mine })
-    await post({ remove: { type: 'note', id: mine.id } })
+    await post({ remove: { type: 'note', id: mine.id, episodeId: mine.episodeId } })
     // Something else is deleted meanwhile, and clears up what is due.
     await processDueDeletions(owner.id)
     expect(await isStored(mine.frame!)).toBe(true)
     expect(await status({ put: mine })).toBe(204)
     expect(await notes()).toMatchObject([{ id: mine.id, frame_storage_id: mine.frame }])
 
-    await post({ remove: { type: 'note', id: mine.id } })
+    await post({ remove: { type: 'note', id: mine.id, episodeId: mine.episodeId } })
     await makeDue(owner)
     await processDueDeletions(owner.id)
     expect(await isStored(mine.frame!)).toBe(false)
@@ -276,7 +276,8 @@ describe('someone else', () => {
     for (const put of [note(), mark(), { ...mine, body: 'Taken' }, { ...unclear, reason: 'Taken' }])
       expect(await status({ put })).toBe(404)
     // Nothing of theirs has that id, and that is all the answer says.
-    for (const { type, id } of [mine, unclear]) expect(await status({ remove: { type, id } })).toBe(204)
+    for (const { type, id, episodeId } of [mine, unclear])
+      expect(await status({ remove: { type, id, episodeId } })).toBe(404)
     expect(await latestUnclear()).toEqual([])
     expect([await notes(), await marks()]).toEqual(before)
     expect(must(await admin.from('notes').select().eq('owner_id', second.id))).toEqual([])
@@ -294,11 +295,18 @@ describe('someone else', () => {
   test('signed out, nothing works', async () => {
     as(signedOut())
     expect(await status({ put: note() })).toBe(401)
-    expect(await status({ remove: { type: 'note', id: randomUUID() } })).toBe(401)
+    expect(await status({ remove: { type: 'note', id: randomUUID(), episodeId: randomUUID() } })).toBe(401)
   })
 
   test('nonsense is refused', async () => {
-    for (const body of ['', '{', '[]', {}, { put: {} }, { remove: { type: 'series', id: randomUUID() } }])
+    for (const body of [
+      '',
+      '{',
+      '[]',
+      {},
+      { put: {} },
+      { remove: { type: 'series', id: randomUUID(), episodeId: randomUUID() } },
+    ])
       expect(await status(body)).toBe(400)
   })
 })

@@ -66,7 +66,13 @@ describe('what a device gets to keep', () => {
     const text = await response.text()
     expect(text).not.toContain('secret')
     const [copy] = JSON.parse(text) as DeviceCopy[]
-    expect(copy).toMatchObject({ title: 'Tools', number: 1, series: { slug }, captured: [{ body: 'On the train' }] })
+    expect(copy).toMatchObject({
+      title: 'Tools',
+      number: 1,
+      series: { slug },
+      captured: [{ body: 'On the train' }],
+      isOwn: true,
+    })
     expect(copy!.parts).toHaveLength(2)
     const size = copy!.parts.reduce((sum, { bytes }) => sum + bytes, 0)
     expect(size).toBeGreaterThan(0)
@@ -77,7 +83,7 @@ describe('what a device gets to keep', () => {
   test('nothing for someone else, for nobody, or for nonsense', async () => {
     as(second.client)
     expect(await (await get(`episodes=${episode}`)).json()).toEqual([])
-    expect(await (await read(`episodes=${episode}`)).json()).toEqual([])
+    expect(await (await read(`episodes=${episode}`)).json()).toEqual({ items: [], missing: [episode] })
     as(signedOut())
     expect((await get(`episodes=${episode}`)).status).toBe(401)
     expect((await read(`episodes=${episode}`)).status).toBe(401)
@@ -95,7 +101,10 @@ describe('what comes back from a device', () => {
     const answers = await Promise.all([post(capture.POST, note(id)), post(capture.POST, note(id))])
     await post(capture.POST, note(id))
     expect(answers.map(({ status }) => status)).toEqual([204, 204])
-    expect(await (await read(`episodes=${episode}`)).json()).toMatchObject([{ id, body: 'On the train' }])
+    expect(await (await read(`episodes=${episode}`)).json()).toMatchObject({
+      items: [{ id, body: 'On the train' }],
+      missing: [],
+    })
   })
 
   test('isn’t taken for someone else who signed in meanwhile', async () => {

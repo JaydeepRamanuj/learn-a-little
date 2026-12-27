@@ -9,7 +9,7 @@ import { hashOf } from '@/lib/token-hash'
 import { invite as inviteAction, removeMember, renewInvitation, showMyNotes } from '@/server/share'
 import { join, joinSignedIn } from '@/server/join'
 import { getSeries, listSeries } from '@/server/library'
-import { membersOf, readInvitation } from '@/server/member-rows'
+import { membersOf, readInvitation, wasShared } from '@/server/member-rows'
 import { episodeContext, listEpisodes } from '@/server/mcp'
 import { search } from '@/server/search'
 import { storageReport } from '@/server/storage-usage'
@@ -233,6 +233,19 @@ describe('joining', () => {
     )
     expect(await join({ token, password: guest.password })).toMatchObject({ ok: true })
   })
+
+  test('with a new link starts counting tries anew', async () => {
+    const { id, token } = await good(inviteAction({ seriesId: series.id, email: guest.email }))
+    as(signedOut())
+    for (let tries = 0; tries < 11; tries++) await join({ token, password: 'a wrong guess' })
+    as(owner.client)
+    // Anything else the owner changes leaves the count as it is.
+    await good(showMyNotes({ id, show: true }))
+    expect(await row(id)).toMatchObject({ tries: 11 })
+    const fresh = await good(renewInvitation(id))
+    as(signedOut())
+    expect(await join({ token: fresh.token, password: guest.password })).toMatchObject({ ok: true })
+  })
 })
 
 describe('someone who was let in', () => {
@@ -363,6 +376,18 @@ describe('someone who was let in', () => {
     expect((await write(note, 'Changed')).status).toBe(404)
     expect((await write(randomUUID(), 'New')).status).toBe(404)
     expect(must(await guest.client.from('notes').delete().eq('id', note).select())).toEqual([])
+    // Not "saved": the note is still there, and would come back with a new invitation.
+    const gone = { remove: { type: 'note', id: note, episodeId: episode } }
+    const refused = await capture.POST(
+      new Request('http://localhost/api/capture', { method: 'POST', body: JSON.stringify(gone) }),
+    )
+    expect(refused.status).toBe(404)
+    // What tells a device to set aside what was written offline, instead of taking it for deleted elsewhere.
+    expect(await (await get(capture.GET)).json()).toMatchObject({ items: [], missing: [episode, privateEpisode] })
+    as(owner.client)
+    // Their notes would go with the series, so its owner is told.
+    expect(await wasShared(series.id)).toBe(true)
+    as(guest.client)
     expect(must(await admin.from('notes').select('body_md').eq('owner_id', guest.id))).toEqual([
       { body_md: 'My zebra' },
     ])

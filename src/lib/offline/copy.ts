@@ -12,6 +12,8 @@ export interface DeviceCopy {
   number: number
   count: number
   series: { id: string; slug: string; title: string }
+  /** Not one they were invited to. */
+  isOwn: boolean
   /** Episode seconds. */
   position: number
   finished: boolean
@@ -44,6 +46,7 @@ export const toKeep = (copy: DeviceCopy): Kept => ({
   number: copy.number,
   count: copy.count,
   series: copy.series,
+  isOwn: copy.isOwn,
   position: copy.position,
   finished: copy.finished,
   recordedAt: copy.recordedAt,

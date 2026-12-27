@@ -79,7 +79,10 @@ const back = (rest: Partial<Parameters<typeof sync>[0]> = {}) =>
     device: memory,
     places,
     inUse: async () => [],
-    read: async (episodes) => [...rows.values()].filter(({ episodeId }) => episodes.includes(episodeId)),
+    read: async (episodes) => ({
+      items: [...rows.values()].filter(({ episodeId }) => episodes.includes(episodeId)),
+      missing: [],
+    }),
     sendChange: async (change) => {
       changes.push(change)
       if (answer === 'saved') {
@@ -152,6 +155,35 @@ describe('notes and unclear moments made offline', () => {
     expect(changes).toHaveLength(1)
     forgetSetAside(memory, setAside(memory, 'me')[0]!.key)
     expect(memory.length).toBe(0)
+  })
+
+  test('are set aside without a try when the person may not see the episode any more, also a change to an old one', async () => {
+    rows.set('m1', mark())
+    rows.set('n2', note('Old', { id: 'n2' }))
+    await offline(
+      mark({ reason: 'Thought of on the train' }),
+      note('New'),
+      note('Elsewhere', { id: 'n3', episodeId: 'two' }),
+    )
+    const store = new CaptureStore({
+      personId: 'me',
+      episodeIds: ['one'],
+      items: [note('Old', { id: 'n2' })],
+      send: async () => 'failed',
+      device: memory,
+    })
+    store.remove(note('Old', { id: 'n2' }))
+    await store.close()
+    const { confirmed } = await back({ read: async () => ({ items: [], missing: ['one'] }) })
+    // A delete has no words to lose, so only the others are shown.
+    expect(setAside(memory, 'me').map(({ item }) => item)).toEqual([
+      mark({ reason: 'Thought of on the train' }),
+      note('New'),
+    ])
+    expect(changes).toEqual([{ put: note('Elsewhere', { id: 'n3', episodeId: 'two' }) }])
+    expect([...confirmed.keys()]).toEqual(['two'])
+    await back()
+    expect(changes).toHaveLength(1)
   })
 
   test('that are gone from the server too are nobody’s worry', async () => {

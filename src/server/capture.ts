@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { LONGEST_TEXT, type Item, type Note } from '@/lib/capture/items'
+import { LONGEST_TEXT, type CapturedInAll, type Item, type Note } from '@/lib/capture/items'
 import { storage } from '@/lib/storage'
 import { createClient } from '@/lib/supabase/server'
 import { confirmUpload } from './uploads'
@@ -27,7 +27,7 @@ const item = z.discriminatedUnion('type', [
 ])
 export const changeInput = z.union([
   z.strictObject({ put: item }),
-  z.strictObject({ remove: z.object({ type: z.enum(['note', 'mark']), id: z.uuid() }) }),
+  z.strictObject({ remove: z.object({ type: z.enum(['note', 'mark']), id: z.uuid(), episodeId: z.uuid() }) }),
 ])
 
 export const CAPTURED_COLUMNS =
@@ -121,13 +121,16 @@ export async function applyChange(
 ): Promise<'saved' | 'missing'> {
   const supabase = await createClient()
   if ('remove' in change) {
-    const { type, id } = change.remove
-    const { error } = await supabase
+    const { type, id, episodeId } = change.remove
+    const { data, error } = await supabase
       .from(type === 'note' ? 'notes' : 'marks')
       .delete()
       .eq('id', id)
+      .select('id')
     if (error) throw error
-    return 'saved'
+    if (data.length) return 'saved'
+    // Deleted before, or out of reach because the person was removed from the series. Then it is still there.
+    return (await visibleOf([episodeId])).length ? 'saved' : 'missing'
   }
   const { put } = change
   const frame_storage_id = put.type === 'note' ? await newFrame(personId, put) : undefined
@@ -159,6 +162,14 @@ export async function applyChange(
   return 'saved'
 }
 
+/** Those of these episodes that the person may see. */
+async function visibleOf(episodeIds: string[]): Promise<string[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('episodes').select('id').in('id', episodeIds)
+  if (error) throw error
+  return data.map(({ id }) => id)
+}
+
 /** What the person captured in one episode. */
 export async function capturedIn(episodeId: string, personId: string): Promise<Item[]> {
   const supabase = await createClient()
@@ -167,12 +178,15 @@ export async function capturedIn(episodeId: string, personId: string): Promise<I
   return data ? capturedOf(data, personId) : []
 }
 
-/** What the person captured in these episodes. Those that aren't theirs to see are passed over. */
-export async function capturedInAll(episodeIds: string[], personId: string): Promise<Item[]> {
+/** What the person captured in these episodes, and which of them aren't there or aren't theirs to see. */
+export async function capturedInAll(episodeIds: string[], personId: string): Promise<CapturedInAll> {
   const supabase = await createClient()
-  const { data, error } = await supabase.from('episodes').select(CAPTURED_COLUMNS).in('id', episodeIds)
+  const { data, error } = await supabase.from('episodes').select(`id, ${CAPTURED_COLUMNS}`).in('id', episodeIds)
   if (error) throw error
-  return data.flatMap((row) => capturedOf(row, personId))
+  return {
+    items: data.flatMap((row) => capturedOf(row, personId)),
+    missing: episodeIds.filter((id) => !data.some((row) => row.id === id)),
+  }
 }
 
 export interface UnclearMoment {

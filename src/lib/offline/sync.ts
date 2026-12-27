@@ -1,5 +1,5 @@
-import { unsavedOf, type Device } from '@/lib/capture/device'
-import type { Change, Item } from '@/lib/capture/items'
+import { remember, unsavedOf, write, type Device } from '@/lib/capture/device'
+import type { CapturedInAll, Change, Item } from '@/lib/capture/items'
 import { CaptureStore, type Answer } from '@/lib/capture/store'
 import type { Outcome, Save } from '@/lib/progress/saver'
 import { asSave, type Places } from './places'
@@ -11,7 +11,7 @@ interface Options {
   /** Episodes that are open in some tab, which sends its own notes. */
   inUse: () => Promise<string[]>
   /** What the server has for these episodes. Null when it can't be asked, or someone else is signed in. */
-  read: (episodeIds: string[]) => Promise<Item[] | null>
+  read: (episodeIds: string[]) => Promise<CapturedInAll | null>
   sendChange: (change: Change) => Promise<Answer>
   sendPlace: (save: Save) => Promise<Outcome>
   newId?: () => string
@@ -39,10 +39,20 @@ async function sendCaptured({ personId, device, inUse, read, sendChange, newId }
   const waiting = unsavedOf(device, personId).filter(({ refused }) => !refused)
   if (!waiting.length) return nothing
   const open = await inUse()
-  const episodeIds = [...new Set(waiting.map(({ episodeId }) => episodeId))].filter((id) => !open.includes(id))
+  const asked = [...new Set(waiting.map(({ episodeId }) => episodeId))].filter((id) => !open.includes(id))
+  if (!asked.length) return nothing
+  const there = await read(asked)
+  if (!there) return nothing
+  const { items, missing } = there
+  // Nothing can be saved there any more. That isn't the same as deleted elsewhere: the words are shown in Settings. A
+  // delete has none.
+  for (const one of waiting)
+    if (missing.includes(one.episodeId)) {
+      if (one.wanted) remember(device, personId, { ...one, refused: true })
+      else write(device, one.key, undefined)
+    }
+  const episodeIds = asked.filter((id) => !missing.includes(id))
   if (!episodeIds.length) return nothing
-  const items = await read(episodeIds)
-  if (!items) return nothing
   // The same rules as on the episode's own page, also for what was changed elsewhere meanwhile.
   const store = new CaptureStore({ personId, episodeIds, items, send: sendChange, device, newId })
   store.open()

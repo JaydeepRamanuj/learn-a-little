@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { deviceStorage, send, writing } from '@/components/capture/connect'
 import { keysOf, setAside, unsavedOf, write } from '@/lib/capture/device'
-import type { Item } from '@/lib/capture/items'
+import type { CapturedInAll } from '@/lib/capture/items'
 import { Downloads } from '@/lib/offline/downloads'
 import { Places } from '@/lib/offline/places'
 import { Shelf } from '@/lib/offline/shelf'
@@ -90,10 +90,10 @@ export async function welcome({ personId, shelf }: OnDevice): Promise<void> {
   await shelf.removeOthers()
 }
 
-async function read(personId: string, episodeIds: string[]): Promise<Item[] | null> {
+async function read(personId: string, episodeIds: string[]): Promise<CapturedInAll | null> {
   try {
     const response = await fetch(`/api/capture?person=${personId}&episodes=${episodeIds.join()}`)
-    return response.ok ? ((await response.json()) as Item[]) : null
+    return response.ok ? ((await response.json()) as CapturedInAll) : null
   } catch {
     return null
   }

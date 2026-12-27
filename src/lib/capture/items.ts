@@ -24,7 +24,13 @@ export interface Mark {
 }
 export type Item = Note | Mark
 /** What is sent to the server. Doing the same twice is the same as doing it once. */
-export type Change = { put: Item } | { remove: Pick<Item, 'type' | 'id'> }
+export type Change = { put: Item } | { remove: Pick<Item, 'type' | 'id' | 'episodeId'> }
+
+/** What the server has for some episodes. `missing` are those that are gone, or not this person's to see any more. */
+export interface CapturedInAll {
+  items: Item[]
+  missing: string[]
+}
 
 export const LONGEST_TEXT = 10_000
 /** Going back to an unclear moment starts a little before it, where the explanation begins. */

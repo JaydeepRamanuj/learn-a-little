@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { FormMessage } from '@/components/form-message'
 import { Button } from '@/components/ui/button'
@@ -9,23 +10,26 @@ import { NO_CONNECTION } from '@/hooks/use-save'
 import { join, joinSignedIn } from '@/server/join'
 
 /** Lets someone in, and goes on to the series. Not `useSave`: the button stays busy until the next page takes over. */
-function useJoin() {
+function useJoin(onRefused?: () => void) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState<string>()
   const go = async (action: () => ReturnType<typeof join>) => {
     setPending(true)
     setMessage(undefined)
-    const result = await action().catch(() => ({ ok: false, message: NO_CONNECTION }) as const)
+    const result = await action().catch(() => null)
     // A full load, so that nothing kept in memory for the last person is shown to this one.
-    if (result.ok) return window.location.replace(result.data.next)
-    setMessage(result.message)
+    if (result?.ok) return window.location.replace(result.data.next)
+    setMessage(result?.message ?? NO_CONNECTION)
     setPending(false)
+    if (result) onRefused?.()
   }
   return { go, pending, message }
 }
 
 export function JoinForm({ token, email, hasAccount }: { token: string; email: string; hasAccount: boolean }) {
-  const { go, pending, message } = useJoin()
+  const router = useRouter()
+  // The account may have been made before something else went wrong. Then the form must ask for its password.
+  const { go, pending, message } = useJoin(() => router.refresh())
   const [password, setPassword] = useState('')
   return (
     <form

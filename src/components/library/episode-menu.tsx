@@ -35,6 +35,7 @@ export function EpisodeMenu({
   series,
   alone,
   mayChange,
+  othersToo,
 }: {
   episode: Episode
   /** The title of its series. */
@@ -42,6 +43,8 @@ export function EpisodeMenu({
   alone: boolean
   /** Someone who was invited can only download it. */
   mayChange: boolean
+  /** People who were invited may have notes in it. */
+  othersToo: boolean
 }) {
   const { downloads } = useDevice()
   const download = useDownload(episode.id)
@@ -141,8 +144,8 @@ export function EpisodeMenu({
               document.getElementById('main')?.focus()
             }}
           >
-            Its file, its materials, your progress, your notes and where it came from are deleted too. This can&apos;t
-            be undone.
+            Its file, its materials, your progress, your notes and where it came from are deleted too.
+            {othersToo && ' So are the notes of the people you invited.'} This can&apos;t be undone.
           </DeleteDialog>
         </>
       )}

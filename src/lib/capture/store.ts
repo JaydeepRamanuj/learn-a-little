@@ -181,14 +181,14 @@ export class CaptureStore {
   }
 
   private start(entry: Entry) {
-    const { type, id, wanted } = entry
+    const { type, id, episodeId, wanted } = entry
     if (same(entry.saved, wanted)) {
       if (entry.status !== 'saved') this.say(entry, undefined)
       return
     }
     if (entry.status !== 'failing') this.say(entry, 'saving')
     entry.sending = this.options
-      .send(wanted ? { put: wanted } : { remove: { type, id } })
+      .send(wanted ? { put: wanted } : { remove: { type, id, episodeId } })
       .catch((): Answer => 'failed')
       .then((answer) => {
         entry.sending = undefined
@@ -216,6 +216,13 @@ export class CaptureStore {
     }
     // What was wanted has changed meanwhile, and that may well be fine.
     if (answer === 'refused' && same(sent, entry.wanted)) {
+      // A delete that didn't happen: it is shown again, instead of coming back some other day.
+      if (!sent) {
+        entry.wanted = entry.saved
+        entry.status = 'refused'
+        this.remember(entry)
+        return this.change()
+      }
       this.remember(entry, true)
       return this.say(entry, 'refused')
     }

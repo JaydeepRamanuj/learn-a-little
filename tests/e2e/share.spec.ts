@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
-import { admin, createGuest, createSeries, letIn, must, removePerson, type Person } from '../db/helpers'
+import { admin, createGuest, createSeries, invite, letIn, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { addEpisode, signIn, test } from './library-person'
 import { button, isPlaying, reaches } from './watching'
@@ -159,12 +159,27 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await theirs.getByRole('menuitem', { name: 'Download' }).click()
     await theirs.getByRole('dialog').getByRole('button', { name: 'Download' }).click()
     await expect(theirs.getByText('On this device', { exact: true })).toBeVisible()
+    // How to make a transcript is for the owner, without a connection too.
+    await theirs.goto(`/offline#${episode}`)
+    await theirs.getByRole('tab', { name: 'Transcript' }).click()
+    await expect(theirs.getByText('No transcript yet.')).toBeVisible()
+    await expect(theirs.getByText('pnpm transcribe')).toBeHidden()
 
     await row.getByRole('button', { name: `Remove ${guest.email}` }).click()
     const sure = page.getByRole('alertdialog')
     await expect(sure).toContainText('keeps working until you delete the file')
     await sure.getByRole('button', { name: 'Remove' }).click()
     await expect(row).toBeHidden()
+
+    // What they wrote is kept, so deleting still says that it goes.
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'More for Tools' }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    await expect(page.getByRole('alertdialog')).toContainText('So are the notes of the people you invited.')
+    await page.getByRole('button', { name: 'Keep it' }).click()
+    await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toContainText('So are the notes of the people you invited.')
+    await page.getByRole('button', { name: 'Keep it' }).click()
 
     await theirs.goto('/')
     await expect(theirs.getByText('Nothing is shared with you right now.')).toBeVisible()
@@ -244,5 +259,28 @@ test('an invitation can be renewed and taken back, by keyboard too, and is only 
   } finally {
     await theirs.context().close()
     await removePerson(guest)
+  }
+})
+
+test('someone whose account was made meanwhile is asked for its password, not for a new one', async ({
+  page,
+  person,
+}) => {
+  const series = await createSeries(person, 'Agents')
+  const email = `new-${randomUUID()}@example.com`
+  const { token } = await invite(person, series.id, email)
+  await page.goto(`/join/${token}`)
+  await page.getByLabel('Choose a password').fill('another long password')
+  const made = await admin.auth.admin.createUser({ email, password: 'a long password', email_confirm: true })
+  if (made.error) throw made.error
+  try {
+    await page.getByRole('button', { name: 'Start watching' }).click()
+    await expect(page.getByText("This isn't the password of that account.")).toBeVisible()
+    await expect(page.getByText('You already have an account here.')).toBeVisible()
+    await page.getByLabel('Password').fill('a long password')
+    await page.getByRole('button', { name: 'Sign in and watch' }).click()
+    await page.waitForURL(`**/series/${series.slug}`)
+  } finally {
+    await removePerson(made.data.user)
   }
 })

@@ -29,6 +29,19 @@ export async function membersOf(seriesId: string, now = new Date()): Promise<Mem
   }))
 }
 
+/** Whether anyone else ever watched it. What someone wrote is kept after they are removed, and goes with the series. */
+export async function wasShared(seriesId: string): Promise<boolean> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('series_members')
+    .select('id')
+    .eq('series_id', seriesId)
+    .not('accepted_at', 'is', null)
+    .limit(1)
+  if (error) throw error
+  return data.length > 0
+}
+
 export interface Invitation {
   email: string
   series: string

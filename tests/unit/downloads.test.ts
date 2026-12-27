@@ -15,6 +15,7 @@ const copy = (rest: Partial<DeviceCopy> = {}): DeviceCopy => ({
   number: 1,
   count: 2,
   series: { id: 's', slug: 'agents', title: 'Agents' },
+  isOwn: true,
   position: 0,
   finished: false,
   recordedAt: null,
