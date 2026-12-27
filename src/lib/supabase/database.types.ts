@@ -233,6 +233,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"transcript_segments": {
+                  Row: {
+                    "created_at": string,"end_seconds": number,"episode_id": string,"id": string,"owner_id": string,"search": unknown,"start_seconds": number,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"end_seconds": number,"episode_id": string,"id"?: string,"owner_id"?: string,"search"?: never,"start_seconds": number,"text": string
+                  }
+                  Update: {
+                    "created_at"?: string,"end_seconds"?: number,"episode_id"?: string,"id"?: string,"owner_id"?: string,"search"?: never,"start_seconds"?: number,"text"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transcript_segments_episode_id_fkey"
+      columns: ["episode_id"]
+isOneToOne: false
+      referencedRelation: "episodes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_settings": {
                   Row: {
                     "created_at": string,"is_owner": boolean,"owner_id": string,"pause_while_typing": boolean,"playback_speed": number,"timezone": string | null,"weekly_goal_minutes": number
@@ -296,6 +316,9 @@ isOneToOne: false
                            },
 "reorder_series":
 { Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"replace_transcript":
+{ Args: { "p_episode_id": string,"p_owner_id": string,"p_segments": Json }; Returns: number
                            },
 "save_progress":
 { Args: { "p_complete"?: boolean,"p_episode_id": string,"p_known"?: string,"p_position": number,"p_recorded_at": string,"p_tab"?: string }; Returns: {

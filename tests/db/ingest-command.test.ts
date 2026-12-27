@@ -29,7 +29,12 @@ describe('the command', () => {
     expect(first.stdout).toMatch(/uploaded +1 - Large\.mp4/)
     expect(first.status).toBe(0)
     const all = must(
-      await admin.from('series').select('title, episodes (title, episode_parts (bytes))').eq('slug', slug).single(),
+      await admin
+        .from('series')
+        .select('title, episodes (title, episode_parts (bytes))')
+        .eq('slug', slug)
+        .order('position', { referencedTable: 'episodes' })
+        .single(),
     )
     expect(all).toMatchObject({ title: 'Made here', episodes: [{ title: 'Large' }, { title: 'Small' }] })
     expect(all.episodes[0]!.episode_parts[0]!.bytes).toBeLessThan(here.busyBytes)

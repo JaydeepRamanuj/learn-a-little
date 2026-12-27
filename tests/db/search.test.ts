@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { GET } from '@/app/api/search/route'
 import { search, type Found } from '@/server/search'
-import { createEpisode, createPerson, createSeries, must, removePerson, signedOut, type Person } from './helpers'
+import { admin, createEpisode, createPerson, createSeries, must, removePerson, signedOut, type Person } from './helpers'
 
 const request = vi.hoisted(() => ({ client: null as unknown }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => request.client }))
@@ -27,6 +27,16 @@ beforeAll(async () => {
   memory = await createEpisode(owner, series.id, [100], 'Memory, explained')
   for (const [body_md, at_seconds] of NOTES)
     must(await owner.client.from('notes').insert({ episode_id: tools, at_seconds, body_md }).select())
+  must(
+    await admin.rpc('replace_transcript', {
+      p_owner_id: owner.id,
+      p_episode_id: memory,
+      p_segments: [
+        { start_seconds: 70.25, end_seconds: 75, text: 'The scratchpad is where a model keeps its working memory' },
+        { start_seconds: 12, end_seconds: 15, text: 'यह scratchpad क्या है?' },
+      ],
+    }),
+  )
   const theirs = await createEpisode(second, (await createSeries(second, 'Theirs')).id, [60], 'Tools of the second')
   must(await second.client.from('notes').insert({ episode_id: theirs, at_seconds: 1, body_md: 'My tool' }).select())
   request.client = owner.client
@@ -96,6 +106,19 @@ test('episodes come first, by title', async () => {
   expect(rows[1]).toMatchObject({ episode_id: tools, episode_title: 'Tools and function calls' })
 })
 
+test('what was said is found, after episodes and notes, at the second it was said', async () => {
+  const rows = await all('memory')
+  expect(rows.map((row) => row.kind)).toEqual(['episode', 'note', 'transcript'])
+  expect(rows[2]).toMatchObject({ episode_id: memory, episode_title: 'Memory, explained', at_seconds: 70.25 })
+  expect((await all('scratchpad')).map((row) => row.at_seconds)).toEqual([12, 70.25])
+  expect((await all('क्या scratchp')).map((row) => row.at_seconds)).toEqual([12])
+  expect(await all('scratchpad', second.client)).toEqual([])
+  const { transcripts, notes } = await search('working mem')
+  expect(notes).toEqual([])
+  expect(transcripts).toMatchObject([{ episodeId: memory, at: 70.25, where: 'Memory, explained' }])
+  expect(hits(transcripts[0]!)).toEqual(['working', 'mem'])
+})
+
 test('a changed note is found by its new words only', async () => {
   const { id } = must(
     await owner.client
@@ -131,7 +154,7 @@ test('each person finds only what is theirs, and a visitor nothing', async () =>
 
 test('no more than asked for of each kind', async () => {
   const rows = must(await owner.client.rpc('search_all', { p_query: 'a', p_limit: 1 }))
-  expect(rows.map((row) => row.kind)).toEqual(['episode', 'note'])
+  expect(rows.map((row) => row.kind)).toEqual(['episode', 'note', 'transcript'])
 })
 
 const text = (found: Found) => found.text.map(({ text }) => text).join('')
@@ -154,7 +177,7 @@ test('without words it gives the latest notes, newest first', async () => {
     expect(notes.map((note) => note.at)).toEqual([60, 50, 40, 30])
   }
   // Signs alone are not nothing: there is something typed, and nothing is found.
-  expect(await search('&')).toEqual({ recent: false, episodes: [], notes: [] })
+  expect(await search('&')).toEqual({ recent: false, episodes: [], notes: [], transcripts: [] })
 })
 
 test('the route answers whoever is signed in, and stays out of caches', async () => {

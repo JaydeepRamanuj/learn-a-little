@@ -18,6 +18,8 @@ export interface Results {
   recent: boolean
   episodes: Found[]
   notes: Found[]
+  /** Lines of transcripts. */
+  transcripts: Found[]
 }
 
 const OF_EACH = 8
@@ -36,6 +38,7 @@ export async function search(query: string): Promise<Results> {
     return {
       recent: true,
       episodes: [],
+      transcripts: [],
       notes: data.map((note) => ({
         key: note.id,
         episodeId: note.episode_id,
@@ -54,8 +57,14 @@ export async function search(query: string): Promise<Results> {
         key: `${kind}-${index}`,
         episodeId: row.episode_id,
         at: row.at_seconds,
-        text: kind === 'episode' ? marked(row.snippet, query) : marked(excerpt(plainText(row.snippet), query), query),
+        // Only notes are markdown.
+        text: marked(kind === 'note' ? excerpt(plainText(row.snippet), query) : excerpt(row.snippet, query), query),
         where: kind === 'episode' ? row.series_title : row.episode_title,
       }))
-  return { recent: false, episodes: found('episode'), notes: found('note') }
+  return {
+    recent: false,
+    episodes: found('episode'),
+    notes: found('note'),
+    transcripts: found('transcript'),
+  }
 }

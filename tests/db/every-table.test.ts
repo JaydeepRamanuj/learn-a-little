@@ -161,6 +161,25 @@ const cases: Record<string, Case> = {
     another: async (owner_id, made) => ({ owner_id, episode_id: made.bareEpisodeId, tag_id: made.tagId }),
     change: { tag_id: randomUUID() },
   },
+  transcript_segments: {
+    // Only the laptop script writes these, so not even the owner can through the API.
+    row: async (owner, made) =>
+      must(
+        await admin.rpc('replace_transcript', {
+          p_owner_id: owner.id,
+          p_episode_id: made.episodeId,
+          p_segments: [{ start_seconds: 1, end_seconds: 2, text: 'Mine' }],
+        }),
+      ),
+    another: async (owner_id, made) => ({
+      owner_id,
+      episode_id: made.bareEpisodeId,
+      start_seconds: 1,
+      end_seconds: 2,
+      text: 'Another',
+    }),
+    change: { text: 'Taken' },
+  },
   user_settings: {
     row: async (owner) => must(await owner.client.from('user_settings').insert({ timezone: 'Asia/Kolkata' }).select()),
     another: async (owner_id) => ({ owner_id }),
