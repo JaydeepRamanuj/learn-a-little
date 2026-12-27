@@ -6,12 +6,13 @@ import { Ask } from '@/components/ask/ask'
 import { Materials } from '@/components/materials/materials'
 import { LearningStrip } from '@/components/library/learning-strip'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { Item } from '@/lib/capture/items'
+import type { Item, Note } from '@/lib/capture/items'
 import type { Askable } from '@/lib/ask'
 import { CaptureStore, type Captured } from '@/lib/capture/store'
 import type { Material } from '@/lib/materials'
 import { connect, deviceStorage, send } from './connect'
 import { MarkList, NoteList } from './lists'
+import { ShownNotes } from './shown-notes'
 
 const CapturedInSeries = createContext<Captured>({ notes: [], marks: [], status: {} })
 
@@ -21,8 +22,10 @@ export function SeriesTabs({
   series,
   episodes,
   captured,
+  shown,
   pictures,
   materials,
+  isOwn,
   askable,
   children,
 }: {
@@ -30,10 +33,14 @@ export function SeriesTabs({
   series: { id: string; slug: string }
   episodes: { id: string; title: string }[]
   captured: Item[]
+  /** What the owner lets this person read. */
+  shown: Note[]
   /** Addresses of pictures in notes, by storage id. */
   pictures: Record<string, string>
   materials: Material[]
-  askable: Askable
+  /** Someone who was invited can't add materials or ask. */
+  isOwn: boolean
+  askable: Askable | undefined
   /** The list of episodes. */
   children: React.ReactNode
 }) {
@@ -81,20 +88,22 @@ export function SeriesTabs({
           <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
           <TabsTrigger value="unclear">Unclear {count(marks.filter((mark) => !mark.cleared).length)}</TabsTrigger>
           <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
-          <TabsTrigger value="ask">Ask</TabsTrigger>
+          {askable && <TabsTrigger value="ask">Ask</TabsTrigger>}
         </TabsList>
         <TabsContent value="episodes">{children}</TabsContent>
         <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className="max-w-190">
-          {notes.length ? (
+          {notes.length || shown.length ? (
             episodes.map(({ id, title }) => {
               const inEpisode = notes.filter(({ episodeId }) => episodeId === id)
+              const theirs = shown.filter(({ episodeId }) => episodeId === id)
               return (
-                inEpisode.length > 0 && (
+                (inEpisode.length > 0 || theirs.length > 0) && (
                   <section key={id} aria-labelledby={`notes-${id}`}>
                     <h3 id={`notes-${id}`} className="mt-5 mb-0.5 wrap-anywhere">
                       {title}
                     </h3>
-                    <NoteList notes={inEpisode} pictures={pictures} {...rest} />
+                    {inEpisode.length > 0 && <NoteList notes={inEpisode} pictures={pictures} {...rest} />}
+                    <ShownNotes notes={theirs} pictures={pictures} />
                   </section>
                 )
               )
@@ -120,14 +129,16 @@ export function SeriesTabs({
           <Materials
             className="gap-4 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]"
             materials={materials}
-            beside={{ seriesId: series.id }}
+            beside={isOwn ? { seriesId: series.id } : undefined}
             belongsTo={({ episodeId }) => (episodeId ? titles[episodeId] : undefined)}
           />
         </TabsContent>
         {/* Stays, so that a question isn't lost by looking at another tab while it is answered. */}
-        <TabsContent value="ask" keepMounted>
-          <Ask personId={personId} series={series} episodes={episodes} askable={askable} />
-        </TabsContent>
+        {askable && (
+          <TabsContent value="ask" keepMounted>
+            <Ask personId={personId} series={series} episodes={episodes} askable={askable} />
+          </TabsContent>
+        )}
       </Tabs>
     </CapturedInSeries>
   )

@@ -34,11 +34,14 @@ export function EpisodeMenu({
   episode,
   series,
   alone,
+  mayChange,
 }: {
   episode: Episode
   /** The title of its series. */
   series: string
   alone: boolean
+  /** Someone who was invited can only download it. */
+  mayChange: boolean
 }) {
   const { downloads } = useDevice()
   const download = useDownload(episode.id)
@@ -84,57 +87,65 @@ export function EpisodeMenu({
               Remove download
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onClick={() => setDialog('rename')}>
-            <Pencil />
-            Rename
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              edit(episode.id)
-              setDialog('tags')
-            }}
-          >
-            <Tags />
-            Tags
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setDialog('origin')}>
-            <Info />
-            Where this came from
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={() => setDialog('delete')}>
-            <Trash2 />
-            Delete
-          </DropdownMenuItem>
+          {mayChange && (
+            <>
+              <DropdownMenuItem onClick={() => setDialog('rename')}>
+                <Pencil />
+                Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  edit(episode.id)
+                  setDialog('tags')
+                }}
+              >
+                <Tags />
+                Tags
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDialog('origin')}>
+                <Info />
+                Where this came from
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setDialog('delete')}>
+                <Trash2 />
+                Delete
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <DownloadDialog {...propsFor('download')} episode={{ ...about(episode), series }} returnFocusTo={button} />
-      <RenameDialog {...propsFor('rename')} returnFocusTo={button} />
-      <TagPicker
-        episode={episode}
-        open={dialog === 'tags'}
-        onOpenChange={(open) => {
-          if (open) return
-          setDialog(undefined)
-          edit(undefined)
-        }}
-        returnFocusTo={button}
-      />
-      <OriginDialog {...propsFor('origin')} returnFocusTo={button} alone={alone} />
-      <DeleteDialog
-        {...propsFor('delete')}
-        returnFocusTo={button}
-        title={`Delete “${episode.title}”?`}
-        action="Delete episode"
-        onDelete={() => deleteEpisode(episode.id)}
-        // The button that had focus is gone with its row.
-        onDeleted={() => {
-          void downloads.remove(episode.id).catch(() => {})
-          document.getElementById('main')?.focus()
-        }}
-      >
-        Its file, its materials, your progress, your notes and where it came from are deleted too. This can&apos;t be
-        undone.
-      </DeleteDialog>
+      {mayChange && (
+        <>
+          <RenameDialog {...propsFor('rename')} returnFocusTo={button} />
+          <TagPicker
+            episode={episode}
+            open={dialog === 'tags'}
+            onOpenChange={(open) => {
+              if (open) return
+              setDialog(undefined)
+              edit(undefined)
+            }}
+            returnFocusTo={button}
+          />
+          <OriginDialog {...propsFor('origin')} returnFocusTo={button} alone={alone} />
+          <DeleteDialog
+            {...propsFor('delete')}
+            returnFocusTo={button}
+            title={`Delete “${episode.title}”?`}
+            action="Delete episode"
+            onDelete={() => deleteEpisode(episode.id)}
+            // The button that had focus is gone with its row.
+            onDeleted={() => {
+              void downloads.remove(episode.id).catch(() => {})
+              document.getElementById('main')?.focus()
+            }}
+          >
+            Its file, its materials, your progress, your notes and where it came from are deleted too. This can&apos;t
+            be undone.
+          </DeleteDialog>
+        </>
+      )}
     </>
   )
 }

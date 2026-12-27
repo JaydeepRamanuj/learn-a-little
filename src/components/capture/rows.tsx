@@ -29,7 +29,7 @@ interface RowProps<T extends Item> {
 
 const ROW = 'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 py-1'
 
-function Time({ item, onGo }: Pick<RowProps<Item>, 'item' | 'onGo'>) {
+export function Time({ item, onGo }: Pick<RowProps<Item>, 'item' | 'onGo'>) {
   const at = placeOf(item)
   const time = formatTime(item.at)
   const props = {

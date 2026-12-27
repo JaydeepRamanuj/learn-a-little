@@ -12,7 +12,7 @@ import { TypingChoice } from '@/components/settings/typing-choice'
 import { Card, CardContent } from '@/components/ui/card'
 import { dayIn } from '@/lib/progress/day'
 import { listSeries } from '@/server/library'
-import { currentSettings, requirePerson } from '@/server/person'
+import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
 import { storageReport } from '@/server/storage-usage'
 import { workingTokens } from '@/server/token-rows'
 
@@ -20,18 +20,23 @@ export const metadata: Metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
   await requirePerson()
-  const { timeZone, pauseWhileTyping, weeklyGoalMinutes } = await currentSettings()
+  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes }, isOwner] = await Promise.all([
+    currentSettings(),
+    isAppOwner(),
+  ])
   return (
     <div className="max-w-190">
       <h1 className="mb-6">Settings</h1>
       <div className="flex flex-col gap-4">
         <NotSaved />
-        <Section id="storage" title="Storage">
-          {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
-          <Suspense fallback={<StorageMeterWaiting />}>
-            <Storage />
-          </Suspense>
-        </Section>
+        {isOwner && (
+          <Section id="storage" title="Storage">
+            {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
+            <Suspense fallback={<StorageMeterWaiting />}>
+              <Storage />
+            </Suspense>
+          </Section>
+        )}
         <Section id="offline" title="Offline episodes">
           <OfflineEpisodes />
         </Section>
@@ -51,13 +56,15 @@ export default async function SettingsPage() {
           </p>
           <TimeZoneChoice current={timeZone} />
         </Section>
-        <Section id="claude" title="Claude">
-          <p className="mb-3.5 text-muted-foreground">
-            Claude can read your notes and transcripts, and write quizzes. It can&rsquo;t change your videos or notes. A
-            token lets it in.
-          </p>
-          <Claude timeZone={timeZone} />
-        </Section>
+        {isOwner && (
+          <Section id="claude" title="Claude">
+            <p className="mb-3.5 text-muted-foreground">
+              Claude can read your notes and transcripts, and write quizzes. It can&rsquo;t change your videos or notes.
+              A token lets it in.
+            </p>
+            <Claude timeZone={timeZone} />
+          </Section>
+        )}
       </div>
     </div>
   )

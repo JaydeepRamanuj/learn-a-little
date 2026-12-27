@@ -11,7 +11,7 @@ export interface Member {
   showsNotes: boolean
 }
 
-/** Who was invited to a series, in the order that happened. Empty for anyone but its owner. */
+/** Who was invited to a series, the latest first, so that a new link is in sight. Empty for anyone but its owner. */
 export async function membersOf(seriesId: string, now = new Date()): Promise<Member[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -19,7 +19,7 @@ export async function membersOf(seriesId: string, now = new Date()): Promise<Mem
     .select('id, invited_email, accepted_at, expires_at, show_owner_notes')
     .eq('series_id', seriesId)
     .is('removed_at', null)
-    .order('created_at')
+    .order('created_at', { ascending: false })
   if (error) throw error
   return data.map((row) => ({
     id: row.id,

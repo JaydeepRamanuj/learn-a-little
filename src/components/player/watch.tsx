@@ -75,7 +75,7 @@ export function Watch({
   const router = useRouter()
   const device = useDevice()
   const isOffline = !!offline
-  const { id, title, series, posterUrl, captured, pictures, materials } = episode
+  const { id, title, series, posterUrl, captured, shown, pictures, materials, isOwn } = episode
   const audio = episode.kind === 'audio'
   const [session] = useState(
     () =>
@@ -205,8 +205,8 @@ export function Watch({
     })
   }, [session, store, draft, id])
 
-  // A picture can't wait on the device, only words can.
-  const noFrames = audio || isOffline
+  // A picture can't wait on the device, only words can. And it would use the storage of the owner.
+  const noFrames = audio || isOffline || !isOwn
   const frame = useCallback(async () => {
     if (noFrames) return
     const taken = session.frame()
@@ -302,7 +302,7 @@ export function Watch({
             >
               <Keyboard />
             </Button>
-            {!offline && <OriginButton episode={episode} alone={episode.count === 1} />}
+            {!offline && isOwn && <OriginButton episode={episode} alone={episode.count === 1} />}
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -341,11 +341,13 @@ export function Watch({
       <Panel
         episodeId={id}
         seriesId={series.id}
+        isOwn={isOwn}
         materials={offline ? undefined : materials}
+        shown={shown}
         pictures={pictures}
         frames={frames}
         transcript={transcript}
-        transcribe={`pnpm transcribe --series ${series.slug} --episode ${episode.number}`}
+        transcribe={isOwn ? `pnpm transcribe --series ${series.slug} --episode ${episode.number}` : undefined}
         session={session}
         onGo={go}
         store={store}

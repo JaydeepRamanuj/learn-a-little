@@ -37,13 +37,15 @@ export function Materials({
   className,
 }: {
   materials: Material[]
-  beside: Beside
+  /** Where more can be added. Without it they can only be read. */
+  beside?: Beside
   /** Said on the card of a material that isn't where one would think. */
   belongsTo: (material: Material) => string | undefined
   className?: string
 }) {
   const [adding, setAdding] = useState(false)
   const add = useRef<HTMLButtonElement>(null)
+  if (!beside && !materials.length) return <p className="py-4 text-muted-foreground">No materials yet.</p>
   return (
     <>
       <ul className={cn('grid gap-2.5 pt-3.5', className)}>
@@ -56,19 +58,21 @@ export function Materials({
             onGone={() => add.current?.focus()}
           />
         ))}
-        <li>
-          <Card className={cn(CARD, 'border border-dashed border-input bg-transparent ring-0')}>
-            <Button ref={add} variant="ghost" className={INSIDE} onClick={() => setAdding(true)}>
-              <Plus className="mt-px text-brand-text" />
-              <span>
-                <span className="block leading-tight font-semibold">Add material</span>
-                <span className="text-sm text-muted-foreground">PDF, image, link or text</span>
-              </span>
-            </Button>
-          </Card>
-        </li>
+        {beside && (
+          <li>
+            <Card className={cn(CARD, 'border border-dashed border-input bg-transparent ring-0')}>
+              <Button ref={add} variant="ghost" className={INSIDE} onClick={() => setAdding(true)}>
+                <Plus className="mt-px text-brand-text" />
+                <span>
+                  <span className="block leading-tight font-semibold">Add material</span>
+                  <span className="text-sm text-muted-foreground">PDF, image, link or text</span>
+                </span>
+              </Button>
+            </Card>
+          </li>
+        )}
       </ul>
-      <MaterialDialog open={adding} onOpenChange={setAdding} beside={beside} returnFocusTo={add} />
+      {beside && <MaterialDialog open={adding} onOpenChange={setAdding} beside={beside} returnFocusTo={add} />}
     </>
   )
 }
@@ -80,7 +84,7 @@ function MaterialCard({
   onGone,
 }: {
   material: Material
-  beside: Beside
+  beside: Beside | undefined
   where: string | undefined
   onGone: () => void
 }) {
@@ -123,31 +127,33 @@ function MaterialCard({
             {inside}
           </Button>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                ref={menu}
-                variant="ghost"
-                size="icon"
-                className="mt-1.5 mr-1.5 text-muted-foreground"
-                aria-label={`More for ${title}`}
-              />
-            }
-          >
-            <Ellipsis />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setShown('edit')}>
-              <Pencil />
-              {kind === 'pdf' || kind === 'image' ? 'Rename' : 'Edit'}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => setShown('delete')}>
-              <Trash2 />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {beside && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  ref={menu}
+                  variant="ghost"
+                  size="icon"
+                  className="mt-1.5 mr-1.5 text-muted-foreground"
+                  aria-label={`More for ${title}`}
+                />
+              }
+            >
+              <Ellipsis />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setShown('edit')}>
+                <Pencil />
+                {kind === 'pdf' || kind === 'image' ? 'Rename' : 'Edit'}
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setShown('delete')}>
+                <Trash2 />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </Card>
       {kind === 'pdf' && shown === 'viewer' && (
         <PdfViewer title={title} url={url!} onClose={() => setShown(undefined)} returnFocusTo={card} />
@@ -159,10 +165,12 @@ function MaterialCard({
           {...propsFor('viewer')}
           returnFocusTo={card}
           tools={
-            <Button variant="ghost" className="px-3" onClick={() => setShown('edit')}>
-              <Pencil data-icon="inline-start" />
-              Edit
-            </Button>
+            beside && (
+              <Button variant="ghost" className="px-3" onClick={() => setShown('edit')}>
+                <Pencil data-icon="inline-start" />
+                Edit
+              </Button>
+            )
           }
         >
           <div
@@ -177,17 +185,21 @@ function MaterialCard({
           </div>
         </Viewer>
       )}
-      <MaterialDialog {...propsFor('edit')} beside={beside} material={material} returnFocusTo={menu} />
-      <DeleteDialog
-        {...propsFor('delete')}
-        returnFocusTo={menu}
-        title={`Delete “${title}”?`}
-        action={`Delete ${kind === 'pdf' ? 'PDF' : WHAT[kind].toLowerCase()}`}
-        onDelete={() => deleteMaterial(material.id)}
-        onDeleted={onGone}
-      >
-        {kind === 'pdf' || kind === 'image' ? 'Its file is deleted too. ' : ''}This can&apos;t be undone.
-      </DeleteDialog>
+      {beside && (
+        <>
+          <MaterialDialog {...propsFor('edit')} beside={beside} material={material} returnFocusTo={menu} />
+          <DeleteDialog
+            {...propsFor('delete')}
+            returnFocusTo={menu}
+            title={`Delete “${title}”?`}
+            action={`Delete ${kind === 'pdf' ? 'PDF' : WHAT[kind].toLowerCase()}`}
+            onDelete={() => deleteMaterial(material.id)}
+            onDeleted={onGone}
+          >
+            {kind === 'pdf' || kind === 'image' ? 'Its file is deleted too. ' : ''}This can&apos;t be undone.
+          </DeleteDialog>
+        </>
+      )}
     </li>
   )
 }

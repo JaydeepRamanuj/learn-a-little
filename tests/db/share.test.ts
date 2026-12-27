@@ -21,7 +21,6 @@ import {
   createGuest,
   createPerson,
   createSeries,
-  invite,
   letIn,
   must,
   pendingUpload,
@@ -107,6 +106,8 @@ describe('an invitation', () => {
     expect(await readInvitation(first.token)).toBeNull()
     expect(await readInvitation(second.token)).toMatchObject({ email: email.toLowerCase(), series: 'Shared' })
     expect(await membersOf(series.id)).toMatchObject([{ email: email.toLowerCase(), state: 'invited' }])
+    const later = await good(inviteAction({ seriesId: series.id, email: newAddress() }))
+    expect((await membersOf(series.id)).map(({ id }) => id)).toEqual([later.id, first.id])
   })
 
   test('stores only the hash of the token', async () => {

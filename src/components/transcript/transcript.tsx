@@ -36,8 +36,8 @@ export function Transcript({
 }: {
   lines: Lines
   session: WatchSession
-  /** Makes a transcript for this episode. */
-  command: string
+  /** Makes a transcript for this episode. Left out for who can't. */
+  command: string | undefined
 }) {
   const result = use(lines)
   const router = useRouter()
@@ -57,7 +57,9 @@ export function Transcript({
       </div>
     )
   if (!result.data.length)
-    return (
+    return !command ? (
+      <p className="py-4 text-muted-foreground">No transcript yet.</p>
+    ) : (
       <div className="space-y-3 py-4">
         <p className="text-muted-foreground">No transcript yet. This makes one, on your laptop:</p>
         <code className="block rounded-lg bg-muted p-3 text-sm wrap-anywhere">{command}</code>

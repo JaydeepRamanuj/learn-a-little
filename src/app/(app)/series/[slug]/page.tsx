@@ -9,6 +9,7 @@ import { Drawing } from '@/components/library/drawing'
 import { EpisodeMenu } from '@/components/library/episode-menu'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
+import { ShareDialog } from '@/components/library/share-dialog'
 import { DownloadStatus } from '@/components/offline/download'
 import { TaggedRow, TagFilterBar, TagFilterProvider, TagList } from '@/components/tags/filter'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { askable } from '@/server/ask'
 import { reorderEpisodes } from '@/server/episodes'
 import { getSeries, type EpisodeSummary } from '@/server/library'
+import { membersOf } from '@/server/member-rows'
 import { requirePerson } from '@/server/person'
 import { deleteSeries } from '@/server/series'
 import { listTags } from '@/server/tags'
@@ -35,8 +37,8 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   const person = await requirePerson()
   const [series, tags] = await Promise.all([params.then(({ slug }) => seriesFor(slug)), listTags()])
   if (!series) notFound()
-  const { episodes } = series
-  const canBeAsked = await askable(series.id)
+  const { episodes, isOwn } = series
+  const [canBeAsked, members] = isOwn ? await Promise.all([askable(series.id), membersOf(series.id)]) : [undefined, []]
   const next = nextInSeries(episodes)
   const what =
     episodes.length === 0
@@ -73,35 +75,43 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                   <Play data-icon="inline-start" className="fill-current" />
                   {next.position > 0 && !next.finished ? 'Resume' : 'Play'} episode {episodes.indexOf(next) + 1}
                 </Link>
-                <AddEpisodesButton variant="outline" />
+                {isOwn && <AddEpisodesButton variant="outline" />}
               </>
             )}
+            {isOwn && <ShareDialog series={{ id: series.id, title: series.title }} members={members} />}
             <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }))}>
               <Download data-icon="inline-start" />
               Export notes
             </a>
-            <SeriesDialog
-              series={{ id: series.id, title: series.title, description: series.description }}
-              trigger={
-                <Button variant="outline">
-                  <Pencil data-icon="inline-start" className="max-sm:hidden" />
-                  Edit
-                </Button>
-              }
-            />
-            <DeleteDialog
-              trigger={
-                <Button variant="outline">
-                  <Trash2 data-icon="inline-start" className="max-sm:hidden" />
-                  Delete
-                </Button>
-              }
-              title={`Delete “${series.title}”?`}
-              action="Delete series"
-              onDelete={deleteSeries.bind(null, series.id)}
-            >
-              {what} This can&apos;t be undone.
-            </DeleteDialog>
+            {isOwn && (
+              <>
+                <SeriesDialog
+                  series={{ id: series.id, title: series.title, description: series.description }}
+                  trigger={
+                    <Button variant="outline">
+                      <Pencil data-icon="inline-start" className="max-sm:hidden" />
+                      Edit
+                    </Button>
+                  }
+                />
+                <DeleteDialog
+                  trigger={
+                    <Button variant="outline">
+                      <Trash2 data-icon="inline-start" className="max-sm:hidden" />
+                      Delete
+                    </Button>
+                  }
+                  title={`Delete “${series.title}”?`}
+                  action="Delete series"
+                  onDelete={deleteSeries.bind(null, series.id)}
+                >
+                  {what}
+                  {members.some(({ state }) => state === 'watching') &&
+                    ' So are the notes of the people you invited.'}{' '}
+                  This can&apos;t be undone.
+                </DeleteDialog>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -110,7 +120,9 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
         series={{ id: series.id, slug: series.slug }}
         episodes={episodes.map(({ id, title }) => ({ id, title }))}
         captured={series.captured}
+        shown={series.shown}
         pictures={series.pictures}
+        isOwn={isOwn}
         materials={series.materials}
         askable={canBeAsked}
       >
@@ -119,17 +131,21 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
             <EmptyHeader>
               <EmptyTitle className="text-xl font-semibold">No episodes yet</EmptyTitle>
               <EmptyDescription className="text-base">
-                Add videos or audio from this device. Several at once is fine.
+                {isOwn
+                  ? 'Add videos or audio from this device. Several at once is fine.'
+                  : 'They will be here when the owner adds them.'}
               </EmptyDescription>
             </EmptyHeader>
-            <EmptyContent>
-              <AddEpisodesButton />
-            </EmptyContent>
+            {isOwn && (
+              <EmptyContent>
+                <AddEpisodesButton />
+              </EmptyContent>
+            )}
           </Empty>
         ) : (
-          <TagFilterProvider tags={tags} episodes={episodes.map(({ tags }) => ({ tags }))}>
+          <TagFilterProvider tags={isOwn ? tags : []} episodes={episodes.map(({ tags }) => ({ tags }))}>
             <Reorderable
-              items={episodes.map(({ id, title }) => ({ id, title }))}
+              items={isOwn ? episodes.map(({ id, title }) => ({ id, title })) : []}
               save={async (ids) => {
                 'use server'
                 return reorderEpisodes({ seriesId: series.id, ids })
@@ -144,6 +160,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                     number={index + 1}
                     alone={episodes.length === 1}
                     series={series.title}
+                    mayChange={isOwn}
                   />
                 ))}
               </ol>
@@ -160,12 +177,14 @@ function EpisodeRow({
   number,
   alone,
   series,
+  mayChange,
 }: {
   episode: EpisodeSummary
   number: number
   alone: boolean
   /** The title of its series. */
   series: string
+  mayChange: boolean
 }) {
   const { id, title, duration, position, finished, posterUrl, tags } = episode
   const watched = finished ? duration : position
@@ -211,6 +230,7 @@ function EpisodeRow({
           episode={{ id, title, bytes: episode.bytes, origin: episode.origin, tags }}
           series={series}
           alone={alone}
+          mayChange={mayChange}
         />
       </div>
     </TaggedRow>

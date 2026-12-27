@@ -35,7 +35,7 @@ export default async function LibraryPage() {
     secondsThisWeek(),
     currentSettings(),
   ])
-  const newSeries = (
+  const newSeries = isOwner && (
     <SeriesDialog
       trigger={
         <Button
@@ -54,8 +54,8 @@ export default async function LibraryPage() {
       <h1 className={next ? 'sr-only' : 'mb-6'}>Library</h1>
       {next && <ContinueWatching {...next} captured={captured} />}
       {series.some(({ episodes }) => episodes.length > 0) && (
-        <div className="mb-9 grid gap-3.5 md:mb-13 md:grid-cols-2 md:gap-5">
-          <DueForReview questions={due} nextDueOn={dueNext} today={day} />
+        <div className={cn('mb-9 grid gap-3.5 md:mb-13 md:gap-5', isOwner && 'md:grid-cols-2')}>
+          {isOwner && <DueForReview questions={due} nextDueOn={dueNext} today={day} />}
           <StillUnclear moments={unclear} />
         </div>
       )}
@@ -67,17 +67,19 @@ export default async function LibraryPage() {
             </EmptyMedia>
             <EmptyTitle className="text-xl font-semibold">Your library is empty</EmptyTitle>
             <EmptyDescription className="text-base">
-              Make a series, then add its episodes. They will be here, ready to continue where you stopped.
+              {isOwner
+                ? 'Make a series, then add its episodes. They will be here, ready to continue where you stopped.'
+                : 'Nothing is shared with you right now. When someone invites you to a series, open the link they send.'}
             </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>{newSeries}</EmptyContent>
+          {newSeries && <EmptyContent>{newSeries}</EmptyContent>}
         </Empty>
       ) : (
         <section aria-labelledby="your-series">
           <Reorderable
-            heading={<h2 id="your-series">Your series</h2>}
+            heading={<h2 id="your-series">{isOwner ? 'Your series' : 'Shared with you'}</h2>}
             action={newSeries}
-            items={series.map(({ id, title }) => ({ id, title }))}
+            items={series.filter(({ isOwn }) => isOwn).map(({ id, title }) => ({ id, title }))}
             save={reorderSeries}
           >
             <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">

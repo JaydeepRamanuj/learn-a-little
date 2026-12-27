@@ -8,11 +8,13 @@ import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Draft } from '@/lib/capture/draft'
 import type { Frames } from '@/lib/capture/frames'
+import type { Note } from '@/lib/capture/items'
 import type { CaptureStore } from '@/lib/capture/store'
 import type { Material } from '@/lib/materials'
 import { formatTime } from '@/lib/timeline'
 import { Composer } from './composer'
 import { MarkList, NoteList } from './lists'
+import { ShownNotes } from './shown-notes'
 import { useTypingPause } from './use-typing-pause'
 
 export type PanelTab = 'notes' | 'unclear' | 'transcript' | 'materials'
@@ -24,7 +26,9 @@ const PANE =
 export const Panel = memo(function Panel({
   episodeId,
   seriesId,
+  isOwn,
   materials,
+  shown,
   pictures,
   frames,
   transcript,
@@ -42,14 +46,18 @@ export const Panel = memo(function Panel({
 }: {
   episodeId: string
   seriesId: string
+  /** Someone who was invited can't add materials. */
+  isOwn: boolean
   /** Left out where there is no connection to get them. */
   materials?: Material[]
+  /** What the owner lets this person read. */
+  shown: Note[]
   /** Addresses of pictures in notes, by storage id. */
   pictures: Record<string, string>
   frames: Frames
   transcript: Lines
-  /** The command that makes a transcript. */
-  transcribe: string
+  /** The command that makes a transcript, for who can run it. */
+  transcribe: string | undefined
   session: WatchSession
   /** To the time of a note or an unclear moment. */
   onGo: (seconds: number) => void
@@ -95,6 +103,7 @@ export const Panel = memo(function Panel({
                 No notes yet. Write the first one below. It saves with the current time.
               </p>
             )}
+            <ShownNotes notes={shown} pictures={pictures} onGo={onGo} />
           </TabsContent>
           <TabsContent ref={tab === 'unclear' ? pane : undefined} value="unclear" className={PANE}>
             <MarkList
@@ -114,7 +123,7 @@ export const Panel = memo(function Panel({
             <TabsContent value="materials" className={PANE}>
               <Materials
                 materials={materials}
-                beside={{ seriesId, episodeId }}
+                beside={isOwn ? { seriesId, episodeId } : undefined}
                 belongsTo={(material) => (material.episodeId ? undefined : 'for the whole series')}
               />
             </TabsContent>
