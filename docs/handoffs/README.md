@@ -19,7 +19,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 09 | [find and export](09-find-and-export.md) | done | 16596cb |
 | 10 | [recap and transcript](10-recap-and-transcript.md) | done | 3eb0ed7 |
 | 11 | [mcp](11-mcp.md) | done | 14b3ea7 |
-| 12 | [review](12-review.md) | planned | |
+| 12 | [review](12-review.md) | in progress | |
 | 13 | [ask and goal](13-ask-and-goal.md) | planned | |
 | 14 | [offline](14-offline.md) | planned | |
 | 15 | [share](15-share.md) | planned | |
