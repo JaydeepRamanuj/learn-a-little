@@ -119,6 +119,40 @@ describe('what comes back from a device', () => {
     expect((await post(capture.POST, note(randomUUID()), whose)).status).toBe(204)
   })
 
+  test('a place whose sender takes long to be recognised doesn’t replace one that arrived after it', async () => {
+    const place = (position: number) =>
+      post(progress.POST, {
+        episodeId: episode,
+        position,
+        age: 0,
+        watched: 0,
+        tab: '7f6f4a50-2c0c-4d1e-9f5e-0a6b1c2d3e4f',
+      })
+    // Only the first request waits before it is told who asks.
+    const { client } = owner
+    let waits = true
+    as({
+      ...client,
+      from: client.from.bind(client),
+      rpc: client.rpc.bind(client),
+      auth: {
+        getClaims: async () => {
+          if (waits) {
+            waits = false
+            await new Promise((resolve) => setTimeout(resolve, 500))
+          }
+          return client.auth.getClaims()
+        },
+      },
+    } as unknown as Client)
+    const first = place(10)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await Promise.all([first, place(20)])
+    expect(
+      must(await admin.from('progress').select('position_seconds').eq('episode_id', episode).single()).position_seconds,
+    ).toBe(20)
+  })
+
   test('an older place doesn’t replace a newer one, a newer one does, and both count for the week', async () => {
     const hour = 3_600_000
     const place = (position: number, age: number, rest: object = {}) =>

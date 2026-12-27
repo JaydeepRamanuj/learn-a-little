@@ -125,3 +125,4 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: Row-level security hides a refused delete: no error and no rows. Ask for the deleted rows back (`.select('id')`), and look whether the person can still see the parent.
 - 2026-12-27: `playwright` tests are read as CommonJS here, so `import.meta` doesn't work in them.
 - 2026-12-27: On a phone with a slow connection (1.6 Mbit/s, a processor four times slower) the library shows after 1 second on the first visit and 0.3 after that. The first picture of a video took 5 seconds; its poster stands there meanwhile.
+- 2026-12-27: A test that fails once on GitHub and never here may be right. "Closing the page right after a jump" failed there because of a real race on the server; making the first of two requests wait showed it.

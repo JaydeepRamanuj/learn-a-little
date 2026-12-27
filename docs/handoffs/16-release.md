@@ -56,7 +56,7 @@ All five phases are built. `pnpm check` and `pnpm e2e` pass. In session 15 the C
 - **Live tests.** All for Cloudinary pass (25). The two files for Gemini were skipped: there is still no key.
 - **Specs against the code.** Every behaviour and every line of "Tests this phase must have" was matched with a test by name, for all five phases. No gap was found. What only a phone, a key or the real address can show is in `docs/memory.md`.
 - **Security review,** by reading, without subagents: migrations, policies, functions and their grants, both storage drivers, every route, MCP, and where text becomes a page. Nothing was found that someone could use.
-- **Code review,** with the skill: first phase 5, then the whole branch. It found eleven real problems. All were mended, with tests:
+- **Code review,** with the skill: first phase 5, then the whole branch. It found eleven real problems, and a test on GitHub a twelfth. All were mended, with tests:
 
 | What was wrong | Now |
 |---|---|
@@ -70,6 +70,7 @@ All five phases are built. `pnpm check` and `pnpm e2e` pass. In session 15 the C
 | Pressing the last line of a transcript could end the episode | It plays that line |
 | With more than 100 downloads none was kept up to date, or removed | They are asked for in groups |
 | Signing out deleted what someone else had left unsaved, without a word | It says so first |
+| On a busy server an older place could win from the one a closing page sent. GitHub's browser tests showed it | The time counts from when a request arrives |
 | A short hiccup after an upload meant sending the whole file again | The file is kept |
 
 - **Walk-through** in a production build, from `pnpm owner:create` and an empty library to an invited person watching: 36 screens, at both sizes, in light and dark. No errors in the console, nothing scrolls sideways.

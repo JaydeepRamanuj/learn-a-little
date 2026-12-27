@@ -22,9 +22,12 @@ export const progressInput = z.object({
  * `missing` when there is no such episode for this person. A place when they have watched on elsewhere: then that one is
  * kept. Sending the same again after a failure is safe.
  */
-export async function recordProgress(input: z.output<typeof progressInput>): Promise<'saved' | 'missing' | Place> {
+export async function recordProgress(
+  input: z.output<typeof progressInput>,
+  arrivedAt: number,
+): Promise<'saved' | 'missing' | Place> {
   const supabase = await createClient()
-  const recordedAt = new Date(Math.max(Date.now() - input.age, 0))
+  const recordedAt = new Date(Math.max(arrivedAt - input.age, 0))
   const { data, error } = await supabase.rpc('save_progress', {
     p_episode_id: input.episodeId,
     p_position: input.position,
