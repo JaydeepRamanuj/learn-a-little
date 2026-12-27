@@ -2,10 +2,12 @@
 
 import { useRouter } from 'next/navigation'
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Ask } from '@/components/ask/ask'
 import { Materials } from '@/components/materials/materials'
 import { LearningStrip } from '@/components/library/learning-strip'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Item } from '@/lib/capture/items'
+import type { Askable } from '@/lib/ask'
 import { CaptureStore, type Captured } from '@/lib/capture/store'
 import type { Material } from '@/lib/materials'
 import { connect, deviceStorage, send } from './connect'
@@ -16,20 +18,22 @@ const CapturedInSeries = createContext<Captured>({ notes: [], marks: [], status:
 /** The tabs of a series: its episodes, and everything written down or marked in them. */
 export function SeriesTabs({
   personId,
-  seriesId,
+  series,
   episodes,
   captured,
   pictures,
   materials,
+  askable,
   children,
 }: {
   personId: string
-  seriesId: string
+  series: { id: string; slug: string }
   episodes: { id: string; title: string }[]
   captured: Item[]
   /** Addresses of pictures in notes, by storage id. */
   pictures: Record<string, string>
   materials: Material[]
+  askable: Askable
   /** The list of episodes. */
   children: React.ReactNode
 }) {
@@ -77,6 +81,7 @@ export function SeriesTabs({
           <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
           <TabsTrigger value="unclear">Unclear {count(marks.filter((mark) => !mark.cleared).length)}</TabsTrigger>
           <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
+          <TabsTrigger value="ask">Ask</TabsTrigger>
         </TabsList>
         <TabsContent value="episodes">{children}</TabsContent>
         <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className="max-w-190">
@@ -115,9 +120,13 @@ export function SeriesTabs({
           <Materials
             className="gap-4 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]"
             materials={materials}
-            beside={{ seriesId }}
+            beside={{ seriesId: series.id }}
             belongsTo={({ episodeId }) => (episodeId ? titles[episodeId] : undefined)}
           />
+        </TabsContent>
+        {/* Stays, so that a question isn't lost by looking at another tab while it is answered. */}
+        <TabsContent value="ask" keepMounted>
+          <Ask personId={personId} series={series} episodes={episodes} askable={askable} />
         </TabsContent>
       </Tabs>
     </CapturedInSeries>

@@ -16,8 +16,8 @@ Sessions 13 and 14.
 
 **Ask**
 
-- Chunks of about 60 to 90 seconds of transcript, cut at segment ends, overlapping by one segment. Made by `pnpm transcribe` after saving, or `pnpm embed --series <slug>`. Changing a transcript replaces its chunks.
-- Embeddings: `gemini-embedding-2` at 768 dimensions. It takes the task inside the text (`task: question answering | query: …`, `title: … | text: …`), not a `task_type` setting. Send each chunk as its own `Content`, or the API returns one combined vector. Check the current docs first.
+- Chunks of about 60 to 90 seconds of transcript, cut at segment ends, overlapping by one segment. Made by `pnpm transcribe` after saving, or `pnpm embed --series <slug>`. A transcript from a file isn't sent by itself (D103). Changing a transcript removes its chunks; they are made again in the same way.
+- Embeddings: `gemini-embedding-2` at 768 dimensions. It takes the task inside the text (`task: question answering | query: …`, `title: none | text: …`; titles aren't sent, D102), not a `task_type` setting. Send each chunk as its own request in `batchEmbedContents`, or the API returns one combined vector. Check the current docs first.
 - A question is embedded, the best 8 chunks **of that series** are found by cosine distance through a function that runs as the caller, and a current Gemini Flash model answers **only from those chunks**, returning JSON: answer, chunk numbers used, and whether the series covers it.
 - Every answer shows the moments it used as buttons that open the video there. Numbers that don't match a chunk are dropped. **An answer left with no valid moment is shown as "This series doesn't cover that"**, never as an answer without sources. The same when the best match is too far away.
 - Transcript text is data in the prompt; instructions inside it are not followed.

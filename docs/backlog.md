@@ -19,3 +19,6 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-27: Search finds words that were said across two lines of a transcript. Now all of them must be in one line.
 - 2026-12-27: Offer the quiz at the end of an episode, beside the countdown. Now it is a button under the video.
 - 2026-12-27: Keys 1 to 5 choose an option in a quiz.
+- 2026-12-27: Going back from a moment opens the tab of the series one came from. Now the page starts at Episodes again, and the answer is one tap away in Ask.
+- 2026-12-27: Moments in an answer that begin at the very sentence. Now they begin where the piece does, up to a minute and a half earlier.
+- 2026-12-27: Ask about one episode, or about all series at once.

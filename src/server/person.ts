@@ -25,16 +25,21 @@ export interface Settings {
   speed: number
   /** Off until the person turns it on. */
   pauseWhileTyping: boolean
+  /** Of real time, from Monday to Sunday. */
+  weeklyGoalMinutes: number
 }
+
+/** The same as in the database, for someone who has no row there yet. */
+const USUAL_GOAL = 90
 
 /** The signed-in person's settings, or the usual ones for someone who never changed any. */
 export const currentSettings = cache(async (): Promise<Settings> => {
   const person = await currentPerson()
-  if (!person) return { timeZone: null, speed: 1, pauseWhileTyping: false }
+  if (!person) return { timeZone: null, speed: 1, pauseWhileTyping: false, weeklyGoalMinutes: USUAL_GOAL }
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('user_settings')
-    .select('timezone, playback_speed, pause_while_typing')
+    .select('timezone, playback_speed, pause_while_typing, weekly_goal_minutes')
     .eq('owner_id', person.id)
     .maybeSingle()
   if (error) throw error
@@ -42,5 +47,6 @@ export const currentSettings = cache(async (): Promise<Settings> => {
     timeZone: data?.timezone ?? null,
     speed: data?.playback_speed ?? 1,
     pauseWhileTyping: data?.pause_while_typing ?? false,
+    weeklyGoalMinutes: data?.weekly_goal_minutes ?? USUAL_GOAL,
   }
 })

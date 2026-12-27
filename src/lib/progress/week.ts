@@ -1,5 +1,7 @@
 import { addDays } from '@/lib/review'
 
+export const GOAL = { min: 30, max: 300, step: 15 } as const
+
 /** The Monday on or before a calendar day. */
 export function mondayOf(day: string): string {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay() // 0 is Sunday

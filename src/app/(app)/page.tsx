@@ -5,6 +5,7 @@ import { ContinueWatching } from '@/components/library/continue'
 import { Drawing } from '@/components/library/drawing'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
+import { WeeklyGoal } from '@/components/library/weekly-goal'
 import { DueForReview } from '@/components/review/due'
 import { LogoMark } from '@/components/shell/logo'
 import { Button } from '@/components/ui/button'
@@ -16,20 +17,23 @@ import { listSeries, type SeriesSummary } from '@/server/library'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
 import { capturedIn, latestUnclear, type UnclearMoment } from '@/server/capture'
-import { requirePerson } from '@/server/person'
+import { currentSettings, requirePerson } from '@/server/person'
 import { dueQuestions, nextDueOn, today } from '@/server/questions'
 import { reorderSeries } from '@/server/series'
+import { secondsThisWeek } from '@/server/week'
 
 export default async function LibraryPage() {
   await requirePerson()
   const series = await listSeries()
   const next = continueWatching(series)
-  const [captured, unclear, due, dueNext, day] = await Promise.all([
+  const [captured, unclear, due, dueNext, day, week, { weeklyGoalMinutes }] = await Promise.all([
     next ? capturedIn(next.episode.id) : [],
     latestUnclear(),
     dueQuestions(),
     nextDueOn(),
     today(),
+    secondsThisWeek(),
+    currentSettings(),
   ])
   const newSeries = (
     <SeriesDialog
@@ -86,6 +90,7 @@ export default async function LibraryPage() {
           </Reorderable>
         </section>
       )}
+      {series.some(({ episodes }) => episodes.length > 0) && <WeeklyGoal seconds={week} goal={weeklyGoalMinutes} />}
     </>
   )
 }

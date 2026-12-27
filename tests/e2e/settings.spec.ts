@@ -49,7 +49,9 @@ test('settings show how much storage is used, and fit the screen', async ({ page
   await expect(storage.getByRole('alert')).toContainText('Storage is 82% used')
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
-  for (const control of await page.getByRole('main').locator('a:visible, button:visible, input:visible').all()) {
+  // The input of a slider is only its dot. What can be pressed is the whole slider.
+  const controls = 'a:visible, button:visible, input:not([type=range]):visible, [data-slot=slider]:visible'
+  for (const control of await page.getByRole('main').locator(controls).all()) {
     const box = (await control.boundingBox())!
     expect(Math.min(box.width, box.height), await control.evaluate((one) => one.outerHTML)).toBeGreaterThanOrEqual(43)
   }

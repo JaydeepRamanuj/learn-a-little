@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
 import { ClaudeAccess } from '@/components/settings/claude-access'
+import { GoalChoice } from '@/components/settings/goal-choice'
 import { StorageMeter, StorageMeterWaiting } from '@/components/settings/storage-meter'
 import { ThemeChoice } from '@/components/settings/theme-choice'
 import { TimeZoneChoice } from '@/components/settings/time-zone-choice'
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
   await requirePerson()
-  const { timeZone, pauseWhileTyping } = await currentSettings()
+  const { timeZone, pauseWhileTyping, weeklyGoalMinutes } = await currentSettings()
   return (
     <div className="max-w-190">
       <h1 className="mb-6">Settings</h1>
@@ -35,6 +36,9 @@ export default async function SettingsPage() {
         </Section>
         <Section id="typing" title="Pause while typing">
           <TypingChoice current={pauseWhileTyping} />
+        </Section>
+        <Section id="goal" title="Weekly goal">
+          <GoalChoice current={weeklyGoalMinutes} />
         </Section>
         <Section id="time-zone" title="Time zone">
           <p id="time-zone-about" className="mb-3.5 text-muted-foreground">

@@ -16,6 +16,7 @@ import { AddEpisodesButton } from '@/components/uploads/uploads'
 import { nextInSeries } from '@/lib/progress/rules'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
+import { askable } from '@/server/ask'
 import { reorderEpisodes } from '@/server/episodes'
 import { getSeries, type EpisodeSummary } from '@/server/library'
 import { requirePerson } from '@/server/person'
@@ -34,6 +35,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   const [series, tags] = await Promise.all([params.then(({ slug }) => seriesFor(slug)), listTags()])
   if (!series) notFound()
   const { episodes } = series
+  const canBeAsked = await askable(series.id)
   const next = nextInSeries(episodes)
   const what =
     episodes.length === 0
@@ -104,11 +106,12 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
       </div>
       <SeriesTabs
         personId={person.id}
-        seriesId={series.id}
+        series={{ id: series.id, slug: series.slug }}
         episodes={episodes.map(({ id, title }) => ({ id, title }))}
         captured={series.captured}
         pictures={series.pictures}
         materials={series.materials}
+        askable={canBeAsked}
       >
         {episodes.length === 0 ? (
           <Empty className="py-12">

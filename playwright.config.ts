@@ -18,7 +18,8 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm start --hostname 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}/login`,
-    env: { STORAGE_DRIVER: 'local' },
+    // Not a key, so that no test can ask Google anything. Answers are given by the test itself.
+    env: { STORAGE_DRIVER: 'local', GEMINI_API_KEY: 'not-a-key' },
     timeout: 180_000,
   },
 })

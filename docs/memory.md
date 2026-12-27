@@ -29,7 +29,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Questions written by a model over MCP, and answered by a person | not tried: the quizzes in tests are written by hand | after deployment |
 | Fetching an uploaded file back for the laptop script | yes, identical bytes | `pnpm test:live`, session 10 |
 | Reading along on a real iPhone: the list in its own box, following, and letting go under a finger | not tried | needs the owner's phone |
-| Gemini embeddings and answers | not tried | session 13 |
+| Gemini embeddings and answers | not tried: `GEMINI_API_KEY` was still missing in session 13. The names of the fields for embeddings were checked against the real service, which refuses unknown ones before it looks at the key. For answers only the docs were there. `tests/live/ask.test.ts` is ready, and prints distances to choose `TOO_FAR` in `src/server/ask.ts` by | `pnpm test:live`, as soon as there is a key |
 | Claude Code connecting to `/api/mcp` with a token | yes: `claude mcp add`, then `claude mcp list` said connected, on this container. No model used the tools | by hand, session 11 |
 | A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
 
@@ -106,3 +106,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: A test with a fixed `Date` must stand in the past: with a later one the Supabase client takes its session for expired.
 - 2026-12-27: Rows inserted in one statement have the same `created_at`, so ordering by it alone is a matter of luck.
 - 2026-12-27: After a server action with `revalidatePath`, the page gets new props while its client components keep their state. `Round` therefore keeps the questions it began with.
+- 2026-12-27: Google's own list of its API, `https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta`, needs no key and is clearer than its docs. The Interactions API isn't in it.
+- 2026-12-27: Browser tests run with `GEMINI_API_KEY=not-a-key` and answer `/api/ask` themselves. What the server does with Google's answers is tested in `tests/db/ask.test.ts`, with only Google's part of `fetch` replaced.
+- 2026-12-27: A Server Component can't give a function to a client one, not even `getAriaValueText`. Types don't notice; the page breaks. `aria-valuetext` does the same.
+- 2026-12-27: Scripts can use `src/server/*-rows.ts`, which don't touch cookies. `transcriptLines` moved to `transcript-rows.ts` for that.

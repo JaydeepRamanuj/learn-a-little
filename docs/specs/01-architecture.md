@@ -34,20 +34,21 @@ Things in this stack that catch people out:
 ```
 src/app/                 routes only; thin
 src/components/ui/       shadcn components
-src/components/<area>/   player, library, capture (notes and unclear moments), materials, tags, search, review, settings
+src/components/<area>/   player, library, capture (notes and unclear moments), ask, materials, tags, search, review, settings
 src/lib/storage/         the ONLY place that knows Cloudinary
 src/lib/supabase/        server, browser and admin clients
 src/lib/timeline/        part and episode time arithmetic (pure)
 src/lib/capture/         notes and unclear moments in the browser: rules, saving, the draft
 src/lib/search/          marking the words that were found, by the same rules as the database (pure)
 src/lib/transcript/      lines of a transcript: from files, from words, and which one is being said (pure)
+src/lib/gemini/          asking Google: vectors, and answers from given pieces (no database, the key is passed in)
 src/lib/export/          a series as markdown (pure)
 src/lib/mcp/             for Claude: the token, pages of an answer, checking a quiz, the instructions (no database)
 src/lib/uploads/         sending files, and pictures taken from a video
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
 src/lib/review/          when a question comes back, and in which order its options stand (pure)
 src/server/              queries and server actions, one file per area
-scripts/                 ingest and transcribe (their parts in folders of the same name), owner:create, docs check
+scripts/                 ingest and transcribe and embed (their parts in folders of the same name), owner:create, docs check
 supabase/migrations/     schema, append-only once pushed
 tests/unit  tests/db  tests/e2e  tests/live
 ```
@@ -133,7 +134,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 ## Data access
 
 - Server Components read through `src/server/*` using the person's cookie client, so row-level security applies.
-- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), search (D68), export, the daily job, MCP and dev storage.
+- Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), search (D68), asking a series (an answer takes a while), export, the daily job, MCP and dev storage.
 - Every action validates input with zod and returns `{ ok: true, data } | { ok: false, message }`. `message` is written for the person using the app.
 - The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly, except in the daily job, which works for everyone.
 
@@ -156,7 +157,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 | `CLOUDINARY_FOLDER` | server, scripts | `learn-a-little`; live tests use `learn-a-little-test` |
 | `CRON_SECRET` | server | 16 or more random characters. Vercel sends it as `Authorization: Bearer …`. Without it the daily job refuses everyone |
 | `INGEST_OWNER_EMAIL` | laptop | whose library the script writes to |
-| `GEMINI_API_KEY` | laptop, server | phases 3 and 4 only; optional |
+| `GEMINI_API_KEY` | laptop, server | transcripts and asking; optional |
 
 `src/lib/env.ts` parses them with zod. A missing optional key hides its feature; it never crashes a page.
 

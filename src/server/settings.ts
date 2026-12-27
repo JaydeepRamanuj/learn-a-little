@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { isTimeZone } from '@/lib/progress/day'
+import { GOAL } from '@/lib/progress/week'
 import { createClient } from '@/lib/supabase/server'
 import { currentPerson } from './person'
 import { no, SIGNED_OUT, TRY_AGAIN, type Result } from './result'
@@ -43,6 +44,24 @@ export async function savePauseWhileTyping(input: boolean): Promise<Result> {
   const { error } = await supabase
     .from('user_settings')
     .update({ pause_while_typing: wanted.data })
+    .eq('owner_id', person.id)
+  if (error) return TRY_AGAIN
+  revalidatePath('/settings')
+  return { ok: true, data: undefined }
+}
+
+const goal = z.number().min(GOAL.min).max(GOAL.max).multipleOf(GOAL.step)
+
+export async function saveWeeklyGoal(input: number): Promise<Result> {
+  const person = await currentPerson()
+  if (!person) return SIGNED_OUT
+  const wanted = goal.safeParse(input)
+  if (!wanted.success) return no("This goal can't be used.")
+  const supabase = await clientWithRow(person.id)
+  if (!supabase) return TRY_AGAIN
+  const { error } = await supabase
+    .from('user_settings')
+    .update({ weekly_goal_minutes: wanted.data })
     .eq('owner_id', person.id)
   if (error) return TRY_AGAIN
   revalidatePath('/settings')
