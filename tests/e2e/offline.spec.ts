@@ -304,7 +304,9 @@ test('a new version of the app takes the place of the old one', async ({ page, b
     expect(await shown()).toBe('build 1')
     build = 2
     await page.reload()
-    await expect.poll(shown).toBe('build 2')
+    // The browser itself waits about 2 seconds after a page before it looks for a new version, and up to 3 when it was
+    // still busy with the page before. On a loaded machine the usual 5 seconds are too close to that.
+    await expect.poll(shown, { timeout: 15_000 }).toBe('build 2')
     // And nothing is left of the old one.
     await expect
       .poll(async () => (await cached(page)).filter((url) => url.startsWith('/offline')))
