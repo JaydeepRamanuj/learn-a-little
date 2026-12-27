@@ -6,7 +6,7 @@ export function Ladder({ review, today }: { review: ReviewState; today: string }
   const { step, dueOn, finished } = review
   return (
     <div>
-      <ol aria-label="Days between reviews" className="mt-4.5 flex items-center text-sm text-muted-foreground">
+      <ol aria-label="Days between reviews" className="mt-4.5 flex max-w-90 items-center text-sm text-muted-foreground">
         {STEPS.map((days) => {
           const here = !finished && days === step
           return (
@@ -15,7 +15,7 @@ export function Ladder({ review, today }: { review: ReviewState; today: string }
               aria-current={here ? 'step' : undefined}
               className={cn(
                 'flex items-center gap-1.75 whitespace-nowrap not-first:flex-1',
-                'not-first:before:mx-2.25 not-first:before:h-0.5 not-first:before:max-w-17.5 not-first:before:flex-1 not-first:before:bg-border',
+                'not-first:before:mx-2.25 not-first:before:h-0.5 not-first:before:flex-1 not-first:before:bg-border',
                 here && 'font-semibold text-foreground',
               )}
             >

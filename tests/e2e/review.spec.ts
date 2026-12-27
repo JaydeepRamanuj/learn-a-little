@@ -132,7 +132,7 @@ test('a quiz that Claude saved: missed today, it comes back tomorrow, and then a
   await expect(due.getByRole('listitem')).toHaveCount(1)
   await expect(due).toContainText('What does it do when the window is full?')
   await expect(reviewLink(page)).toHaveAccessibleName(/^Review\s*, 1 due$/)
-  await due.getByRole('link', { name: 'Start' }).click()
+  await due.getByRole('link', { name: 'Start review' }).click()
   await asks(page, 'What does it do when the window is full?')
   await press(page, 'It keeps what mattered')
   await expect(result(page)).toContainText('Right')

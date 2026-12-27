@@ -3,6 +3,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { fromToday } from '@/lib/review'
 import type { AskedQuestion } from '@/lib/review/ask'
+import { cn } from '@/lib/utils'
 
 /** As many as there are unclear moments beside them. */
 const SHOWN = 3
@@ -31,8 +32,8 @@ export function DueForReview({
           <div className="mb-1.5 flex min-h-11 items-center justify-between gap-4">
             <h2 id="due-for-review">Due for review</h2>
             {questions.length > 0 && (
-              <Link href="/review" className={buttonVariants()}>
-                Start
+              <Link href="/review" className={cn(buttonVariants({ variant: 'outline' }))}>
+                Start review
               </Link>
             )}
           </div>
