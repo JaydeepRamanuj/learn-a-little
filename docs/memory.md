@@ -29,6 +29,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Fetching an uploaded file back for the laptop script | yes, identical bytes | `pnpm test:live`, session 10 |
 | Reading along on a real iPhone: the list in its own box, following, and letting go under a finger | not tried | needs the owner's phone |
 | Gemini embeddings and answers | not tried | session 13 |
+| Claude Code connecting to `/api/mcp` with a token | yes: `claude mcp add`, then `claude mcp list` said connected, on this container. No model used the tools | by hand, session 11 |
+| A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
 
 ## The cloud container (checked 26 December 2026)
 
@@ -96,3 +98,6 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: PostgREST gives at most 1,000 rows, and says nothing when there were more. `getTranscript` asks page by page.
 - 2026-12-27: The free Gemini plan takes 100,000 tokens a minute, and a second of sound is 25: about 66 minutes of sound. One longer recording may never fit.
 - 2026-12-27: ffmpeg here can speak: `-f lavfi -i "flite=text='…'"`. Good for a test that needs words. Other computers' ffmpeg often can't.
+- 2026-12-27: The clone in a new container holds only 50 commits, so the branch may look as if it had split from GitHub's. `git fetch --unshallow origin claude/cool-fermat-4pidmx` shows that it hasn't.
+- 2026-12-27: `mcp-handler` 2 needs `@modelcontextprotocol/server`, not `@modelcontextprotocol/sdk`, and whole zod objects. Its client package can be given a `fetch` that calls the route directly: a real client without a server (`tests/db/mcp.test.ts`).
+- 2026-12-27: Taking the owner filters out of `src/server/mcp.ts` one by one shows which tests watch them. Those on the series, transcript and questions of an episode are a second lock; no test can fail without them alone.

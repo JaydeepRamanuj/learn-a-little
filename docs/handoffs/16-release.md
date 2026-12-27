@@ -9,7 +9,9 @@ The branch is ready for the owner to merge and deploy, and nothing is left unsai
 
 ## State when you arrive
 
-_Written by the session before this one._
+_Written by the session before this one. Session 11 left the note below._
+
+- A claude.ai connector was never tried: it needs the deployed address. Put it in the deploy guide as a step to check, with "Settings, Claude" in the app. Vercel's Deployment Protection must not cover the address that Claude uses.
 
 ## Tasks
 

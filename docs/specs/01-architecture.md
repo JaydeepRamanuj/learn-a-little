@@ -42,6 +42,7 @@ src/lib/capture/         notes and unclear moments in the browser: rules, saving
 src/lib/search/          marking the words that were found, by the same rules as the database (pure)
 src/lib/transcript/      lines of a transcript: from files, from words, and which one is being said (pure)
 src/lib/export/          a series as markdown (pure)
+src/lib/mcp/             for Claude: the token, pages of an answer, checking a quiz, the instructions (no database)
 src/lib/uploads/         sending files, and pictures taken from a video
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
 src/lib/review/          spaced review rules (pure)

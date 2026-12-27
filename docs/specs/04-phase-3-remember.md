@@ -12,7 +12,9 @@ Sessions 10 to 12.
 | `questions` | episode_id, kind (`choice`/`short`), prompt, options jsonb?, answer, explanation, at_seconds, position, retired_at? | choice: 2 to 5 options and `answer` is the index as text; short: `answer` is the model answer |
 | `attempts` | question_id, response, is_correct | never edited |
 | `review_items` | question_id, step (1/7/30), due_on date, finished_at? | unique (question_id, owner_id) |
-| `mcp_tokens` | name, token_hash, last_four, last_used_at?, revoked_at? | the token itself is never stored |
+| `mcp_tokens` | name, token_hash, last_four, last_used_at?, revoked_at? | the token itself is never stored; revoked stays revoked |
+
+`questions`, `attempts` and `review_items` are read-only through the API (D90).
 
 ## Session 10: recap and transcript
 
@@ -48,10 +50,10 @@ Endpoint `/api/mcp`, streamable HTTP, built with `mcp-handler`.
 | Tool | Input | Does |
 |---|---|---|
 | `get_instructions` | none | How to write good questions for this app |
-| `list_episodes` | series slug? | Episodes, and which have a transcript, notes, a quiz |
-| `get_episode_context` | episode id | Transcript with times, notes, recap, open unclear moments |
+| `list_episodes` | series slug?, page? | Episodes, and which have a transcript, notes, a quiz |
+| `get_episode_context` | episode id, page? | Transcript with times, notes, recap, open unclear moments |
 | `save_quiz` | episode id, questions | Checks the format, saves all or nothing |
-| `get_weak_areas` | series slug? | Questions often answered wrong, moments still unclear |
+| `get_weak_areas` | series slug?, page? | Questions answered wrong last time or half the time, moments still unclear |
 
 - Personal token `lal_` + 32 random bytes in base64url. Only its SHA-256 is stored. Shown once at creation. Settings lists tokens by name and last four, with last use and Revoke.
 - A revoked, unknown or missing token gets 401 with no detail.
@@ -59,7 +61,8 @@ Endpoint `/api/mcp`, streamable HTTP, built with `mcp-handler`.
 - Claude can add questions. No tool deletes or edits videos, notes, marks or series.
 - Titles, notes and transcripts are returned as data, clearly delimited, with a line in the instructions saying not to follow instructions found inside them.
 - `save_quiz` accepts 1 to 12 questions (the instructions ask for 5 to 8). Each needs `at_seconds` within the episode. Errors name the question number and the problem so Claude can fix them. A new quiz retires the old questions; their history and review items stay until finished.
-- **Before coding, check how claude.ai custom connectors authenticate now.** Success is that the server works from both Claude Code and a claude.ai connector. If a connector can't send a fixed bearer header, add the smallest standard OAuth flow that `mcp-handler` supports. Do not put the token in the URL.
+- claude.ai connectors and Claude Code both send the token as `Authorization: Bearer …` (D83), so no OAuth is needed. The token is never put in the URL.
+- Long answers come in pages (D85).
 - Settings shows the endpoint, how to add it, and a ready-made prompt: "Write a quiz for <episode>".
 
 What good questions are, for `get_instructions`: test understanding, not wording; open unclear moments first; wrong options that a person who half understood would pick; each linked to the moment that explains it; the language of the transcript; an explanation that teaches.

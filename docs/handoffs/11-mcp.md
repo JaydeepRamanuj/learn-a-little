@@ -29,13 +29,13 @@ For the rest:
 
 ## Tasks
 
-- [ ] **1.** Check the current docs for how claude.ai connectors and Claude Code authenticate to an MCP server. Record the choice.
-- [ ] **2.** Migration for `questions`, `attempts`, `review_items`, `mcp_tokens`. Access tests first.
-- [ ] **3.** Tokens: create, show once, list, revoke. Settings section with instructions and a ready-made prompt.
-- [ ] **4.** The five tools. For each, a test with two owners.
-- [ ] **5.** `save_quiz` checks, all or nothing, with messages that name the question.
-- [ ] **6.** `get_instructions` text.
-- [ ] **7.** Test the endpoint with a real MCP client, not only by calling functions.
+- [x] **1.** Check the current docs for how claude.ai connectors and Claude Code authenticate to an MCP server. Record the choice.
+- [x] **2.** Migration for `questions`, `attempts`, `review_items`, `mcp_tokens`. Access tests first.
+- [x] **3.** Tokens: create, show once, list, revoke. Settings section with instructions and a ready-made prompt.
+- [x] **4.** The five tools. For each, a test with two owners.
+- [x] **5.** `save_quiz` checks, all or nothing, with messages that name the question.
+- [x] **6.** `get_instructions` text.
+- [x] **7.** Test the endpoint with a real MCP client, not only by calling functions.
 
 ## Not in this session
 
@@ -56,4 +56,26 @@ For the rest:
 
 ## Outcome
 
-_Written by this session as it finishes: what was built, how each "Done when" line was checked, what was left out and why._
+**Built**
+
+- `/api/mcp` (`src/app/api/mcp/route.ts`), with five tools in `src/server/mcp.ts` and the parts without a database in `src/lib/mcp/`. A personal token in the `Authorization` header is enough for claude.ai and Claude Code; OAuth isn't needed (D83).
+- Tables `questions`, `attempts`, `review_items`, `mcp_tokens`; functions `save_quiz()` and `weak_questions()`.
+- Settings, "Claude": make a token, see it once, revoke it, what to paste where, and a ready-made question (`src/components/settings/claude-access.tsx`).
+
+**Done when**
+
+| Line | Checked how | Result |
+|---|---|---|
+| An MCP client lists episodes, reads one, and saves a quiz that appears in the database | `claude` (browser), phone and laptop: a token made in Settings, then the official MCP client over the network | works |
+| A revoked token gets 401 | The same test after "Revoke"; `mcp` (database) also for missing, unknown and malformed tokens | works |
+| The MCP tests in the spec pass | `mcp`, `quiz` and `every-table` (database), `mcp-quiz`, `mcp-pages`, `mcp-token` (unit) | pass |
+
+Claude Code itself was added with the command that Settings shows, and `claude mcp list` said "Connected". No model has used the tools yet, so nobody has seen how good its questions are.
+
+Policies were loosened, and owner filters taken out one by one, to see the tests fail. The Claude section was looked at on phone and laptop size, light and dark: without a token, with a new one, with several, with a long title, and the question before revoking. That found that Escape there didn't give the focus back; corrected.
+
+**Left out, or not tried**
+
+- A claude.ai connector. It can only reach the app once it is deployed. In `docs/memory.md`.
+- The page size rests on an estimate of tokens from bytes, not on a count.
+- `GEMINI_API_KEY` was missing again, so transcribing by listening is still unproven.

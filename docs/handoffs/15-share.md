@@ -12,6 +12,7 @@ One other person can watch one series and keep their own notes, and sees nothing
 _Written by the session before this one. Session 06 left the note below._
 
 - The storage report (`/settings`, `/api/storage-usage`) covers the owner's whole Cloudinary account, and anyone signed in can ask for it. Give it to the owner of the app only.
+- Session 11: the Claude section in Settings and `makeToken()` are open to anyone signed in. Invited people don't get MCP (D17): hide the section, and refuse in the action and the insert policy of `mcp_tokens`. The tools themselves already filter by the owner of the episode, and `tests/db/mcp.test.ts` tries with rows of a second person on the same episode.
 
 ## Tasks
 
