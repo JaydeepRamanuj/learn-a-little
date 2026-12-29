@@ -1,0 +1,45 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Settings for the local stack. Anything left out has the CLI's default.
+  // Reference: https://supabase.com/docs/guides/local-development/cli/config
+  "project_id": "learn-a-little",
+
+  "api": {
+    "port": 54321,
+    "schemas": ["public"],
+    "max_rows": 1000,
+    // A new table can't be reached through the API until its migration grants access.
+    "auto_expose_new_tables": false
+  },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    // Two people for tests. Local only: `supabase db push` leaves the seed out unless asked for it.
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+
+  "auth": {
+    "site_url": "http://127.0.0.1:3000",
+    "additional_redirect_urls": [],
+    // Nobody can make their own account. `pnpm owner:create` uses the admin API, which still works.
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 10,
+    "rate_limit": {
+      // Raised for tests, which sign in many times from one address.
+      "sign_in_sign_ups": 1000,
+      "token_refresh": 1000
+    }
+  },
+
+  "studio": { "enabled": true, "port": 54323 },
+
+  // Not used by this app, so not started.
+  "local_smtp": { "enabled": false },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

@@ -1,0 +1,93 @@
+'use client'
+
+import { Camera, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { formatTime } from '@/lib/timeline'
+import type { SessionState, WatchSession } from './session'
+import { SKIP_SECONDS, SPEEDS } from './shortcuts'
+
+const speedLabel = (speed: number) => `${speed}×`
+
+export function Controls({
+  session,
+  state,
+  onMark,
+  onFrame,
+}: {
+  session: WatchSession
+  state: SessionState
+  onMark: () => void
+  /** Left out for audio, which has no picture. */
+  onFrame?: () => void
+}) {
+  const playing = state.status === 'playing' || (state.status === 'loading' && state.shown)
+  const skipButton = (direction: 1 | -1) => {
+    const Icon = direction > 0 ? RotateCw : RotateCcw
+    return (
+      <Button
+        variant="ghost"
+        size="icon"
+        className="relative"
+        aria-label={`${direction > 0 ? 'Forward' : 'Back'} ${SKIP_SECONDS} seconds`}
+        onClick={() => session.skip(direction)}
+      >
+        <Icon className="size-7.5" strokeWidth={1.6} />
+        <span aria-hidden="true" className="absolute mt-0.5 text-[0.625rem] leading-none font-bold">
+          {SKIP_SECONDS}
+        </span>
+      </Button>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-0.5 md:gap-1.5">
+      <Button
+        size="icon-lg"
+        className="rounded-full bg-foreground text-background hover:bg-foreground/85"
+        aria-label={playing ? 'Pause' : 'Play'}
+        onClick={session.toggle}
+      >
+        {playing ? <Pause className="size-5.5 fill-current" /> : <Play className="ml-0.5 size-5.5 fill-current" />}
+      </Button>
+      {skipButton(-1)}
+      {skipButton(1)}
+      <p className="mx-1 whitespace-nowrap tabular-nums md:mx-2">
+        <span className="font-semibold">{formatTime(state.seconds)}</span>{' '}
+        <span className="text-muted-foreground">/ {formatTime(state.duration)}</span>
+      </p>
+      <Select value={state.rate} onValueChange={(speed) => speed !== null && session.setSpeed(speed)}>
+        <SelectTrigger
+          aria-label="Playback speed"
+          className="ml-auto border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
+        >
+          <SelectValue>{speedLabel}</SelectValue>
+        </SelectTrigger>
+        <SelectContent align="end" alignItemWithTrigger={false} side="top">
+          {SPEEDS.map((speed) => (
+            <SelectItem key={speed} value={speed} className="tabular-nums">
+              {speedLabel(speed)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {/* On a phone these two have a row of their own, with the larger one first. */}
+      <div className="flex gap-1.5 max-md:mt-1.5 max-md:w-full max-md:flex-row-reverse">
+        {onFrame && (
+          <Button
+            variant="outline"
+            className="max-md:w-12 max-md:px-0"
+            aria-label="Save frame to notes"
+            disabled={!state.shown}
+            onClick={onFrame}
+          >
+            <Camera />
+            <span className="max-md:hidden">Save frame</span>
+          </Button>
+        )}
+        <Button variant="mark" className="max-md:flex-1" onClick={onMark}>
+          Didn&apos;t get this
+        </Button>
+      </div>
+    </div>
+  )
+}

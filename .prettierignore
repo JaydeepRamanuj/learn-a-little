@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+docs/
+.claude/
+CLAUDE.md
+README.md
+scripts/check-docs.mjs
+scripts/check-docs.test.mjs
+supabase/
+src/lib/supabase/database.types.ts
+public/pdfjs/

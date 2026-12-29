@@ -1,0 +1,129 @@
+# Project memory
+
+What a new session needs to know that the code and specs don't show. Keep it short: correct lines that are wrong, remove lines that stopped mattering. Choices go in `decisions.md`, ideas in `backlog.md`.
+
+**This repository is public.** No names, email addresses, account details, keys, signed URLs or real video titles here or anywhere else in it.
+
+## Checked against the real services
+
+| What | Proven? | By |
+|---|---|---|
+| Authenticated Cloudinary upload through a ticket, and signed playback, on the free plan | yes, bytes identical | `pnpm test:live`, session 02 |
+| Unsigned URL, and one with a changed signature, are refused | yes, 401 | `pnpm test:live`, session 02 |
+| Range requests give 206; `Access-Control-Allow-Origin` is `*` | yes | `pnpm test:live`, session 02 |
+| Canvas read of a Cloudinary video, and two parts playing as one | yes, in Chromium | `pnpm test:live`, session 02 |
+| A page may send a file straight to Cloudinary and follow its progress | yes, in Chromium | `pnpm test:live`, session 03 |
+| The laptop script: shrink, split, upload, and nothing sent the second time | yes, with short clips, on Linux. macOS, Windows and long recordings not tried | `pnpm test:live`, session 05 |
+| Usage report readable | yes; it is updated about once a day and covers the whole account | `pnpm test:live`, session 02 |
+| Deleting, and deleting again | yes: `ok`, then `not found` | `pnpm test:live`, session 02 |
+| PDF delivery from Cloudinary | yes, since the owner turned on Settings → Security → Allow delivery of PDF and ZIP files: 200, identical bytes, readable by a page. Before that it was 401 | `pnpm test:live`, session 08 |
+| Saving a picture from a private video as WebP; a page can read the status of a refused file | yes, in Chromium | `pnpm test:live`, session 08 |
+| Playback in Safari and on a real iPhone, above all past a join, into the next episode, and audio with the screen locked | not tried | needs the owner's phone |
+| Uploading, and taking a picture from a video, on a real iPhone | not tried. Without a picture the episode is saved with a drawing | needs the owner's phone |
+| Installing the app on a real phone | not tried. Chromium reports no problem with the manifest | needs the owner's phone |
+| Writing a note on a real phone: the box above the keyboard, the video still in sight | not tried. Imitated in Chromium, for Android's way and for Safari's | needs the owner's phone |
+| Saving a frame, and reading a long PDF, on a real iPhone. Safari can't write WebP, so frames become JPEG there | not tried | needs the owner's phone |
+| Searching on a real iPhone, with the keyboard over part of the results | not tried | needs the owner's phone |
+| The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
+| Gemini transcription | not tried: `GEMINI_API_KEY` was missing in session 10. The shape of requests and answers comes from its docs; the refusal of a wrong key is real. `tests/live/transcribe.test.ts` is ready | `pnpm test:live`, as soon as there is a key |
+| Questions written by a model over MCP, and answered by a person | not tried: the quizzes in tests are written by hand | after deployment |
+| Fetching an uploaded file back for the laptop script | yes, identical bytes | `pnpm test:live`, session 10 |
+| Reading along on a real iPhone: the list in its own box, following, and letting go under a finger | not tried | needs the owner's phone |
+| Gemini embeddings and answers | not tried: `GEMINI_API_KEY` was still missing in session 13. The names of the fields for embeddings were checked against the real service, which refuses unknown ones before it looks at the key. For answers only the docs were there. `tests/live/ask.test.ts` is ready, and prints distances to choose `TOO_FAR` in `src/server/ask.ts` by | `pnpm test:live`, as soon as there is a key |
+| Claude Code connecting to `/api/mcp` with a token | yes: `claude mcp add`, then `claude mcp list` said connected, on this container. No model used the tools | by hand, session 11 |
+| Downloading an episode from the real Cloudinary, and playing it without a connection | not tried with a real file. The parts are known: a page may read signed files (session 02), and offline play works with the local driver | after deployment |
+| Downloads on a real iPhone: how much room Safari gives, when it clears them, and playing from its database | not tried | needs the owner's phone |
+| Joining by a link against the hosted Supabase: whether its admin API and its password rules behave as they do locally | not tried | after deployment |
+| A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
+
+## The cloud container (checked 26 December 2026)
+
+- Docker is installed but not running. `scripts/session-setup.sh` starts it.
+- Local Supabase works: about 40 seconds on a first start, including the download. `supabase db reset` takes 6.
+- Seeded people: `owner@example.com` and `second@example.com`, password in `supabase/seed.sql`. Local only.
+- `ffmpeg` 6.1 with libx264 and aac, `psql`, pnpm and Node 22 are installed.
+- Playwright 1.63.0 and its browser are installed. That browser plays H.264 MP4 and AAC.
+- Each session gets a new container. Only what is pushed survives.
+
+## Repository
+
+- All work is on `claude/cool-fermat-4pidmx`.
+- `main` exists since 26 December 2026, made from the first commit, `3c34d41`, with the owner's permission. Sessions never push to it. GitHub's default branch is still `claude/cool-fermat-4pidmx`, so the pull request of session 16 names `main` as its base.
+
+## Things learned
+
+- 2026-12-26: Supabase CLI commands wait for input when stdin is open (`migration new` hung). Add `</dev/null`.
+- 2026-12-26: ESLint 10 prints unmet-peer warnings for three plugins on install. It works; Next.js ships that combination.
+- 2026-12-26: Supabase's own `INSERT … RETURNING` needs the select policy to pass on the new row. See D26 before writing a policy on a table that a `can_view_…` function reads.
+- 2026-12-26: PostgREST upsert sets every column sent, so it needs an update grant on the key too. `user_settings` has none on `owner_id`: insert with `ignoreDuplicates`, then update.
+- 2026-12-26: Database tests that pass at once prove little. Loosen a policy with `psql` on port 54322, see the test fail, then `pnpm exec supabase db reset`.
+- 2026-12-26: Cloudinary goes by content, not by name: an `.m4a` or `.mov` that is plain MP4 inside is reported as `mp4`. Asking for `.m4a` then returned a converted, smaller file.
+- 2026-12-26: Cloudinary's lookup doesn't mark all audio as audio. No width means no picture.
+- 2026-12-26: The owner's Cloudinary account also holds files that aren't this app's. Never list or delete outside this app's folders.
+- 2026-12-26: Node ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set. `pnpm test:live` sets it.
+- 2026-12-26: Next.js cuts off request bodies over 10 MB that pass through `proxy.ts`. Only development uploads are that large, and they skip it.
+- 2026-12-26: `pnpm check` and `pnpm e2e` can run side by side, except that `typecheck` and the build both write `.next`. `pnpm e2e --workers=4` is steady here. The laptop script's tests encode video, so don't add more workers beside them.
+- 2026-12-26: `z.union([...], 'message')` ignores its own message when one option comes close. Put the message on the option.
+- 2026-12-26: A dialog opened by its `open` prop doesn't call `onOpenChange` on opening. Put a form's state in a component inside `DialogContent`, which is made anew each time.
+- 2026-12-26: `shadcn add` offers to overwrite `button.tsx`, which is changed here (D23). Answer no, or restore it afterwards. New parts come with 32 px controls; make them 44.
+- 2026-12-26: `next start` can be left running for several test runs: a copy of `playwright.config.ts` with `reuseExistingServer: true`. Delete the copy afterwards.
+- 2026-12-26: Playwright counts as a tap: every `evaluate`, and even a locator check, gives the page permission to autoplay. `openPaused` in `tests/e2e/watch.spec.ts` waits for a message from the page instead. After signing in, Chrome also lets later pages of the same tab start by themselves.
+- 2026-12-26: shadcn's `calendar.tsx` came without the `ref` on its day button, so the arrow keys did nothing. Fixed here; mind it if the file is ever added again.
+- 2026-12-26: Base UI's Select keeps its closed list in the page, hidden. To ask "is a menu open?", check that it can be seen.
+- 2026-12-26: shadcn's Slider draws two thumbs for a single number, and gives no way to name them. Changed here: `thumbProps`.
+- 2026-12-26: A screenshot right after switching the theme catches colours halfway. Wait for the transition.
+- 2026-12-26: PostgREST gives times with microseconds. Pass `recorded_at` on as the text it came as; through a JavaScript `Date` it gets older, and a tab then seems to be behind.
+- 2026-12-26: x264 puts a keyframe at least every 250 pictures: 10 seconds at 25 a second. Video can only be split there, so test clips shorter than that stay whole.
+- 2026-12-26: Node's `fetch` doesn't cut off an upload that takes longer than 5 minutes (tried with 351 seconds), although its limit for an answer is 300.
+- 2026-12-26: A sparse `free` box makes an MP4 of any size without using the disk (`pad` in `tests/helpers/media.ts`).
+- 2026-12-26: Playwright's usual small browser reports no installability problems, whatever the manifest is. `tests/e2e/install.spec.ts` starts the full one (`channel: 'chromium'`) with a profile of its own.
+- 2026-12-26: Browsers and Node still list old time zone names (`Asia/Calcutta`). `src/lib/progress/zones.ts` turns them into today's.
+- 2026-12-26: Base UI's Combobox leaves its box empty when someone clears it and walks away. `time-zone-choice.tsx` controls `inputValue` to prevent that.
+- 2026-12-26: Icons are drawn by `node scripts/make-icons.mjs` from `src/app/icon.svg`. Files a browser asks for without signing in must be left out in `src/proxy.ts`.
+- 2026-12-26: The daily job works for everyone, so a test that runs it for real would take files other tests wait for. `tests/db/daily.test.ts` narrows it to one person.
+- 2026-12-26: The `security-review` skill needs `origin/HEAD`: `git fetch origin main && git remote set-head origin main`. It changes only this container.
+- 2026-12-26: `page.route` in Playwright doesn't catch what a closing page sends with `keepalive`. Replace `window.fetch` in an init script instead (`tests/e2e/capture.spec.ts`).
+- 2026-12-26: After `pnpm build`, a `next start` that was already running serves broken pages. Stop it first; its process is called `next-server`.
+- 2026-12-26: shadcn's `switch` is 18 px high as it comes. Changed here to the mockup's 30, with a larger area to press.
+- 2026-12-26: Markdown takes a line that starts with a tag like `<script>` as HTML to the end of the line, links included.
+- 2026-12-26: After switching tabs, the old tab stays in the page for a moment. Going through `locator.all()` then waits for controls that are gone. Measure them in one go with `evaluateAll`.
+- 2026-12-26: `expect.poll` fails at once when the function it calls throws; `expect(…).toPass()` tries again. To find such a test before a slow machine does: `Emulation.setCPUThrottlingRate` through a CDP session.
+- 2026-12-26: A dialog that is just opening is still growing, so `boundingBox()` inside it is a little too small. Use `offsetWidth`, or compare only after it has settled.
+- 2026-12-26: Behind an open dialog everything is hidden from Playwright's `getByRole`, the timeline included.
+- 2026-12-26: pdf.js draws in the page and reads in a worker, which Next.js builds from `new URL('…', import.meta.url)`. The API and the worker must come from the same package version.
+- 2026-12-27: `supabase db reset` while browser tests run breaks them ("unexpected postmaster exit"). Wait for them first.
+- 2026-12-27: In newer Chrome `scrollTo` gives back a promise. `useEffect(() => x.scrollTo(…))` then breaks the page when it cleans up. Use braces.
+- 2026-12-27: cmdk (shadcn's `command.tsx`) chooses nothing when its whole list is replaced at once, so Enter does nothing. `search.tsx` chooses the first result itself, with a value that differs in every answer. It also takes every Enter pressed inside it, buttons included.
+- 2026-12-27: On Base UI's `DropdownMenuContent`, `finalFocus={() => true}` is not the same as leaving it out: it takes the focus back from a dialog that the menu just opened. Pass `undefined` for the usual behaviour.
+- 2026-12-27: A link with `buttonVariants(…)` needs `cn(…)` around it, or `outline` has no border.
+- 2026-12-27: After a pause of the container Docker is down, and so is Supabase. Run `./scripts/session-setup.sh` again, and push after every task.
+- 2026-12-27: Supabase may fail to start with "address already in use" on 54322 with nothing there: some program's outgoing connection got that port. `SUPABASE_DB_PORT=54422 ./scripts/session-setup.sh` gets round it. Then set the same variable for every `supabase` command, and `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54422/postgres` for the tests.
+- 2026-12-27: `openPaused` in `tests/e2e/watching.ts` needs the strict autoplay setting at the top of the test file (`document-user-activation-required`). With the loose one it waits for ever.
+- 2026-12-27: PostgREST gives at most 1,000 rows, and says nothing when there were more. `getTranscript` asks page by page.
+- 2026-12-27: The free Gemini plan takes 100,000 tokens a minute, and a second of sound is 25: about 66 minutes of sound. One longer recording may never fit.
+- 2026-12-27: ffmpeg here can speak: `-f lavfi -i "flite=text='…'"`. Good for a test that needs words. Other computers' ffmpeg often can't.
+- 2026-12-27: The clone in a new container holds only 50 commits, so the branch may look as if it had split from GitHub's. `git fetch --unshallow origin claude/cool-fermat-4pidmx` shows that it hasn't.
+- 2026-12-27: `mcp-handler` 2 needs `@modelcontextprotocol/server`, not `@modelcontextprotocol/sdk`, and whole zod objects. Its client package can be given a `fetch` that calls the route directly: a real client without a server (`tests/db/mcp.test.ts`).
+- 2026-12-27: Taking the owner filters out of `src/server/mcp.ts` one by one shows which tests watch them. Those on the series, transcript and questions of an episode are a second lock; no test can fail without them alone.
+- 2026-12-27: A page that was just loaded can be seen before React has taken it over, and a press in between is lost. `signIn` in `tests/e2e/library-person.ts` waits for that. `__reactProps` on a button is there too early to go by.
+- 2026-12-27: A test with a fixed `Date` must stand in the past: with a later one the Supabase client takes its session for expired.
+- 2026-12-27: Rows inserted in one statement have the same `created_at`, so ordering by it alone is a matter of luck.
+- 2026-12-27: After a server action with `revalidatePath`, the page gets new props while its client components keep their state. `Round` therefore keeps the questions it began with.
+- 2026-12-27: Google's own list of its API, `https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta`, needs no key and is clearer than its docs. The Interactions API isn't in it.
+- 2026-12-27: Browser tests run with `GEMINI_API_KEY=not-a-key` and answer `/api/ask` themselves. What the server does with Google's answers is tested in `tests/db/ask.test.ts`, with only Google's part of `fetch` replaced.
+- 2026-12-27: A Server Component can't give a function to a client one, not even `getAriaValueText`. Types don't notice; the page breaks. `aria-valuetext` does the same.
+- 2026-12-27: Scripts can use `src/server/*-rows.ts`, which don't touch cookies. `transcriptLines` moved to `transcript-rows.ts` for that.
+- 2026-12-27: `context.setOffline` in Playwright lets through what a closing page sends with `keepalive`. Ask the database before reloading, not after.
+- 2026-12-27: The service worker is built while pages are generated, from the files in `.next/static`. `next start` serves it; `pnpm dev` doesn't register it.
+- 2026-12-27: `makeVideo` can tell its time by the picture for about 10 seconds only. Use two short parts.
+- 2026-12-27: Running `pnpm test` beside `pnpm e2e` makes the storage tests time out (5 seconds). They pass alone.
+- 2026-12-27: What a Server Component gives must not be the only place a notice is shown: a page that goes away takes its toast along. `told()` in `src/components/offline/device.ts` remembers only what was really read.
+- 2026-12-27: Two requests that make the same account at once: the second fails with a plain 500, "Database error creating new user", not `email_exists`. `join` looks whether the account is there now.
+- 2026-12-27: A test that removes someone's row in `user_settings` also takes away that they own the app, and they can't make a series afterwards.
+- 2026-12-27: With a finger Enter adds a line to a note; browser tests save with the button, or fail at phone size only.
+- 2026-12-27: axe-core finds in seconds what screenshots don't show: contrast, names, roles. `tests/e2e/accessibility.spec.ts` runs it; it can't tell whether a page makes sense.
+- 2026-12-27: Row-level security hides a refused delete: no error and no rows. Ask for the deleted rows back (`.select('id')`), and look whether the person can still see the parent.
+- 2026-12-27: `playwright` tests are read as CommonJS here, so `import.meta` doesn't work in them.
+- 2026-12-27: On a phone with a slow connection (1.6 Mbit/s, a processor four times slower) the library shows after 1 second on the first visit and 0.3 after that. The first picture of a video took 5 seconds; its poster stands there meanwhile.
+- 2026-12-27: A test that fails once on GitHub and never here may be right. "Closing the page right after a jump" failed there because of a real race on the server; making the first of two requests wait showed it.
+- 2026-12-27: Chrome looks for a new service worker about 2 seconds after a page was loaded, not at once; 3 when the check of the page before comes first. The test for a new version failed once on GitHub with 5 seconds, was never reproduced here, and waits 15 now.

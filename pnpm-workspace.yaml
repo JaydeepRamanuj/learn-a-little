@@ -1,0 +1,8 @@
+# Packages that may run a script when installed. The Supabase CLI downloads its binary that way.
+onlyBuiltDependencies:
+  - supabase
+  - esbuild
+ignoredBuiltDependencies:
+  - '@swc/core'
+  - sharp
+  - unrs-resolver
