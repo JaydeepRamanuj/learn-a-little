@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { coverOf } from './library'
 
 /** How many series one page of Discover shows. */
 export const PAGE = 24
@@ -13,6 +14,7 @@ export interface Found {
   episodes: number
   /** Episode seconds, of all its episodes together. */
   duration: number
+  coverUrl: string | null
 }
 
 /**
@@ -29,14 +31,28 @@ export async function discover({ query = '', page = 0 }: { query?: string; page?
     if (error.code === '42501') return { series: [], more: false }
     throw error
   }
+  const shown = data.slice(0, PAGE)
+  // Read as the person looking, so that only pictures of series they may watch are signed.
+  const { data: covers, error: coverError } = shown.length
+    ? await supabase
+        .from('series')
+        .select('id, cover_storage_id')
+        .in(
+          'id',
+          shown.map(({ id }) => id),
+        )
+    : { data: [], error: null }
+  if (coverError) throw coverError
+  const coverById = new Map(covers.map(({ id, cover_storage_id }) => [id, cover_storage_id]))
   return {
-    series: data.slice(0, PAGE).map((row): Found => ({
+    series: shown.map((row): Found => ({
       id: row.id,
       slug: row.slug,
       title: row.title,
       username: row.username,
       episodes: row.episode_count,
       duration: Number(row.total_seconds),
+      coverUrl: coverOf(coverById.get(row.id) ?? null),
     })),
     more: data.length > PAGE,
   }

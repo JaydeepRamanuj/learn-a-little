@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Drawing } from '@/components/library/drawing'
+import { PictureOr } from '@/components/library/drawing'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
@@ -79,7 +79,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<'/discove
                 className="group grid grid-cols-[7.75rem_minmax(0,1fr)] items-center gap-3.75 rounded-xl md:block"
               >
                 <div className="aspect-4/3 overflow-hidden rounded-xl transition-transform duration-200 md:mb-3.25 md:aspect-16/10 motion-safe:md:group-hover:-translate-y-1">
-                  <Drawing id={one.id} />
+                  <PictureOr url={one.coverUrl} id={one.id} lazy />
                 </div>
                 <div className="min-w-0">
                   <h2 className="mb-0.75 line-clamp-3 text-xl wrap-anywhere">{one.title}</h2>

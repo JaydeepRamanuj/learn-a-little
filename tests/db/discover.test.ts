@@ -43,7 +43,11 @@ test('finds by words of the title and the username together, and counts episodes
   request.client = looker.client
   const { series } = await discover({ query: `GLACIERS ${username.slice(0, 8)}` })
   expect(series).toEqual([
-    { id: ids[0], slug: expect.any(String), title: 'Glaciers of the north', username, episodes: 2, duration: 720 },
+    {
+      ...{ id: ids[0], slug: expect.any(String), title: 'Glaciers of the north', username },
+      // Without a picture of its own, it has its drawing.
+      ...{ episodes: 2, duration: 720, coverUrl: null },
+    },
   ])
   expect((await discover({ query: 'glaciers private' })).series).toEqual([])
 })

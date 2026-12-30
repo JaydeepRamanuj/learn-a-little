@@ -18,6 +18,8 @@ export interface SeriesSummary {
   isOwn: boolean
   /** Who shared it, for anyone but its owner. */
   sharer: string | null
+  /** The picture chosen for it, or null for its drawing. */
+  coverUrl: string | null
   episodes: Omit<EpisodeSummary, 'origin' | 'tags' | 'bytes'>[]
 }
 /**
@@ -55,6 +57,8 @@ export interface SeriesPage {
   slug: string
   title: string
   description: string
+  /** The picture chosen for it, or null for its drawing. */
+  coverUrl: string | null
   /** Not one they were invited to. */
   isOwn: boolean
   relation: Relation
@@ -100,6 +104,7 @@ export const originOf = (
   prompt: row?.prompt ?? '',
   generatedAt: row?.generated_at ?? '',
 })
+export const coverOf = (storageId: string | null) => (storageId ? storage.playbackUrl(storageId) : null)
 const summaryOf = (episode: {
   id: string
   title: string
@@ -112,7 +117,7 @@ const summaryOf = (episode: {
   title: episode.title,
   kind: episode.kind === 'audio' ? ('audio' as const) : ('video' as const),
   duration: episode.duration_seconds,
-  posterUrl: episode.poster_storage_id ? storage.playbackUrl(episode.poster_storage_id) : null,
+  posterUrl: coverOf(episode.poster_storage_id),
   ...progressOf(episode.progress),
 })
 
@@ -136,7 +141,7 @@ export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
   const supabase = await createClient()
   const { data, error } = await supabase
     .rpc('my_library')
-    .select(`id, slug, title, owner_id, episodes (${EPISODE_COLUMNS})`)
+    .select(`id, slug, title, owner_id, cover_storage_id, episodes (${EPISODE_COLUMNS})`)
     .order('position', { referencedTable: 'episodes' })
   if (error) {
     // A visitor without a session has no rights to it at all.
@@ -144,8 +149,9 @@ export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
     throw error
   }
   const names = await usernamesOf([...new Set(data.map(({ owner_id }) => owner_id).filter((id) => id !== person.id))])
-  return data.map(({ episodes, owner_id, ...series }) => ({
+  return data.map(({ episodes, owner_id, cover_storage_id, ...series }) => ({
     ...series,
+    coverUrl: coverOf(cover_storage_id),
     isOwn: owner_id === person.id,
     sharer: owner_id === person.id ? null : (names.get(owner_id) ?? null),
     onlyAudio: episodes.length > 0 && episodes.every((episode) => episode.kind === 'audio'),
@@ -161,7 +167,7 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
   const { data, error } = await supabase
     .from('series')
     .select(
-      `id, owner_id, slug, title, description, visibility, ${MATERIAL_COLUMNS},
+      `id, owner_id, slug, title, description, visibility, cover_storage_id, ${MATERIAL_COLUMNS},
        episodes (${EPISODE_COLUMNS}, episode_parts (bytes), episode_origins (${ORIGIN_COLUMNS}), episode_tags (tags (id, name)),
          ${CAPTURED_COLUMNS}, ${MATERIAL_COLUMNS})`,
     )
@@ -183,6 +189,7 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
   const shown = data.episodes.flatMap((episode) => shownNotes(episode, person.id))
   return {
     ...{ id: data.id, slug: data.slug, title: data.title, description: data.description },
+    coverUrl: coverOf(data.cover_storage_id),
     isOwn,
     relation,
     isPublic: data.visibility === 'public',
