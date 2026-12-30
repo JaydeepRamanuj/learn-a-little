@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { makeVideo } from '../helpers/media'
-import { test } from './library-person'
+import { seriesAction, test } from './library-person'
 import { button, isPlaying, noteBox, reaches, seconds } from './watching'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
@@ -62,7 +62,7 @@ test('an episode is studied without another app: watched, written about, found a
 
   await page.getByRole('link', { name: 'Building AI agents' }).click()
   const saving = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Export notes' }).click()
+  await seriesAction(page, 'Export notes')
   const text = readFileSync(await (await saving).path(), 'utf8')
   for (const part of [
     '# Building AI agents',

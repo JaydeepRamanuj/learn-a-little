@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import { admin, createEpisode, createSeries, must, type Person } from '../db/helpers'
-import { test } from './library-person'
+import { seriesAction, test } from './library-person'
 
 const rows = (page: Page) => page.getByRole('tabpanel').getByRole('list').first().locator('> li')
 const row = (page: Page, title: string) => rows(page).filter({ hasText: title })
@@ -216,7 +216,7 @@ test('the notes of a series are saved as one file', async ({ page, person }) => 
   )
   await page.goto(`/series/${slug}`)
   const saving = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Export notes' }).click()
+  await seriesAction(page, 'Export notes')
   const file = await saving
   expect(file.suggestedFilename()).toBe(`${slug}-notes.md`)
   expect(readFileSync(await file.path(), 'utf8')).toBe(

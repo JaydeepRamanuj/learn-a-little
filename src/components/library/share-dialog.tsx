@@ -42,18 +42,23 @@ import {
 
 interface Props {
   series: { id: string; title: string; isPublic: boolean }
+  /** Without a button of its own, it is opened by whoever holds `open`. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** Hides its own button, where a menu has it. */
+  triggerClassName?: string
   members: Member[]
   /** The admin may also invite by email, with a link that makes an account. */
   byEmail: boolean
 }
 
 /** Who can watch a series, and ways to let more people in: by username, everyone, and for the admin by email. */
-export function ShareDialog({ series, members, byEmail }: Props) {
+export function ShareDialog({ series, members, byEmail, open, onOpenChange, triggerClassName }: Props) {
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
-          <Button variant="outline">
+          <Button variant="outline" className={triggerClassName}>
             <UserPlus data-icon="inline-start" />
             Share
           </Button>

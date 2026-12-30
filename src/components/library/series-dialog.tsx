@@ -15,11 +15,18 @@ import { createSeries, updateSeries } from '@/server/series'
 export function SeriesDialog({
   series,
   trigger,
+  open: openFromOutside,
+  onOpenChange,
 }: {
   series?: { id: string; title: string; description: string }
   trigger: ReactElement
+  /** For a dialog opened from a menu as well as by its button. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = openFromOutside ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const { save, pending, message, clear } = useSave()
   const router = useRouter()
 

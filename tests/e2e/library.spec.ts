@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { admin, createEpisode, createPerson, createSeries, must, removePerson } from '../db/helpers'
 import { makeAudio, makeVideo } from '../helpers/media'
-import { filesOf, stored, test } from './library-person'
+import { filesOf, seriesAction, stored, test } from './library-person'
 
 let folder: string
 test.beforeAll(() => {
@@ -107,12 +107,12 @@ test('deleting a series says what goes with it, and its files leave storage', as
   const files = await filesOf(person)
   expect(files).toHaveLength(3)
 
-  await page.getByRole('main').getByRole('button', { name: 'Delete' }).click()
+  await seriesAction(page, 'Delete')
   const question = page.getByRole('alertdialog', { name: 'Delete “Short lived”?' })
   await expect(question).toContainText('Its 2 episodes are deleted too')
   await question.getByRole('button', { name: 'Keep it' }).click()
   await expect(question).toBeHidden()
-  await page.getByRole('main').getByRole('button', { name: 'Delete' }).click()
+  await seriesAction(page, 'Delete')
   await question.getByRole('button', { name: 'Delete series' }).click()
   await expect(page).toHaveURL('/')
   await expect(page.getByText('Your library is empty')).toBeVisible()
@@ -279,7 +279,7 @@ test('a series and an episode can be renamed, and an episode deleted', async ({ 
   const series = await createSeries(person, 'Old name')
   for (const title of ['Keep', 'Drop']) await createEpisode(person, series.id, [60], title)
   await page.goto(`/series/${series.slug}`)
-  await page.getByRole('main').getByRole('button', { name: 'Edit' }).click()
+  await seriesAction(page, 'Edit')
   await page.getByLabel('Title').fill('New name')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'New name' })).toBeVisible()

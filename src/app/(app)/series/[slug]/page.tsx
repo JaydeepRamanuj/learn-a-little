@@ -1,19 +1,18 @@
-import { ChevronLeft, Download, Pencil, Play, Trash2 } from 'lucide-react'
+import { ChevronLeft, Download, Play } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { EpisodeStrip, SeriesTabs } from '@/components/capture/series-capture'
-import { DeleteDialog } from '@/components/library/delete-dialog'
-import { Drawing } from '@/components/library/drawing'
+import { PictureOr } from '@/components/library/drawing'
 import { EpisodeMenu } from '@/components/library/episode-menu'
+import { SeriesCover } from '@/components/library/picture'
 import { InLibrary } from '@/components/library/in-library'
 import { Reorderable } from '@/components/library/reorder'
-import { SeriesDialog } from '@/components/library/series-dialog'
-import { ShareDialog } from '@/components/library/share-dialog'
+import { SeriesActions } from '@/components/library/series-actions'
 import { DownloadStatus } from '@/components/offline/download'
 import { TaggedRow, TagFilterBar, TagFilterProvider, TagList } from '@/components/tags/filter'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { AddEpisodesButton } from '@/components/uploads/uploads'
 import { nextInSeries } from '@/lib/progress/rules'
@@ -24,7 +23,6 @@ import { reorderEpisodes } from '@/server/episodes'
 import { getSeries, type EpisodeSummary } from '@/server/library'
 import { membersOf, othersKeepNotes } from '@/server/member-rows'
 import { isAppOwner, requirePerson } from '@/server/person'
-import { deleteSeries } from '@/server/series'
 import { listTags } from '@/server/tags'
 
 const seriesFor = cache(getSeries)
@@ -69,9 +67,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
         Library
       </Link>
       <div className="mb-6 grid items-center gap-4.5 md:mb-8 md:grid-cols-[18.75rem_minmax(0,1fr)] md:gap-8">
-        <div className="aspect-16/8 overflow-hidden rounded-2xl md:aspect-16/10">
-          <Drawing id={series.id} />
-        </div>
+        <SeriesCover series={series} mayChange={isOwn} />
         <div>
           <h1 className="wrap-anywhere">{series.title}</h1>
           {series.sharer && (
@@ -87,54 +83,40 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
           )}
           <div className="mt-4.5 flex flex-wrap gap-2.5">
             {next && (
-              <>
-                <Link href={`/watch/${next.id}`} className={buttonVariants()}>
-                  <Play data-icon="inline-start" className="fill-current" />
-                  {next.position > 0 && !next.finished ? 'Resume' : 'Play'} episode {episodes.indexOf(next) + 1}
-                </Link>
-                {isOwn && <AddEpisodesButton variant="outline" />}
-              </>
+              <Link href={`/watch/${next.id}`} className={buttonVariants()}>
+                <Play data-icon="inline-start" className="fill-current" />
+                {next.position > 0 && !next.finished ? 'Resume' : 'Play'} episode {episodes.indexOf(next) + 1}
+              </Link>
             )}
-            {isOwn && (
-              <ShareDialog
-                series={{ id: series.id, title: series.title, isPublic: series.isPublic }}
+            {isOwn ? (
+              <SeriesActions
+                series={{
+                  id: series.id,
+                  slug: series.slug,
+                  title: series.title,
+                  description: series.description,
+                  isPublic: series.isPublic,
+                }}
                 members={members}
                 // Inviting by email stays the admin's.
                 byEmail={runsApp}
+                withAddButton={!!next}
+                deleteText={
+                  <>
+                    {what}
+                    {others.inSeries && ' So are the notes that others keep in it.'} This can&apos;t be undone.
+                  </>
+                }
               />
-            )}
-            {series.relation !== 'own' && (
-              <InLibrary series={{ id: series.id, title: series.title }} relation={series.relation} />
-            )}
-            <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }))}>
-              <Download data-icon="inline-start" />
-              Export notes
-            </a>
-            {isOwn && (
+            ) : (
               <>
-                <SeriesDialog
-                  series={{ id: series.id, title: series.title, description: series.description }}
-                  trigger={
-                    <Button variant="outline">
-                      <Pencil data-icon="inline-start" className="max-sm:hidden" />
-                      Edit
-                    </Button>
-                  }
-                />
-                <DeleteDialog
-                  trigger={
-                    <Button variant="outline">
-                      <Trash2 data-icon="inline-start" className="max-sm:hidden" />
-                      Delete
-                    </Button>
-                  }
-                  title={`Delete “${series.title}”?`}
-                  action="Delete series"
-                  onDelete={deleteSeries.bind(null, series.id)}
-                >
-                  {what}
-                  {others.inSeries && ' So are the notes that others keep in it.'} This can&apos;t be undone.
-                </DeleteDialog>
+                {series.relation !== 'own' && (
+                  <InLibrary series={{ id: series.id, title: series.title }} relation={series.relation} />
+                )}
+                <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }))}>
+                  <Download data-icon="inline-start" />
+                  Export notes
+                </a>
               </>
             )}
           </div>
@@ -220,7 +202,7 @@ function EpisodeRow({
     <TaggedRow
       episodeId={id}
       tags={tags}
-      className="grid grid-cols-[5.75rem_minmax(0,1fr)_auto] items-start gap-x-3.25 gap-y-1 py-3.25 md:grid-cols-[7.5rem_minmax(0,1fr)_auto] md:items-center md:gap-x-4 lg:grid-cols-[8.25rem_minmax(0,1fr)_13.75rem_auto] lg:gap-x-5"
+      className="grid grid-cols-[5.75rem_minmax(0,1fr)_auto] items-start gap-x-3.25 gap-y-1 py-3.25 md:grid-cols-[7.5rem_minmax(0,1fr)_auto] md:gap-x-4 lg:grid-cols-[8.25rem_minmax(0,1fr)_13.75rem_auto] lg:gap-x-5"
     >
       {/* The title is the link people meet; this one only makes the picture work too. */}
       <Link
@@ -229,13 +211,7 @@ function EpisodeRow({
         aria-hidden="true"
         className="row-span-2 block aspect-video overflow-hidden rounded-lg bg-muted lg:row-span-1"
       >
-        {posterUrl ? (
-          // Straight from storage: next/image would send it through our own server.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={posterUrl} alt="" loading="lazy" className="size-full object-cover" />
-        ) : (
-          <Drawing id={id} />
-        )}
+        <PictureOr url={posterUrl} id={id} lazy />
       </Link>
       <div className="min-w-0">
         <Link
@@ -255,7 +231,7 @@ function EpisodeRow({
       </div>
       <div className="col-start-3 row-start-1 lg:col-start-4">
         <EpisodeMenu
-          episode={{ id, title, bytes: episode.bytes, origin: episode.origin, tags }}
+          episode={{ id, title, bytes: episode.bytes, origin: episode.origin, tags, posterUrl }}
           series={series}
           alone={alone}
           mayChange={mayChange}

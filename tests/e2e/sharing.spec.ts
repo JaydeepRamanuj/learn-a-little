@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { admin, createGuest, createSeries, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
-import { addEpisode, signIn } from './library-person'
+import { addEpisode, seriesAction, signIn } from './library-person'
 
 let folder: string
 let video: string
@@ -43,7 +43,7 @@ test('a series shared by username, then with everyone, then private again, comes
 
     await signIn(page, sharer)
     await page.goto(`/series/${series.slug}`)
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     const dialog = page.getByRole('dialog', { name: 'Share this series' })
     await expect(dialog.getByLabel('Invite by email')).toBeHidden()
     await dialog.getByLabel('Share with someone').pressSequentially(friendName.slice(0, 9))
@@ -108,7 +108,7 @@ test('a series shared by username, then with everyone, then private again, comes
     await friends.waitForURL((url) => url.pathname === '/')
     await expect(friends.getByText('Your library is empty')).toBeVisible()
     await page.reload()
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     await expect(page.getByRole('dialog', { name: 'Share this series' })).not.toContainText(friendName)
   } finally {
     for (const person of [sharer, friend, stranger]) await removePerson(person)

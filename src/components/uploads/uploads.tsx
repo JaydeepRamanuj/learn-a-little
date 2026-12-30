@@ -13,6 +13,9 @@ import { browserSteps } from './steps'
 
 const Uploads = createContext<{ open: () => void; left: number } | null>(null)
 
+/** Opens the file picker for new episodes, as the Add episodes button does. */
+export const useAddEpisodes = () => use(Uploads)!.open
+
 /** Holds the uploads above the pages, so that they go on while someone looks around in the app. */
 export function UploadsProvider({
   series,

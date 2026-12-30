@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
 import { admin, createGuest, createSeries, invite, letIn, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
-import { addEpisode, signIn, test } from './library-person'
+import { addEpisode, seriesAction, signIn, test } from './library-person'
 import { button, isPlaying, noteBox, reaches } from './watching'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
@@ -41,7 +41,7 @@ test('someone goes from the link to watching, with notes of their own and nothin
   const { shared, secret, episode } = await twoSeries(person)
   const email = `new-${randomUUID()}@example.com`
   await page.goto(`/series/${shared.slug}`)
-  await page.getByRole('button', { name: 'Share' }).click()
+  await seriesAction(page, 'Share')
   const dialog = page.getByRole('dialog', { name: 'Share this series' })
   await dialog.getByLabel('Invite by email').fill(email)
   await dialog.getByRole('button', { name: 'Invite', exact: true }).click()
@@ -112,7 +112,7 @@ test('someone goes from the link to watching, with notes of their own and nothin
     await stranger.context().close()
 
     await page.reload()
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     await expect(row.getByText('Can watch')).toBeVisible()
   } finally {
     await theirs.context().close()
@@ -143,7 +143,7 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await expect(theirs.getByText('Owner wrote this')).toBeHidden()
 
     await page.goto(`/series/${shared.slug}`)
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     const row = page.getByRole('dialog').getByRole('listitem').filter({ hasText: guest.email })
     await row.getByRole('switch', { name: 'Show them my notes' }).click()
     await expect
@@ -184,7 +184,7 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await page.getByRole('menuitem', { name: 'Delete' }).click()
     await expect(page.getByRole('alertdialog')).toContainText('So are the notes that others keep in it.')
     await page.getByRole('button', { name: 'Keep it' }).click()
-    await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click()
+    await seriesAction(page, 'Delete')
     await expect(page.getByRole('alertdialog')).toContainText('So are the notes that others keep in it.')
     await page.getByRole('button', { name: 'Keep it' }).click()
 
@@ -230,7 +230,7 @@ test('an invitation can be renewed and taken back, by keyboard too, and is only 
   const theirs = await otherDevice(browser, page)
   try {
     await page.goto(`/series/${shared.slug}`)
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     const dialog = page.getByRole('dialog', { name: 'Share this series' })
     await dialog.getByLabel('Invite by email').fill(guest.email)
     await page.keyboard.press('Enter')
