@@ -39,17 +39,21 @@ export async function membersOf(seriesId: string, now = new Date()): Promise<Mem
   }))
 }
 
-/** Whether anyone else ever watched it. What someone wrote is kept after they are removed, and goes with the series. */
-export async function wasShared(seriesId: string): Promise<boolean> {
+/**
+ * Whether anyone else keeps notes in the series, and in which of its episodes: invited, shared with by name, or who
+ * watched it while it was public. Their notes go with it, and only its owner gets an answer. Notes of those who lost
+ * access since count too: they are kept for when they get it back.
+ */
+export async function othersKeepNotes(seriesId: string, episodeIds: string[]) {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('series_members')
-    .select('id')
-    .eq('series_id', seriesId)
-    .not('accepted_at', 'is', null)
-    .limit(1)
-  if (error) throw error
-  return data.length > 0
+  const ask = async (episodeId?: string) => {
+    const { data, error } = await supabase.rpc('others_keep_notes', { p_series_id: seriesId, p_episode_id: episodeId })
+    if (error) throw error
+    return data
+  }
+  const inSeries = await ask()
+  const inEpisodes = inSeries ? await Promise.all(episodeIds.map((id) => ask(id))) : []
+  return { inSeries, episodes: new Set(episodeIds.filter((_, index) => inEpisodes[index])) }
 }
 
 export interface Invitation {

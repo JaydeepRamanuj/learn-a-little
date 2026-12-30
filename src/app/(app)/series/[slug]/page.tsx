@@ -7,6 +7,7 @@ import { EpisodeStrip, SeriesTabs } from '@/components/capture/series-capture'
 import { DeleteDialog } from '@/components/library/delete-dialog'
 import { Drawing } from '@/components/library/drawing'
 import { EpisodeMenu } from '@/components/library/episode-menu'
+import { InLibrary } from '@/components/library/in-library'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
 import { ShareDialog } from '@/components/library/share-dialog'
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { askable } from '@/server/ask'
 import { reorderEpisodes } from '@/server/episodes'
 import { getSeries, type EpisodeSummary } from '@/server/library'
-import { membersOf, wasShared } from '@/server/member-rows'
+import { membersOf, othersKeepNotes } from '@/server/member-rows'
 import { isAppOwner, requirePerson } from '@/server/person'
 import { deleteSeries } from '@/server/series'
 import { listTags } from '@/server/tags'
@@ -38,9 +39,17 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   const [series, tags] = await Promise.all([params.then(({ slug }) => seriesFor(slug)), listTags()])
   if (!series) notFound()
   const { episodes, isOwn } = series
-  const [canBeAsked, members, othersToo, runsApp] = isOwn
-    ? await Promise.all([askable(series.id), membersOf(series.id), wasShared(series.id), isAppOwner()])
-    : [null, [], false, false]
+  const [canBeAsked, members, others, runsApp] = isOwn
+    ? await Promise.all([
+        askable(series.id),
+        membersOf(series.id),
+        othersKeepNotes(
+          series.id,
+          episodes.map(({ id }) => id),
+        ),
+        isAppOwner(),
+      ])
+    : [null, [], { inSeries: false, episodes: new Set<string>() }, false]
   const next = nextInSeries(episodes)
   const what =
     episodes.length === 0
@@ -65,6 +74,12 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
         </div>
         <div>
           <h1 className="wrap-anywhere">{series.title}</h1>
+          {series.sharer && (
+            <p className="mt-1 wrap-anywhere text-muted-foreground">
+              {series.relation === 'shared' ? 'Shared with you by ' : 'Shared with everyone by '}
+              <span className="font-medium text-foreground">{series.sharer}</span>
+            </p>
+          )}
           {series.description && (
             <p className="mt-2.5 max-w-[56ch] wrap-anywhere whitespace-pre-line text-muted-foreground">
               {series.description}
@@ -80,8 +95,17 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                 {isOwn && <AddEpisodesButton variant="outline" />}
               </>
             )}
-            {/* Inviting by email stays the admin's. */}
-            {isOwn && runsApp && <ShareDialog series={{ id: series.id, title: series.title }} members={members} />}
+            {isOwn && (
+              <ShareDialog
+                series={{ id: series.id, title: series.title, isPublic: series.isPublic }}
+                members={members}
+                // Inviting by email stays the admin's.
+                byEmail={runsApp}
+              />
+            )}
+            {series.relation !== 'own' && (
+              <InLibrary series={{ id: series.id, title: series.title }} relation={series.relation} />
+            )}
             <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }))}>
               <Download data-icon="inline-start" />
               Export notes
@@ -109,7 +133,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                   onDelete={deleteSeries.bind(null, series.id)}
                 >
                   {what}
-                  {othersToo && ' So are the notes of the people you invited.'} This can&apos;t be undone.
+                  {others.inSeries && ' So are the notes that others keep in it.'} This can&apos;t be undone.
                 </DeleteDialog>
               </>
             )}
@@ -162,7 +186,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                     alone={episodes.length === 1}
                     series={series.title}
                     mayChange={isOwn}
-                    othersToo={othersToo}
+                    othersToo={others.episodes.has(episode.id)}
                   />
                 ))}
               </ol>

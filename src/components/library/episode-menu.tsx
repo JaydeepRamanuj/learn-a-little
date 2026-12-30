@@ -43,7 +43,7 @@ export function EpisodeMenu({
   alone: boolean
   /** Someone who was invited can only download it. */
   mayChange: boolean
-  /** People who were invited may have notes in it. */
+  /** Others keep notes in it. */
   othersToo: boolean
 }) {
   const { downloads } = useDevice()
@@ -145,7 +145,7 @@ export function EpisodeMenu({
             }}
           >
             Its file, its materials, your progress, your notes and where it came from are deleted too.
-            {othersToo && ' So are the notes of the people you invited.'} This can&apos;t be undone.
+            {othersToo && ' So are the notes that others keep in it.'} This can&apos;t be undone.
           </DeleteDialog>
         </>
       )}

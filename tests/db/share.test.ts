@@ -8,7 +8,7 @@ import { hashOf } from '@/lib/token-hash'
 import { invite as inviteAction, removeMember, renewInvitation, showMyNotes } from '@/server/share'
 import { join, joinSignedIn } from '@/server/join'
 import { getSeries, listSeries } from '@/server/library'
-import { membersOf, readInvitation, wasShared } from '@/server/member-rows'
+import { membersOf, othersKeepNotes, readInvitation } from '@/server/member-rows'
 import { episodeContext, listEpisodes } from '@/server/mcp'
 import { search } from '@/server/search'
 import { storageReport } from '@/server/storage-usage'
@@ -377,7 +377,7 @@ describe('someone who was let in', () => {
     expect(await (await get(capture.GET)).json()).toMatchObject({ items: [], missing: [episode, privateEpisode] })
     as(owner.client)
     // Their notes would go with the series, so its owner is told.
-    expect(await wasShared(series.id)).toBe(true)
+    expect(await othersKeepNotes(series.id, [episode])).toEqual({ inSeries: true, episodes: new Set([episode]) })
     as(guest.client)
     expect(must(await admin.from('notes').select('body_md').eq('owner_id', guest.id))).toEqual([
       { body_md: 'My zebra' },

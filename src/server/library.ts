@@ -136,7 +136,7 @@ export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
   const supabase = await createClient()
   const { data, error } = await supabase
     .rpc('my_library')
-    .select(`id, slug, title, owner_id, position, episodes (${EPISODE_COLUMNS})`)
+    .select(`id, slug, title, owner_id, episodes (${EPISODE_COLUMNS})`)
     .order('position', { referencedTable: 'episodes' })
   if (error) {
     // A visitor without a session has no rights to it at all.
@@ -144,7 +144,7 @@ export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
     throw error
   }
   const names = await usernamesOf([...new Set(data.map(({ owner_id }) => owner_id).filter((id) => id !== person.id))])
-  return data.map(({ episodes, owner_id, position: _, ...series }) => ({
+  return data.map(({ episodes, owner_id, ...series }) => ({
     ...series,
     isOwn: owner_id === person.id,
     sharer: owner_id === person.id ? null : (names.get(owner_id) ?? null),

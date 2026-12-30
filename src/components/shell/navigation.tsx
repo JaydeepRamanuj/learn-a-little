@@ -1,6 +1,6 @@
 'use client'
 
-import { History, MonitorPlay, Settings } from 'lucide-react'
+import { Compass, History, MonitorPlay, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Fragment } from 'react'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 /** Only screens that exist. */
 const SCREENS = [
   { href: '/', label: 'Library', icon: MonitorPlay, inside: ['/series', '/watch', '/quiz'] },
+  { href: '/discover', label: 'Discover', icon: Compass, inside: [] as string[] },
   { href: '/review', label: 'Review', icon: History, inside: [] as string[] },
   { href: '/settings', label: 'Settings', icon: Settings, inside: [] as string[] },
 ]

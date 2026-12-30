@@ -8,7 +8,7 @@ import { SeriesDialog } from '@/components/library/series-dialog'
 import { WeeklyGoal } from '@/components/library/weekly-goal'
 import { DueForReview } from '@/components/review/due'
 import { LogoMark } from '@/components/shell/logo'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
@@ -26,6 +26,8 @@ export default async function LibraryPage() {
   const person = await requirePerson()
   const series = await listSeries()
   const next = continueWatching(series)
+  const own = series.filter(({ isOwn }) => isOwn)
+  const others = series.filter(({ isOwn }) => !isOwn)
   const [captured, unclear, due, dueNext, day, week, { weeklyGoalMinutes }] = await Promise.all([
     next ? capturedIn(next.episode.id, person.id) : [],
     latestUnclear(),
@@ -67,28 +69,54 @@ export default async function LibraryPage() {
             </EmptyMedia>
             <EmptyTitle className="text-xl font-semibold">Your library is empty</EmptyTitle>
             <EmptyDescription className="text-base">
-              Make a series, then add its episodes. They will be here, ready to continue where you stopped.
+              Make a series, then add its episodes. They will be here, ready to continue where you stopped. Or find one
+              that others shared in Discover.
             </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>{newSeries}</EmptyContent>
+          <EmptyContent className="flex-row flex-wrap justify-center">
+            {newSeries}
+            <Link href="/discover" className={cn(buttonVariants({ variant: 'outline' }))}>
+              Discover
+            </Link>
+          </EmptyContent>
         </Empty>
       ) : (
-        <section aria-labelledby="your-series">
-          <Reorderable
-            heading={<h2 id="your-series">Your series</h2>}
-            action={newSeries}
-            items={series.filter(({ isOwn }) => isOwn).map(({ id, title }) => ({ id, title }))}
-            save={reorderSeries}
-          >
-            <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">
-              {series.map((one) => (
-                <li key={one.id}>
-                  <SeriesCard series={one} />
-                </li>
-              ))}
-            </ul>
-          </Reorderable>
-        </section>
+        <>
+          <section aria-labelledby="your-series">
+            <Reorderable
+              heading={<h2 id="your-series">Your series</h2>}
+              action={newSeries}
+              items={own.map(({ id, title }) => ({ id, title }))}
+              save={reorderSeries}
+            >
+              {own.length ? (
+                <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">
+                  {own.map((one) => (
+                    <li key={one.id}>
+                      <SeriesCard series={one} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground">None yet. Make a series to add videos of your own.</p>
+              )}
+            </Reorderable>
+          </section>
+          {others.length > 0 && (
+            <section aria-labelledby="shared-with-you" className="mt-9 md:mt-13">
+              <div className="mb-3.5 flex min-h-11 items-center md:mb-5">
+                <h2 id="shared-with-you">Shared with you</h2>
+              </div>
+              <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">
+                {others.map((one) => (
+                  <li key={one.id}>
+                    <SeriesCard series={one} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
       {series.some(({ episodes }) => episodes.length > 0) && <WeeklyGoal seconds={week} goal={weeklyGoalMinutes} />}
     </>
@@ -155,6 +183,7 @@ function SeriesCard({ series }: { series: SeriesSummary }) {
       </div>
       <div>
         <h3 className="mb-0.75 line-clamp-3 text-xl wrap-anywhere">{series.title}</h3>
+        {series.sharer && <p className="text-sm wrap-anywhere">by {series.sharer}</p>}
         <p className="text-sm text-muted-foreground">{countOf(series)}</p>
         {progress !== null && (
           <Progress value={Math.round(progress * 100)} aria-label={`Progress in ${series.title}`} className="mt-2.75" />
