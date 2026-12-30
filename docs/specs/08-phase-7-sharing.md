@@ -13,10 +13,14 @@ Sharing is view-only. "Everyone" means everyone with an account, never the open 
 | `series.visibility text not null default 'private'`, `'private'` or `'public'` | Only the owner of the series changes it |
 | `series_saves (owner_id, series_id, created_at)`, unique together | Own rows only. Only for a series one can see and doesn't own |
 | `series_members.invited_email` may be null | Null for someone shared with by username. A row has an email or a user |
+| `series.public_since timestamptz` (as built) | Set by a trigger when it is made public; Discover's order (D167) |
+| `series_members.token_hash` may be null (as built) | Null exactly when the email is: a username share has no link |
 
 - `can_view_series` also lets in every active person when the series is public.
 - `in_my_library(series_id)`: own, or shared with me, or saved and still visible. The library, "continue watching" and `search_all` use it. Being *allowed* to see a public series doesn't put it anywhere.
-- The library shows own series first, in their order, then the others. Only own series can be reordered.
+- The library shows own series first, in their order, then the others, by title (D164). Only own series can be reordered.
+- A series is in a library for one reason: what is shared by name can't also be added, and sharing by name replaces a save (D165).
+- While its owner's account is turned off, a series isn't shared with everyone (D166).
 
 ## Sharing with a person
 

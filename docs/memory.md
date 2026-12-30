@@ -137,3 +137,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-30: A browser's AAC frames make each part about 10 ms longer in sound than in picture. Ten minutes in two parts came out 600.02 seconds long.
 - 2026-12-30: Playwright's `setInputFiles` with a path hands the path to the browser, which reads the file while uploading. Delete the folder only after the upload is done.
 - 2026-12-30: A new migration's name must sort after the last pushed one; `supabase migration new` uses the clock, which can be earlier than names chosen by hand. Rename it.
+- 2026-12-30: A function that returns `setof public.series` can be read with embeds: `rpc('my_library').select('…, episodes (…)')`. `listSeries` does.
+- 2026-12-30: An insert with `ON CONFLICT DO NOTHING` (upsert with `ignoreDuplicates`) still runs the insert policy's check, so it fails where the policy refuses a second row. Look first, then insert.
+- 2026-12-30: Database test files run side by side, and a public series of one is visible to the people of all. A test that reads everything a person can see must leave out public series of others (`withoutPublic` in `every-table.test.ts`); Discover tests search by a username of their own.
+- 2026-12-30: Base UI's Combobox with answers from the server: `filter={null}`, and ignore `onInputValueChange` with reason `item-press`. Disabling its input while saving throws the focus to the page.
