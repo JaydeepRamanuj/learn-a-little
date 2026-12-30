@@ -9,7 +9,11 @@ A video over 100 MB can be added in the browser.
 
 ## State when you arrive
 
-_Written by the session before this one, for someone who has never seen this work._
+- Phase 7 is done (Outcome of handoff 20, D164 to D170). Everyone can own series, share them by username or with everyone, and add others' public series from `/discover`. Nothing about uploads changed: tickets need only one's own `owner_id` (session 19), and the 100 MB limit is where it was.
+- Who may watch a series is `can_view_series` (owner, shared by name or invitation, or public with an active owner). What is in a library is `in_my_library`; the library itself is `my_library()`, read by `listSeries`. An upload always goes into one's own series (`owns_series`), so the large-upload work doesn't touch sharing.
+- `tests/db/every-table.ts` has a case for every table; a new table fails `every-table.test.ts` and `share-grid.test.ts` until it has one. `somePublicSeries()` there makes one public series per test file. Database test files run side by side and see each other's public series: filter them out where a test reads everything (`withoutPublic`).
+- The baseline phone failure in `accounts.spec.ts:142` was the login page showing its notice twice; fixed. `capture.spec.ts:296` didn't fail this time.
+- `pnpm check` and `pnpm e2e` pass (329 passed, 7 skipped). First thing: read D149, D150 and the Outcome of handoff 17, then write the tests of task 1.
 
 ## Tasks
 
