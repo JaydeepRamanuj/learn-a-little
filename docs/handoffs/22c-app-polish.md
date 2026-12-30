@@ -79,4 +79,6 @@ Done. All six tasks, and phase 9 checked (`phase-check`).
 
 **Watch**: `offline.spec.ts` "a new version of the app takes the place of the old one" failed once in a full run and once in three under load; 6 of 6 alone, with and without the install script. It was timing-sensitive before (22b gave it more time).
 
+**CI**: two runs on this branch went red once each, on tests that pass locally. `ask.spec.ts` "…shown buttons and never a command" (phone): found and fixed. Base UI's tab list scrolls its chosen tab into view when it first counts its tabs, after the page is taken over; a press in those milliseconds began on the half-hidden Ask tab and ended on Materials. It failed 1 in 36 at the commit before this session too; with `openTab` waiting for the counted tabs, 40 of 40 pass. `share.spec.ts` "…later removes someone…" (laptop) once found "Your library is empty" twice, both hidden; 30 of 30 pass locally, cause not found.
+
 **Left out**: cropping pictures (not in this session).
