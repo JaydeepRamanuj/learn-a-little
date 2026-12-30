@@ -106,7 +106,8 @@ export function SeriesCover({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="absolute right-2.5 bottom-2.5 bg-background/90 backdrop-blur-sm"
+                  // Over any picture, light or dark.
+                  className="absolute right-2.5 bottom-2.5 bg-background/90 backdrop-blur-sm hover:bg-background dark:bg-background/90 dark:hover:bg-background"
                   aria-label="Picture of this series"
                   disabled={picture.busy}
                 />

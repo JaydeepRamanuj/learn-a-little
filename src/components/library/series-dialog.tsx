@@ -83,8 +83,8 @@ export function SeriesDialog({
             </Field>
             <DialogFooter>
               <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={pending}>
-                {pending ? 'Saving…' : series ? 'Save' : 'Create series'}
+              <Button type="submit" pending={pending}>
+                {series ? 'Save' : 'Create series'}
               </Button>
             </DialogFooter>
           </FieldGroup>

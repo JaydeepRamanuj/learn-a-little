@@ -119,14 +119,14 @@ export function AddTranscript({ adding }: { adding: Adding }) {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={busy} onClick={() => picker.current?.click()}>
+          <Button variant="outline" disabled={busy} pending={reading} onClick={() => picker.current?.click()}>
             <FileText data-icon="inline-start" />
-            {reading ? 'Adding…' : 'Add a subtitle file'}
+            Add a subtitle file
           </Button>
           {canListen && (
-            <Button variant="outline" disabled={busy} onClick={() => void listen()}>
+            <Button variant="outline" disabled={busy} pending={saving} onClick={() => void listen()}>
               <AudioLines data-icon="inline-start" />
-              {saving ? 'Saving…' : before ? `Go on transcribing (${before} of ${pieces.length} done)` : 'Transcribe'}
+              {before ? `Go on transcribing (${before} of ${pieces.length} done)` : 'Transcribe'}
             </Button>
           )}
           {canListen && before > 0 && !saving && (

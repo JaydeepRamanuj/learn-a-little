@@ -87,8 +87,8 @@ export function RegisterForm({ code: given }: { code: string }) {
           />
           <FieldDescription id="password-about">At least 10 characters.</FieldDescription>
         </Field>
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Making your account…' : 'Make my account'}
+        <Button type="submit" pending={pending}>
+          Make my account
         </Button>
       </FieldGroup>
     </form>

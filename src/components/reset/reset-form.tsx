@@ -47,8 +47,8 @@ export function ResetForm({ token, username }: { token: string; username: string
             At least 10 characters. Every other device is signed out.
           </FieldDescription>
         </Field>
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : 'Save and sign in'}
+        <Button type="submit" pending={pending}>
+          Save and sign in
         </Button>
       </FieldGroup>
     </form>

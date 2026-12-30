@@ -47,12 +47,7 @@ export function Transcript({
     return (
       <div role="alert" className="py-4">
         <p>{result.message}</p>
-        <Button
-          variant="outline"
-          className="mt-3"
-          disabled={trying}
-          onClick={() => startTrying(() => router.refresh())}
-        >
+        <Button variant="outline" className="mt-3" pending={trying} onClick={() => startTrying(() => router.refresh())}>
           Try again
         </Button>
       </div>

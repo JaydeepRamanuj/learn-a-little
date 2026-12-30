@@ -198,8 +198,8 @@ function RenameDialog({ episode, open, onOpenChange, returnFocusTo }: DialogProp
             </Field>
             <DialogFooter>
               <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={pending}>
-                {pending ? 'Saving…' : 'Save'}
+              <Button type="submit" pending={pending}>
+                Save
               </Button>
             </DialogFooter>
           </FieldGroup>

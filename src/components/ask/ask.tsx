@@ -119,8 +119,13 @@ export function Ask({
               enterKeyHint="send"
               autoComplete="off"
             />
-            {/* Not disabled while waiting: that would take the focus away from it. */}
-            <Button type="submit" aria-disabled={!!waitingFor || !question.trim()} className="aria-disabled:opacity-50">
+            {/* While it waits it keeps the focus: a disabled button would lose it. */}
+            <Button
+              type="submit"
+              pending={!!waitingFor}
+              aria-disabled={!question.trim() || undefined}
+              className="aria-disabled:opacity-50"
+            >
               <SendHorizontal data-icon="inline-start" />
               Ask
             </Button>
@@ -289,7 +294,7 @@ function Prepare({ episodes }: { episodes: string[] }) {
   }
   return (
     <>
-      <Button variant="outline" disabled={done !== null} onClick={() => void prepare()}>
+      <Button variant="outline" pending={done !== null} onClick={() => void prepare()}>
         {done === null
           ? 'Prepare for questions'
           : `Preparing${episodes.length > 1 ? ` ${done + 1} of ${episodes.length}` : ''}…`}

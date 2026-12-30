@@ -78,8 +78,8 @@ export function Codes({ codes, origin }: { codes: Code[]; origin: string }) {
           say={(value) => (value === 1 ? '1 day' : `${value} days`)}
         />
         <div>
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Making it…' : 'Make a code'}
+          <Button type="submit" pending={pending}>
+            Make a code
           </Button>
         </div>
         <FormMessage>{message}</FormMessage>
@@ -124,7 +124,6 @@ export function Codes({ codes, origin }: { codes: Code[]; origin: string }) {
                   }
                   title="Revoke this code?"
                   action="Revoke"
-                  busy="Revoking…"
                   returnFocusTo={returnTo}
                   onDelete={() => revokeCode(code.id)}
                   onDeleted={() => (returnTo.current = noteBox.current)}

@@ -89,7 +89,7 @@ function Row({ person, origin }: { person: Someone; origin: string }) {
             {person.disabled ? (
               <Button
                 variant="outline"
-                disabled={pending}
+                pending={pending}
                 aria-label={`Enable ${person.username}`}
                 onClick={() => save(() => setDisabled({ personId: person.id, disabled: false }))}
               >
@@ -104,7 +104,6 @@ function Row({ person, origin }: { person: Someone; origin: string }) {
                 }
                 title={`Disable ${person.username}?`}
                 action="Disable"
-                busy="Disabling…"
                 onDelete={() => setDisabled({ personId: person.id, disabled: true })}
               >
                 They can&rsquo;t sign in or use anything from now on, also where they are signed in already. Nothing of

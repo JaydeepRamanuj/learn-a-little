@@ -21,8 +21,6 @@ interface Props {
   /** What goes with it. */
   children: ReactNode
   action: string
-  /** On the button while it happens. */
-  busy?: string
   onDelete: () => Promise<Result>
   onDeleted?: () => void
 }
@@ -36,7 +34,6 @@ export function DeleteDialog({
   title,
   children,
   action,
-  busy = 'Deleting…',
   onDelete,
   onDeleted,
 }: Props & {
@@ -64,7 +61,7 @@ export function DeleteDialog({
           <AlertDialogCancel>Keep it</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            disabled={pending}
+            pending={pending}
             onClick={() =>
               save(onDelete, () => {
                 change(false)
@@ -72,7 +69,7 @@ export function DeleteDialog({
               })
             }
           >
-            {pending ? busy : action}
+            {action}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

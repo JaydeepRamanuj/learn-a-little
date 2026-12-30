@@ -63,8 +63,8 @@ export function LoginForm({ next, disabled = false }: { next: string; disabled?:
           </FieldLabel>
           <Input id="password" name="password" type="password" autoComplete="current-password" required />
         </Field>
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Signing in…' : 'Sign in'}
+        <Button type="submit" pending={pending}>
+          Sign in
         </Button>
       </FieldGroup>
     </form>

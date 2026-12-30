@@ -213,8 +213,8 @@ function NewSeries({ onMade }: { onMade: (series: TargetSeries) => void }) {
         </FieldLabel>
         <div className="flex gap-2">
           <Input id="new-series" name="title" maxLength={300} required autoComplete="off" />
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Making…' : 'Create'}
+          <Button type="submit" pending={pending}>
+            Create
           </Button>
         </div>
       </Field>

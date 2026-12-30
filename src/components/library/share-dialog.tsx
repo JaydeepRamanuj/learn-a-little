@@ -118,8 +118,8 @@ function People({ seriesId, members, byEmail }: { seriesId: string; members: Mem
                 maxLength={320}
                 required
               />
-              <Button type="submit" disabled={pending}>
-                {pending ? 'Inviting…' : 'Invite'}
+              <Button type="submit" pending={pending}>
+                Invite
               </Button>
             </div>
           </Field>
@@ -225,7 +225,7 @@ function Person({
         {!watching && (
           <Button
             variant="outline"
-            disabled={pending}
+            pending={pending}
             aria-label={`Make a new link for ${name}`}
             onClick={() => save(() => renewInvitation(id), onLink)}
           >
@@ -240,7 +240,6 @@ function Person({
           }
           title={watching ? `Remove ${name}?` : `Take back the invitation for ${name}?`}
           action={watching ? 'Remove' : 'Take it back'}
-          busy="Removing…"
           onDelete={() => removeMember(id)}
           onDeleted={onGone}
         >
@@ -388,8 +387,8 @@ function Everyone({ seriesId, isPublic }: { seriesId: string; isPublic: boolean 
           <FormMessage>{message}</FormMessage>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it private</AlertDialogCancel>
-            <AlertDialogAction disabled={pending} onClick={() => change(true)}>
-              {pending ? 'Sharing…' : 'Share with everyone'}
+            <AlertDialogAction pending={pending} onClick={() => change(true)}>
+              Share with everyone
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

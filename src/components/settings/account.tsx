@@ -44,8 +44,8 @@ export function UsernameChoice({ current }: { current: string }) {
             required
           />
         </Field>
-        <Button type="submit" variant="outline" disabled={pending || username.trim() === saved}>
-          {pending ? 'Saving…' : 'Save'}
+        <Button type="submit" variant="outline" pending={pending} disabled={username.trim() === saved}>
+          Save
         </Button>
       </div>
       <FieldDescription id="username-about">
@@ -108,8 +108,8 @@ export function PasswordChange() {
         </FieldDescription>
       </Field>
       <div>
-        <Button type="submit" variant="outline" disabled={pending}>
-          {pending ? 'Changing it…' : 'Change password'}
+        <Button type="submit" variant="outline" pending={pending}>
+          Change password
         </Button>
       </div>
       <FormMessage>{message}</FormMessage>

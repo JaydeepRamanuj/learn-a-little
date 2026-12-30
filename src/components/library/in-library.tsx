@@ -31,7 +31,6 @@ export function InLibrary({
         }
         title={`Leave “${series.title}”?`}
         action="Leave"
-        busy="Leaving…"
         onDelete={() => leaveSeries(series.id)}
         onDeleted={() => {
           toast.success(`You left “${series.title}”`)
@@ -47,7 +46,7 @@ export function InLibrary({
     <div className="flex flex-col gap-1">
       <Button
         variant={adding ? 'default' : 'outline'}
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           save(
             () => (adding ? addToLibrary(series.id) : removeFromLibrary(series.id)),
