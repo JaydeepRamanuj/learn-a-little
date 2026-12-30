@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils'
 export interface Typing {
   typed: () => void
   left: () => void
+  /** The sheet the box was in has closed. */
+  closed?: () => void
 }
 
 /**

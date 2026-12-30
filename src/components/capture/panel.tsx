@@ -190,7 +190,8 @@ export const Panel = memo(function Panel({
             onWriting(open)
             if (open) return
             // The box goes without losing the focus first, so it can't say so itself.
-            typing.left()
+            if (typing.closed) typing.closed()
+            else typing.left()
             if (!draft.getState().text.trim()) draft.set({ text: '', at: null })
           }}
         >
