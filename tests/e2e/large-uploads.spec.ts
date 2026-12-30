@@ -84,6 +84,8 @@ test('a video over the limit is made smaller here and becomes one episode that p
   // Nothing happens before it is asked for.
   expect(must(await admin.from('storage_deletions').select('storage_id').eq('owner_id', person.id))).toEqual([])
   await row.getByRole('button', { name: 'Make it smaller' }).click()
+  // That button goes away; the focus stays in the row.
+  await expect(row.getByRole('button', { name: 'Cancel long talk.mp4' })).toBeFocused()
   await expect(row).toContainText(/Making part 1 of 3|Sending part 1 of 3/)
   await expect(dialog).toContainText('Keep this tab open')
   await expect(row.getByRole('progressbar')).toBeVisible()
@@ -163,4 +165,24 @@ test('a video whose sound this browser can’t read is refused, not made silent'
   await expect(row).toContainText('This browser can’t make the sound of this video smaller. It would be left out.')
   await expect(row).toContainText(/pnpm ingest/)
   expect(await partsOf(person)).toEqual([])
+})
+
+test.describe('with the app kept on the device', () => {
+  test.use({ serviceWorkers: 'allow' })
+
+  test('the browser still starts making a file smaller', async ({ page, person }) => {
+    // The worker's first file reads its settings from its own address, which a kept copy would lose.
+    await page.evaluate(async () => void (await navigator.serviceWorker.ready))
+    await page.reload()
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+    const broken = join(folder, 'kept.mp4')
+    writeFileSync(broken, '')
+    truncateSync(broken, MEDIA_BYTES + 1)
+    const dialog = await openAdd(page, person)
+    await choose(page, broken)
+    const row = dialog.getByRole('listitem', { name: 'kept.mp4' })
+    await row.getByRole('button', { name: 'Make it smaller' }).click()
+    // Only the worker can tell.
+    await expect(row).toContainText('This browser can’t read this video')
+  })
 })

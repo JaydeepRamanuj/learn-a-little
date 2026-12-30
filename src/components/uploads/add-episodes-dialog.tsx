@@ -274,6 +274,8 @@ function QueueRow({
   const { status, step } = item
   const underway = status === 'waiting' || status === 'sending' || status === 'shrinking'
   const what = mediaKindOf(item.name, '')?.kind === 'audio' ? 'recording' : 'video'
+  // The button that was pressed goes away; this one stays.
+  const cancel = useRef<HTMLButtonElement>(null)
   const command = `pnpm ingest ./downloads --series ${item.series.slug}`
   return (
     <li className="py-2" aria-label={item.name}>
@@ -306,6 +308,7 @@ function QueueRow({
           variant="ghost"
           size="icon"
           className="text-muted-foreground"
+          ref={cancel}
           disabled={status === 'saving'}
           aria-label={underway ? `Cancel ${item.name}` : `Take ${item.name} off this list`}
           onClick={() => queue.remove(item.id)}
@@ -332,7 +335,13 @@ function QueueRow({
             Over {formatMegabytes(mediaLimit)}. It can be made smaller here, in parts. That takes a while, about a third
             of its length on a fast computer, and this tab has to stay open until it is done.
           </p>
-          <Button variant="outline" onClick={() => queue.shrink(item.id)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              cancel.current?.focus()
+              queue.shrink(item.id)
+            }}
+          >
             Make it smaller
           </Button>
         </div>

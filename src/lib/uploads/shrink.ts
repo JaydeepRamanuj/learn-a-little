@@ -62,10 +62,11 @@ export const shrinkFile: QueueSteps['shrink'] = async function* (file, { limit, 
   if (!canShrinkHere()) throw new CannotShrink('no-browser')
   const folder = `${PREFIX}${crypto.randomUUID()}`
   const worker = new Worker(new URL('./shrink.worker.ts', import.meta.url), { type: 'module', name: 'shrink' })
+  // At once: a worker that can't start says so straight away.
+  const next = listen(worker, signal)
   try {
     // What closed tabs left behind.
     await clearAway((name) => name !== folder)
-    const next = listen(worker, signal)
     worker.postMessage({ type: 'start', file, limit, folder } satisfies FromPage)
     for (;;) {
       const message = await next()
