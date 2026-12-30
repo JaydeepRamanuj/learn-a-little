@@ -9,6 +9,7 @@ import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { NoticeTimeZone } from '@/components/shell/time-zone'
 import { Toaster } from '@/components/ui/sonner'
 import { AddEpisodesButton, UploadsProvider } from '@/components/uploads/uploads'
+import { storage } from '@/lib/storage'
 import { listSeries } from '@/server/library'
 import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
 import { dueCount, today } from '@/server/questions'
@@ -26,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <OnDeviceProvider personId={person.id}>
       <UploadsProvider
         runsApp={runsApp}
+        mediaLimit={storage.limits.mediaBytes}
         series={series.filter(({ isOwn }) => isOwn).map(({ id, slug, title }) => ({ id, slug, title }))}
       >
         <SearchProvider>

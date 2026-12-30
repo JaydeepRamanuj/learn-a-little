@@ -47,7 +47,6 @@ test('a library is made from nothing: a series, two videos, and one that is too 
   await page.getByRole('button', { name: 'Create series' }).click()
   // Addresses are unique across everyone, so a new one has an ending.
   await expect(page).toHaveURL(/\/series\/building-ai-agents-[a-z2-9]{4}$/)
-  const slug = new URL(page.url()).pathname.split('/')[2]!
   await expect(page.getByRole('heading', { level: 1, name: 'Building AI agents' })).toBeVisible()
   await expect(page.getByText('Tools and memory.')).toBeVisible()
 
@@ -65,7 +64,8 @@ test('a library is made from nothing: a series, two videos, and one that is too 
   const files = dialog.getByRole('list', { name: 'Files' }).getByRole('listitem')
   await expect(files).toHaveCount(3)
   await expect(files.nth(1)).toContainText('142 MB')
-  await expect(files.nth(1)).toContainText(`pnpm ingest ./downloads --series ${slug}`)
+  // Made smaller only when asked, so nothing happens to it here.
+  await expect(files.nth(1)).toContainText('It can be made smaller here')
 
   // Closing the dialog stops nothing.
   await dialog.getByRole('button', { name: 'Close' }).last().click()

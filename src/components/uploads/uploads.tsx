@@ -17,14 +17,17 @@ const Uploads = createContext<{ open: () => void; left: number } | null>(null)
 export function UploadsProvider({
   series,
   runsApp,
+  mediaLimit,
   children,
 }: {
   series: TargetSeries[]
+  /** The largest video or recording that can be sent as it is. Larger ones are made smaller first. */
+  mediaLimit: number
   /** The admin is asked before storage gets full, and told the laptop command for a file that is too large. */
   runsApp: boolean
   children: ReactNode
 }) {
-  const [queue] = useState(() => new UploadQueue(browserSteps))
+  const [queue] = useState(() => new UploadQueue(browserSteps, mediaLimit))
   const items = useSyncExternalStore(
     queue.subscribe,
     () => queue.items,
@@ -72,7 +75,7 @@ export function UploadsProvider({
           setVisit(visit + 1)
           setOpen(true)
         },
-        left: items.filter(({ status }) => status === 'waiting' || status === 'sending' || status === 'saving').length,
+        left: items.filter(({ status }) => ['waiting', 'sending', 'shrinking', 'saving'].includes(status)).length,
       }}
     >
       {children}
@@ -86,6 +89,7 @@ export function UploadsProvider({
         items={items}
         room={room}
         runsApp={runsApp}
+        mediaLimit={mediaLimit}
       />
     </Uploads>
   )
