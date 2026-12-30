@@ -24,7 +24,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 14 | [offline](14-offline.md) | done | 4a7c897 |
 | 15 | [share](15-share.md) | done | fc69ed0 |
 | 16 | [release](16-release.md) | done | dcddaa6 |
-| 17 | [shrink trial](17-shrink-trial.md) | done | see git log |
+| 17 | [shrink trial](17-shrink-trial.md) | done | 3636fe1 |
 | 18 | [accounts](18-accounts.md) | planned | |
 | 19 | [own libraries](19-own-libraries.md) | planned | |
 | 20 | [sharing and Discover](20-sharing-and-discover.md) | planned | |
