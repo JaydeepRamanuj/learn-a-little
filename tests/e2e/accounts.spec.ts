@@ -55,7 +55,7 @@ test('a friend with a code makes an account, signs out and signs in again', asyn
     await expect(friend.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
 
     // A library of their own, with a first episode uploaded from this device.
-    await expect(friend.getByText('Your library is empty')).toBeVisible()
+    await expect(friend.getByRole('main').getByText('Your library is empty')).toBeVisible()
     await friend.getByRole('main').getByRole('button', { name: 'New series' }).click()
     await friend.getByLabel('Title').fill('Physics')
     await friend.getByRole('button', { name: 'Create series' }).click()

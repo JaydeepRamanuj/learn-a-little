@@ -14,7 +14,7 @@ The branch is ready for the owner to merge and deploy over the running app, and 
 - New in 22c that an upgrade touches: an inline script in `src/app/layout.tsx` (`next/script`, `beforeInteractive`) that catches the browser's install offer; `src/server/pictures.ts`; `Button`'s `pending`. Nothing new to configure.
 - The `security-review` skill runs `git diff origin/HEAD...`, which this clone has no `origin/HEAD` for. Run `git remote set-head origin main` first, or review `git diff origin/main...HEAD` by hand.
 - `offline.spec.ts` "a new version of the app takes the place of the old one" flakes under load (about 1 in 3 with 4 workers, 0 in 6 alone). If CI shows it red, run it again alone before suspecting the code.
-- `share.spec.ts` "the owner shows their notes, and later removes someone…" once failed in CI with "Your library is empty" found twice, both hidden, on the removed person's page after `goto('/')`. Not reproduced locally (30 of 30). If it comes back, look at what renders the library page twice.
+- A text found twice right after a load is React's streamed copy, hidden outside `main` until it is swapped in. Look for it inside `getByRole('main')` (22c did so for "Your library is empty").
 - To look at screens yourself: `pnpm start --port 3200` after a build, with `STORAGE_DRIVER=local`. A later `pnpm e2e` rebuilds `.next`, and a server started before it then serves pages without their CSS: restart it.
 - First thing: `start-session`, then the live tests, then specs 07 to 10 against the code.
 

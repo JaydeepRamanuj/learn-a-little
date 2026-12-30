@@ -40,7 +40,7 @@ test('a library is made from nothing: a series, two videos, and one that is too 
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
   page.on('pageerror', (error) => problems.push(error.message))
 
-  await expect(page.getByText('Your library is empty')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Your library is empty')).toBeVisible()
   await page.getByRole('main').getByRole('button', { name: 'New series' }).click()
   await page.getByLabel('Title').fill('Building AI agents')
   await page.getByLabel('What it is about').fill('Tools and memory.')
@@ -115,7 +115,7 @@ test('deleting a series says what goes with it, and its files leave storage', as
   await seriesAction(page, 'Delete')
   await question.getByRole('button', { name: 'Delete series' }).click()
   await expect(page).toHaveURL('/')
-  await expect(page.getByText('Your library is empty')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Your library is empty')).toBeVisible()
   await expect.poll(() => filesOf(person)).toEqual([])
   for (const file of files) await expect(stored.confirmUpload(file)).rejects.toThrow()
 })

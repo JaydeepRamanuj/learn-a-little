@@ -18,6 +18,8 @@ test.afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
 /** Chooses a picture from the menu item that opens the file picker. */
 async function choosePicture(page: Page, open: () => Promise<void>) {
+  // The menu before may still be closing; one opened over it can end up under the page.
+  await expect(page.getByRole('menu')).toHaveCount(0)
   const picker = page.waitForEvent('filechooser')
   await open()
   await page.getByRole('menuitem', { name: 'Change picture' }).click()

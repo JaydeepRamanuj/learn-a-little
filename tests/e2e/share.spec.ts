@@ -189,7 +189,7 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await page.getByRole('button', { name: 'Keep it' }).click()
 
     await theirs.goto('/')
-    await expect(theirs.getByText('Your library is empty')).toBeVisible()
+    await expect(theirs.getByRole('main').getByText('Your library is empty')).toBeVisible()
     await expect
       .poll(() =>
         theirs.evaluate(async () => {
