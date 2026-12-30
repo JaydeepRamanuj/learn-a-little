@@ -16,8 +16,8 @@ import {
   useTransition,
   type KeyboardEvent,
 } from 'react'
-import { CopyButton } from '@/components/copy-button'
 import type { WatchSession } from '@/components/player/session'
+import { AddTranscript, type Adding } from '@/components/transcript/add-transcript'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -33,12 +33,12 @@ export type Lines = Promise<Result<Segment[]>>
 export function Transcript({
   lines,
   session,
-  command,
+  adding,
 }: {
   lines: Lines
   session: WatchSession
-  /** Makes a transcript for this episode. Left out for who can't. */
-  command: string | undefined
+  /** How the owner can give the episode a transcript. Left out for everyone else. */
+  adding: Adding | undefined
 }) {
   const result = use(lines)
   const router = useRouter()
@@ -58,14 +58,10 @@ export function Transcript({
       </div>
     )
   if (!result.data.length)
-    return !command ? (
-      <p className="py-4 text-muted-foreground">No transcript yet.</p>
+    return adding ? (
+      <AddTranscript adding={adding} />
     ) : (
-      <div className="space-y-3 py-4">
-        <p className="text-muted-foreground">No transcript yet. This makes one, on your laptop:</p>
-        <code className="block rounded-lg bg-muted p-3 text-sm wrap-anywhere">{command}</code>
-        <CopyButton text={command} label="Copy command" />
-      </div>
+      <p className="py-4 text-muted-foreground">No transcript yet. The owner of this series can add one.</p>
     )
   return <LineList lines={result.data} session={session} />
 }

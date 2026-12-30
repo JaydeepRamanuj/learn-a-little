@@ -3,6 +3,7 @@
 import { memo, Suspense, useRef, useSyncExternalStore, type RefObject } from 'react'
 import type { WatchSession } from '@/components/player/session'
 import { Materials } from '@/components/materials/materials'
+import type { Adding } from '@/components/transcript/add-transcript'
 import { Transcript, TranscriptLoading, type Lines } from '@/components/transcript/transcript'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -32,7 +33,7 @@ export const Panel = memo(function Panel({
   pictures,
   frames,
   transcript,
-  transcribe,
+  adding,
   session,
   onGo,
   store,
@@ -56,8 +57,8 @@ export const Panel = memo(function Panel({
   pictures: Record<string, string>
   frames: Frames
   transcript: Lines
-  /** The command that makes a transcript, for who can run it. */
-  transcribe: string | undefined
+  /** How the owner can give the episode a transcript. */
+  adding: Adding | undefined
   session: WatchSession
   /** To the time of a note or an unclear moment. */
   onGo: (seconds: number) => void
@@ -116,7 +117,7 @@ export const Panel = memo(function Panel({
           </TabsContent>
           <TabsContent value="transcript" className="flex min-h-0 flex-col lg:px-4.5">
             <Suspense fallback={<TranscriptLoading />}>
-              <Transcript lines={transcript} session={session} command={transcribe} />
+              <Transcript lines={transcript} session={session} adding={adding} />
             </Suspense>
           </TabsContent>
           {materials && (

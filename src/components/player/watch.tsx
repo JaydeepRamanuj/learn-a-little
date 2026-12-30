@@ -56,6 +56,7 @@ export function Watch({
   speed,
   pauseWhileTyping,
   runsApp = false,
+  mayAsk = false,
   offline,
 }: {
   personId: string
@@ -67,6 +68,8 @@ export function Watch({
   pauseWhileTyping: boolean
   /** Shown the laptop command that makes a transcript, which only the admin can run. */
   runsApp?: boolean
+  /** May use the admin's Gemini key: Transcribe. */
+  mayAsk?: boolean
   /** For a downloaded copy: what needs the server isn't there. */
   offline?: {
     /** Keeps a place on the device until it can be sent. */
@@ -351,8 +354,15 @@ export function Watch({
         pictures={pictures}
         frames={frames}
         transcript={transcript}
-        transcribe={
-          isOwn && runsApp ? `pnpm transcribe --series ${series.slug} --episode ${episode.number}` : undefined
+        adding={
+          isOwn && !offline
+            ? {
+                episodeId: id,
+                parts: episode.parts,
+                canListen: mayAsk,
+                command: runsApp ? `pnpm transcribe --series ${series.slug} --episode ${episode.number}` : undefined,
+              }
+            : undefined
         }
         session={session}
         onGo={go}
