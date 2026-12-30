@@ -9,7 +9,12 @@ A transcript can be added without a laptop.
 
 ## State when you arrive
 
-_Written by the session before this one, for someone who has never seen this work._
+- Large videos are done (Outcome of handoff 21, D171 to D175). A file over the limit is offered "Make it smaller", converted in a worker with Mediabunny into parts, sent, and saved once as one episode. Nothing about transcripts changed.
+- The browser tests' server takes videos up to 15 MB only (`LOCAL_MEDIA_BYTES`, `tests/e2e/limits.ts`). A test that needs a video "over the limit" pads one (`pad` in `tests/helpers/media.ts`); one that needs the real 100 MB message must not go through that server.
+- `saveEpisode` now takes `storageIds: string[]`, not `storageId`.
+- The browser tests block the service worker. Anything new that a page loads in a worker, or by an address with `#`, needs a test with `serviceWorkers: 'allow'` too (D175). Taking the sound out of a video in the browser for Transcribe could reuse `src/lib/uploads/shrink.worker.ts`'s way of reading with Mediabunny (`Input`, `BlobSource`, `canEncodeAudio`), and Mediabunny should stay out of the page's own bundle.
+- `GEMINI_API_KEY` is still missing here: build against recorded replies, as spec 09 says.
+- `pnpm check` and `pnpm e2e` pass (339 passed, 7 skipped). First thing: read spec 09's Transcripts part, `src/lib/transcript`, `scripts/transcribe`, and `replace_transcript` in the migrations, then write the tests of task 1.
 
 ## Tasks
 

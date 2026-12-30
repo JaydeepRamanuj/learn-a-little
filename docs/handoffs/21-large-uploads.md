@@ -18,10 +18,10 @@ A video over 100 MB can be added in the browser.
 
 ## Tasks
 
-- [ ] **1.** Tests first: a lowered limit in the browser tests, cancel halfway, parts that aren't the person's own.
-- [ ] **2.** Convert and split in a worker (`src/lib/uploads/`) with Mediabunny, as D149 and spec 09 say: one conversion per part with `trim`, into the origin private file system, 1.5 Mbit/s H.264 and 96 kbit/s AAC, at most 720 lines. Refuse when a track would be left out (D150).
-- [ ] **3.** The upload queue handles one episode in several parts, with progress and Cancel.
-- [ ] **4.** Messages: the tab must stay open; a browser that can't convert gets the laptop command.
+- [x] **1.** Tests first: a lowered limit in the browser tests, cancel halfway, parts that aren't the person's own.
+- [x] **2.** Convert and split in a worker (`src/lib/uploads/`) with Mediabunny, as D149 and spec 09 say: one conversion per part with `trim`, into the origin private file system, 1.5 Mbit/s H.264 and 96 kbit/s AAC, at most 720 lines. Refuse when a track would be left out (D150).
+- [x] **3.** The upload queue handles one episode in several parts, with progress and Cancel.
+- [x] **4.** Messages: the tab must stay open; a browser that can't convert gets the laptop command.
 
 ## Not in this session
 
@@ -44,4 +44,22 @@ A video over 100 MB can be added in the browser.
 
 ## Outcome
 
-_Written by this session as it finishes._
+Built:
+
+- **Planning** (`src/lib/uploads/plan.ts`, pure): `planParts(seconds, limit, { video })` cuts into equal parts of at most the limit's worth at 1.5 Mbit/s + 96 kbit/s, less a tenth; `splitEvenly`, `shorterPart` for a part that came out too large; `heightFor` (at most 720, even, never enlarged); `CannotShrink` with a reason.
+- **Worker** (`shrink.worker.ts`, Mediabunny only there): one `Conversion` per part with `trim`, both tracks encoded anew, written with a sync access handle into `shrink-<uuid>/` in the origin private file system (`fastStart: 'reserve'`). Refuses before anything is sent when the file can't be read or a track would be left out (D150). Loads `@mediabunny/aac-encoder` only when `canEncodeAudio('aac')` is false. Waits for `next` before making the following part. `shrink.ts` is the page's side: an async generator for the queue, which reads each part from disk, deletes it when the next is asked for, and stops the worker and clears the folder when cancelled.
+- **Queue**: new states `large` (offered, nothing done) and `shrinking`; `queue.shrink(id)`; one file made smaller at a time beside two ordinary sends (D171); `step` says which part is made or sent; progress is of the whole file. `saveEpisode` takes `storageIds` and refuses the whole episode if one part isn't the person's pending upload (D173).
+- **Dialog**: "Make it smaller" with what it costs, "Making / Sending part n of m" and a bar, Cancel, the reason it can't be done with the laptop command for the admin or plain advice for others; "Keep this tab open" while one is made smaller; focus stays in the row.
+- **Storage**: each driver has `limits`; the local one takes `LOCAL_MEDIA_BYTES` (browser tests: 15 MB, `tests/e2e/limits.ts`) (D172). The local driver reads files with `readPart`, which opens nothing until asked and never touches a closed controller, instead of `Readable.toWeb`.
+- **Found by checking by hand:** `new Quality(number)` is not a bit rate (D174); the service worker broke the worker's start (D175); a worker error before the listeners were set was lost.
+
+Checked:
+
+- `pnpm check` and `pnpm e2e` pass: 339 passed, 7 skipped (329 before; 10 new browser tests). No `ERR_INVALID_STATE` in the server's log.
+- "A file over the (test) limit becomes an episode that plays past every join": `large-uploads.spec.ts` makes 150 seconds over 15 MB into three parts of 50 seconds, each H.264 and AAC by ffprobe, each under the limit, nothing left in the browser's storage, then plays across both joins, at laptop and phone size. Also by hand: 150 seconds of 640×360 (23 MB) took about 5 seconds.
+- Cancel halfway: no episode, parts sent wait in `storage_deletions`, nothing left in the browser. A broken file and a video with AC-3 sound are refused with the reason and the command; without the D150 check the AC-3 one was saved silent (watched it fail).
+- Unit tests for planning, the queue's large-file flow and the local driver's lowered limit; database tests for saving in parts and refusing someone else's part.
+- `verify-ui` on the Add episodes dialog: 390 and 1280, light and dark, a 120-character Devanagari series title and a long file name, the offer, making, refused and done states; no sideways scroll, no console errors; keyboard: the button, then focus on Cancel, Escape closes and returns focus to Add episodes.
+- "What is unproven on real phones and Safari is in `docs/memory.md`": yes, three rows.
+
+Left out: going on after a stop from the parts already sent, and making one part while sending the last (backlog). The unit test of a dropped range request passes with the old code too: the crash never showed outside the real server, so it is a test of behaviour, not of that bug.
