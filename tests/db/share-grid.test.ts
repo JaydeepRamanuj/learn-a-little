@@ -192,6 +192,14 @@ test('every function anyone signed in may call is in the grid, and the rest are 
 describe.each(visibilities)('a %s series', (visibility) => {
   beforeAll(() => setVisibility(visibility))
 
+  test('a note written while it was public is out of reach while it is private, and back when it is public', async () => {
+    const { data } = await people.viewer.client.from('notes').select('body_md').eq('owner_id', people.viewer.id)
+    expect(data).toEqual(visibility === 'public' ? [{ body_md: 'Seen in public' }] : [])
+    expect(must(await admin.from('notes').select('body_md').eq('owner_id', people.viewer.id))).toEqual([
+      { body_md: 'Seen in public' },
+    ])
+  })
+
   describe.each(kinds)('%s', (kind) => {
     const client = () => untyped(people[kind].client)
     const sees = watches(kind, visibility)
