@@ -47,6 +47,7 @@ test('a friend with a code makes an account, signs out and signs in again', asyn
     await takenOver(friend)
 
     await friend.getByRole('button', { name: 'Sign out' }).click()
+    await friend.getByRole('alertdialog').getByRole('button', { name: 'Sign out' }).click()
     await expect(friend).toHaveURL(/\/login$/)
     await friend.getByLabel('Email').fill(email)
     await friend.getByLabel('Password').fill('a long password')
