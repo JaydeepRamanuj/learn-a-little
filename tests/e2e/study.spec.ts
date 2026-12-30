@@ -41,6 +41,9 @@ test('an episode is studied without another app: watched, written about, found a
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await button(page, 'Save frame to notes').click()
   await expect(page.getByRole('tabpanel', { name: 'Notes' }).getByRole('listitem')).toHaveCount(2)
+  // Nothing to say about the picture.
+  await expect(page.getByRole('textbox', { name: /^Note at/ })).toBeFocused()
+  await page.keyboard.press('Escape')
   await button(page, "Didn't get this").click()
   await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('tab', { name: /Unclear/ })).toContainText('1')

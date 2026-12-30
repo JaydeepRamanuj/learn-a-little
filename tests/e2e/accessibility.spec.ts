@@ -94,8 +94,13 @@ for (const colorScheme of ['light', 'dark'] as const)
     expect(await problems(page), 'Didn’t get this').toEqual([])
     await page.keyboard.press('Escape')
     await page.getByRole('main').getByRole('button', { name: 'Full screen', exact: true }).click()
-    // Nothing plays by itself here, and paused the controls are shown.
-    await expect(page.getByRole('button', { name: 'Leave full screen' })).toBeVisible()
+    // Paused they are shown, playing they come with a tap. After signing in the browser may let it play by itself.
+    const leave = page.getByRole('button', { name: 'Leave full screen' })
+    await expect(async () => {
+      if (!(await leave.isVisible()))
+        await page.locator('[data-full] [data-status] .cursor-pointer').click({ position: { x: 20, y: 20 } })
+      await expect(leave).toBeVisible({ timeout: 1000 })
+    }).toPass()
     expect(await problems(page), 'Full screen').toEqual([])
     await page.getByRole('button', { name: 'Leave full screen' }).click()
     if (info.project.name !== 'phone') return

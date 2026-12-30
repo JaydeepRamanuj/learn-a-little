@@ -6,7 +6,7 @@ import { expect, type Browser, type Page } from '@playwright/test'
 import { admin, createGuest, createSeries, invite, letIn, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { addEpisode, signIn, test } from './library-person'
-import { button, isPlaying, reaches } from './watching'
+import { button, isPlaying, noteBox, reaches } from './watching'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
@@ -37,7 +37,7 @@ test('someone goes from the link to watching, with notes of their own and nothin
   page,
   browser,
   person,
-}) => {
+}, info) => {
   const { shared, secret, episode } = await twoSeries(person)
   const email = `new-${randomUUID()}@example.com`
   await page.goto(`/series/${shared.slug}`)
@@ -75,7 +75,7 @@ test('someone goes from the link to watching, with notes of their own and nothin
     await reaches(theirs, 0.5)
     await expect(button(theirs, 'Save frame')).toBeHidden()
     await expect(theirs.getByRole('button', { name: 'Where this came from' })).toBeHidden()
-    await theirs.getByRole('textbox', { name: 'New note' }).fill('Mine alone')
+    await (await noteBox(theirs, info)).fill('Mine alone')
     await theirs.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(theirs.getByRole('listitem').filter({ hasText: 'Mine alone' })).toBeVisible()
     await expect
