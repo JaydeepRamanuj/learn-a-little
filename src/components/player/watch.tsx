@@ -31,6 +31,8 @@ import type { QuizSummary } from '@/server/questions'
 import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
 import { Controls } from './controls'
+import { FullControls } from './full-controls'
+import { useFullScreen } from './full-screen'
 import { nowOpen } from './here'
 import { showOnLockScreen } from './lock-screen'
 import { Pins } from './pins'
@@ -126,6 +128,13 @@ export function Watch({
   /** The note of a frame just saved, whose box opens at once. */
   const [opening, setOpening] = useState<string>()
   const phone = usePhone()
+  /** The stage, and what goes over it, in full screen. */
+  const [screenView, setScreenView] = useState<HTMLDivElement | null>(null)
+  const { full, enter, leave } = useFullScreen(screenView)
+  /** The controls over the picture in full screen. */
+  const [controlsShown, setControlsShown] = useState(false)
+  if (!full && controlsShown) setControlsShown(false)
+  const portal = full ? screenView : undefined
   const [tab, setTab] = useState<PanelTab>('notes')
   /** The unclear moment whose reason is being written. */
   const [explaining, setExplaining] = useState<string>()
@@ -186,10 +195,10 @@ export function Watch({
     // The box is there only after the tab is, or the sheet.
     flushSync(() => {
       setTab('notes')
-      if (phone) setWriting(true)
+      if (phone || full) setWriting(true)
     })
     box.current?.focus()
-  }, [phone])
+  }, [phone, full])
 
   /** The unclear moment being asked about, and whether the video was playing when it was saved. */
   const [asking, setAsking] = useState<{ mark: Mark; wasPlaying: boolean }>()
@@ -293,14 +302,33 @@ export function Watch({
           data-player=""
           className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:border-0 md:p-0"
         >
-          <Stage
-            media={media}
-            session={session}
-            state={state}
-            episode={episode}
-            asking={!answered}
-            goTo={offline?.goTo}
-          />
+          <div
+            ref={setScreenView}
+            data-full={full ? '' : undefined}
+            className={cn('relative', full && 'fixed inset-0 z-60 bg-stage')}
+          >
+            <Stage
+              media={media}
+              session={session}
+              state={state}
+              episode={episode}
+              asking={!answered}
+              goTo={offline?.goTo}
+              onTap={full ? () => setControlsShown((shown) => !shown) : undefined}
+            />
+            {full && !state.over && (
+              <FullControls
+                session={session}
+                state={state}
+                // Paused, they stay.
+                shown={controlsShown || state.status === 'paused' || state.status === 'idle'}
+                onShown={setControlsShown}
+                onMark={mark}
+                onNote={write}
+                onLeave={leave}
+              />
+            )}
+          </div>
           {/* Put away on a phone while someone types, so that the box fits beneath the video. */}
           <div data-player-tools="">
             <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
@@ -310,7 +338,8 @@ export function Watch({
               session={session}
               state={state}
               onMark={mark}
-              onNote={write}
+              onNote={phone ? write : undefined}
+              onFull={() => void enter()}
               onFrame={noFrames ? undefined : frame}
             />
             <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
@@ -423,6 +452,7 @@ export function Watch({
         onWriting={setWriting}
         opening={opening}
         onAgain={again}
+        portal={portal}
       />
       <RecapDialog
         asking={state.over && !answered}
@@ -448,7 +478,7 @@ export function Watch({
         }}
         onDone={() => setAnswered(true)}
       />
-      <MarkDialog at={asking?.mark.at} onAnswer={answer} />
+      <MarkDialog at={asking?.mark.at} container={portal} onAnswer={answer} />
       <ShortcutsDialog open={help} onOpenChange={setHelp} audio={noFrames} />
     </div>
   )

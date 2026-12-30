@@ -41,13 +41,16 @@ function SheetContent({
   children,
   side = 'right',
   showCloseButton = true,
+  container,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: 'top' | 'right' | 'bottom' | 'left'
   showCloseButton?: boolean
+  /** Where it is put instead of the end of the page, such as an element shown full screen. */
+  container?: SheetPrimitive.Portal.Props['container']
 }) {
   return (
-    <SheetPortal>
+    <SheetPortal container={container}>
       <SheetOverlay />
       <SheetPrimitive.Popup
         data-slot="sheet-content"

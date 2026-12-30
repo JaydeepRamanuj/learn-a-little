@@ -93,6 +93,11 @@ for (const colorScheme of ['light', 'dark'] as const)
     await expect(page.getByRole('dialog', { name: 'What wasn’t clear?' })).toBeVisible()
     expect(await problems(page), 'Didn’t get this').toEqual([])
     await page.keyboard.press('Escape')
+    await page.getByRole('main').getByRole('button', { name: 'Full screen', exact: true }).click()
+    // Nothing plays by itself here, and paused the controls are shown.
+    await expect(page.getByRole('button', { name: 'Leave full screen' })).toBeVisible()
+    expect(await problems(page), 'Full screen').toEqual([])
+    await page.getByRole('button', { name: 'Leave full screen' }).click()
     if (info.project.name !== 'phone') return
     await page.getByRole('main').getByRole('button', { name: 'Note', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'New note' })).toBeVisible()

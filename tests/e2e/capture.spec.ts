@@ -531,6 +531,7 @@ test('in the sheet on a phone, the video waits while someone types, and goes on 
   await (await noteBox(page, info)).pressSequentially('Half')
   await expect(page.locator('[data-status="paused"]')).toBeAttached()
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'New note' })).toBeHidden()
   await isPlaying(page)
 })
 

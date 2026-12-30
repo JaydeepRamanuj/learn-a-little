@@ -50,6 +50,7 @@ export const Panel = memo(function Panel({
   onWriting,
   opening,
   onAgain,
+  portal,
 }: {
   episodeId: string
   seriesId: string
@@ -83,8 +84,10 @@ export const Panel = memo(function Panel({
   opening?: string
   /** Plays again from 10 seconds before a moment. */
   onAgain: (at: number) => void
+  /** In full screen, where the sheet has to be put to be seen. On a laptop the note is then written in the sheet too. */
+  portal?: HTMLElement | null
 }) {
-  const phone = usePhone()
+  const sheeted = usePhone() || !!portal
   const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   const typing = useTypingPause(session, pauseWhileTyping)
   const pane = useRef<HTMLDivElement>(null)
@@ -134,7 +137,7 @@ export const Panel = memo(function Panel({
               <NoteList notes={notes} pictures={pictures} frames={frames} opening={opening} {...list} />
             ) : (
               <p className="py-4 text-muted-foreground">
-                {phone
+                {sheeted
                   ? 'No notes yet. Press Note to write the first one. It saves with the time you press it.'
                   : 'No notes yet. Write the first one below. It saves with the current time.'}
               </p>
@@ -166,12 +169,12 @@ export const Panel = memo(function Panel({
             </TabsContent>
           )}
         </Tabs>
-        {!phone && tab === 'notes' && (
+        {!sheeted && tab === 'notes' && (
           <Composer box={box} session={session} draft={draft} typing={typing} onSave={addNote} />
         )}
         <p ref={saved} role="status" className="sr-only" />
       </Card>
-      {phone && (
+      {sheeted && (
         <Sheet
           open={writing}
           onOpenChange={(open) => {
@@ -182,7 +185,11 @@ export const Panel = memo(function Panel({
             if (!draft.getState().text.trim()) draft.set({ text: '', at: null })
           }}
         >
-          <SheetContent side="bottom" className="gap-3 rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <SheetContent
+            container={portal}
+            side="bottom"
+            className="gap-3 rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          >
             <SheetTitle className="text-lg font-semibold">New note</SheetTitle>
             <SheetDescription className="sr-only">Saved with the time it was opened at.</SheetDescription>
             <Composer

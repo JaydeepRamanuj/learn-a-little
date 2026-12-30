@@ -256,6 +256,24 @@
   max-height: min(calc(var(--seen, 100dvh) - 1.5rem), 780px);
   overflow-y: auto;
 }
+/* Full screen: the stage takes all of it, and nothing of the page is above it or scrolls behind it. Where the browser
+   has no full screen of its own, as on iPhone, this is all there is. */
+[data-full] > [data-status] {
+  aspect-ratio: auto;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+:root:has([data-full]) {
+  overflow: hidden;
+}
+:root:has([data-full]) [data-dock] {
+  display: none;
+}
+[data-player]:has([data-full]) {
+  z-index: 60;
+}
+
 /* A sheet from the bottom sits on the keyboard. */
 [data-slot='sheet-content'][data-side='bottom'] {
   bottom: var(--keyboard, 0px);

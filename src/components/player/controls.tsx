@@ -1,6 +1,6 @@
 'use client'
 
-import { Camera, NotebookPen, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
+import { Camera, Maximize, NotebookPen, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatTime } from '@/lib/timeline'
@@ -14,13 +14,15 @@ export function Controls({
   state,
   onMark,
   onNote,
+  onFull,
   onFrame,
 }: {
   session: WatchSession
   state: SessionState
   onMark: () => void
   /** On a phone, where the box for a note is in a sheet. */
-  onNote: () => void
+  onNote?: () => void
+  onFull: () => void
   /** Left out for audio, which has no picture. */
   onFrame?: () => void
 }) {
@@ -58,10 +60,13 @@ export function Controls({
         <span className="font-semibold">{formatTime(state.seconds)}</span>{' '}
         <span className="text-muted-foreground">/ {formatTime(state.duration)}</span>
       </p>
+      <Button variant="ghost" size="icon" className="ml-auto md:order-last" aria-label="Full screen" onClick={onFull}>
+        <Maximize />
+      </Button>
       <Select value={state.rate} onValueChange={(speed) => speed !== null && session.setSpeed(speed)}>
         <SelectTrigger
           aria-label="Playback speed"
-          className="ml-auto border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
+          className="border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
         >
           <SelectValue>{speedLabel}</SelectValue>
         </SelectTrigger>
@@ -78,10 +83,12 @@ export function Controls({
         <Button variant="mark" className="max-md:flex-1 md:order-last" onClick={onMark}>
           Didn&apos;t get this
         </Button>
-        <Button variant="outline" className="md:hidden" onClick={onNote}>
-          <NotebookPen data-icon="inline-start" />
-          Note
-        </Button>
+        {onNote && (
+          <Button variant="outline" onClick={onNote}>
+            <NotebookPen data-icon="inline-start" />
+            Note
+          </Button>
+        )}
         {onFrame && (
           <Button
             variant="outline"
