@@ -90,11 +90,14 @@ export function FullControls({
         <Button
           variant="ghost"
           size="icon"
-          className={round}
+          className={cn(round, 'relative')}
           aria-label={`Back ${SKIP_SECONDS} seconds`}
           onClick={() => session.skip(-1)}
         >
-          <RotateCcw className="size-8" strokeWidth={1.6} />
+          <RotateCcw className="size-9" strokeWidth={1.5} />
+          <span aria-hidden="true" className="absolute mt-0.5 text-xs leading-none font-bold">
+            {SKIP_SECONDS}
+          </span>
         </Button>
         <Button
           size="icon"
@@ -107,11 +110,14 @@ export function FullControls({
         <Button
           variant="ghost"
           size="icon"
-          className={round}
+          className={cn(round, 'relative')}
           aria-label={`Forward ${SKIP_SECONDS} seconds`}
           onClick={() => session.skip(1)}
         >
-          <RotateCw className="size-8" strokeWidth={1.6} />
+          <RotateCw className="size-9" strokeWidth={1.5} />
+          <span aria-hidden="true" className="absolute mt-0.5 text-xs leading-none font-bold">
+            {SKIP_SECONDS}
+          </span>
         </Button>
       </div>
       <div className="pointer-events-auto px-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] [--color-background:black] [--color-foreground:white]">

@@ -103,7 +103,8 @@ export function Stage({
               <LoaderCircle className="size-11 animate-spin text-white drop-shadow-md motion-reduce:animate-none" />
             </span>
           )}
-          {(status === 'paused' || status === 'idle') && (
+          {/* In full screen the controls over the picture have their own. */}
+          {(status === 'paused' || status === 'idle') && !onTap && (
             <span
               aria-hidden="true"
               className="absolute bottom-3.5 left-4 grid size-14 place-items-center rounded-full bg-white text-stage shadow-raised md:bottom-5 md:left-5 md:size-19"

@@ -192,6 +192,8 @@ export function Watch({
   )
 
   const write = useCallback(() => {
+    // A message at the bottom of a phone would stand over the sheet.
+    if (phone || full) toast.dismiss()
     // The box is there only after the tab is, or the sheet.
     flushSync(() => {
       setTab('notes')
