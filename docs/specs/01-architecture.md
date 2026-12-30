@@ -46,7 +46,7 @@ src/lib/gemini/          asking Google: vectors, and answers from given pieces (
 src/lib/export/          a series as markdown (pure)
 src/lib/share/           the token in an invitation (no database)
 src/lib/mcp/             for Claude: the token, pages of an answer, checking a quiz, the instructions (no database)
-src/lib/uploads/         sending files, and pictures taken from a video
+src/lib/uploads/         sending files, pictures taken from a video, and making a file over the limit smaller in a worker (D149, D171 to D175)
 src/lib/offline/         downloads in the browser's database, and sending what was kept without a connection
 src/app/sw.ts            the service worker: the app's own files and /offline, nothing else
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
@@ -86,6 +86,7 @@ export interface StorageUsage {
   bandwidthBytes: number            // rolling 30 days
 }
 export interface StorageDriver {
+  readonly limits: Limits          // LIMITS, or lower for the local driver (LOCAL_MEDIA_BYTES)
   createUploadTicket(input: { kind: AssetKind; contentType: string; bytes: number }): Promise<UploadTicket>
   /** Asks the provider, never trusts the browser. Throws AssetNotFoundError, or FileTooLargeError for the real size. */
   confirmUpload(storageId: StorageId): Promise<AssetInfo>
@@ -166,6 +167,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 | `CRON_SECRET` | server | 16 or more random characters. Vercel sends it as `Authorization: Bearer …`. Without it the daily job refuses everyone |
 | `INGEST_OWNER_EMAIL` | laptop | whose library the script writes to |
 | `GEMINI_API_KEY` | laptop, server | transcripts and asking; optional |
+| `LOCAL_MEDIA_BYTES` | browser tests | only with the local driver: a lower limit for videos and recordings (D172). Never above 100 MB |
 
 `src/lib/env.ts` parses them with zod. A missing optional key hides its feature; it never crashes a page.
 

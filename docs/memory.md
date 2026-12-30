@@ -36,7 +36,9 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Joining by a link against the hosted Supabase: whether its admin API and its password rules behave as they do locally | not tried | after deployment |
 | A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
 | Converting a large video in the browser with Mediabunny, parts that play as one | yes, with generated 1080p video (MP4 and MOV), in Chromium on Linux: memory flat, 10 minutes in under 3 | trial, session 17 |
-| Converting in Safari, on phones, in Chrome on Windows or macOS, and with a real recording (a phone's HEVC, rotation, variable frame rate, long talks) | not tried. HEVC can't be read by Chromium here | needs the owner's devices |
+| Making a file over the limit smaller in the app, sending its parts and saving one episode that plays past every join | yes, in Chromium on Linux, at the browser tests' 15 MB limit, with the AAC extension; also with the service worker in control | `large-uploads.spec.ts`, session 21 |
+| Converting in Safari, on phones, in Chrome on Windows or macOS, and with a real recording (a phone's HEVC, rotation, variable frame rate, long talks) | not tried. HEVC can't be read by Chromium here, and is refused with the laptop command. Safari has `createSyncAccessHandle` in workers since 15.2 and Mediabunny uses Baseline H.264 there; whether it is fast enough, and whether a phone keeps the tab running with the screen off, is unknown | needs the owner's devices |
+| A real 100 MB part to Cloudinary from a page, and a part that comes out over the limit and is made again shorter | not tried: the browser tests' parts are small, and their picture far simpler than a lesson | after deployment |
 
 ## The cloud container (checked 26 December 2026)
 
@@ -141,3 +143,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-30: An insert with `ON CONFLICT DO NOTHING` (upsert with `ignoreDuplicates`) still runs the insert policy's check, so it fails where the policy refuses a second row. Look first, then insert.
 - 2026-12-30: Database test files run side by side, and a public series of one is visible to the people of all. A test that reads everything a person can see must leave out public series of others (`withoutPublic` in `every-table.test.ts`); Discover tests search by a username of their own.
 - 2026-12-30: Base UI's Combobox with answers from the server: `filter={null}`, and ignore `onInputValueChange` with reason `item-press`. Disabling its input while saving throws the focus to the page.
+- 2026-12-30: In Mediabunny `new Quality(1_500_000)` is a quality factor, not a bit rate; then no H.264 level fits and the picture is left out without an error. Write `new Quality({ bitrate })`.
+- 2026-12-30: `createSyncAccessHandle` exists only inside workers; asked about on the page, it looks missing.
+- 2026-12-30: Turbopack's worker bootstrap reads `#params=` from its own address. A copy kept by the service worker loses it. Browser tests block the service worker, so a test with `serviceWorkers: 'allow'` is the only one that sees such a thing.
+- 2026-12-30: A worker's `error` event that fires before `onerror` is set is lost: attach the listeners right after `new Worker`, before any `await`.
+- 2026-12-30: The old dropped-range crash of the local driver (`Readable.toWeb`) didn't show in a unit test or in a plain Node server. `readPart` in `local.ts` reads only when asked and never touches a closed controller; the browser tests' log shows no `ERR_INVALID_STATE` since.
