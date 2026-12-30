@@ -132,7 +132,7 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
   const person = await currentPerson()
   if (!person) return null
   const supabase = await createClient()
-  const { data: found, error } = await supabase
+  const { data, error } = await supabase
     .from('series')
     .select(
       `id, owner_id, slug, title, description, ${MATERIAL_COLUMNS},
@@ -141,12 +141,12 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
     )
     .eq('slug', slug)
     .order('position', { referencedTable: 'episodes' })
+    // An address names one series, whoever it belongs to.
+    .maybeSingle()
   if (error) {
     if (error.code === '42501') return null
     throw error
   }
-  // Two owners may use the same address. One's own comes first.
-  const data = found.find(({ owner_id }) => owner_id === person.id) ?? found[0]
   if (!data) return null
   const captured = data.episodes.flatMap((episode) => capturedOf(episode, person.id))
   const shown = data.episodes.flatMap((episode) => shownNotes(episode, person.id))

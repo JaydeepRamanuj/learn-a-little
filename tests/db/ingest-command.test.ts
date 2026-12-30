@@ -23,19 +23,23 @@ describe('the command', () => {
     here.put('1 - Large.mp4', here.busy)
     pad(join(here.folder, '1 - Large.mp4'), 95_000_001)
     here.put('2 - Small.mp4')
-    const slug = `made-${randomUUID()}`
-    const first = ingestCommand([here.folder, '--series', slug, '--create', 'Made here'])
+    const name = `made-${randomUUID().slice(0, 8)}`
+    const first = ingestCommand([here.folder, '--series', name, '--create', 'Made here'])
     expect(first.stderr).toBe('')
     expect(first.stdout).toMatch(/uploaded +1 - Large\.mp4/)
     expect(first.status).toBe(0)
     const all = must(
       await admin
         .from('series')
-        .select('title, episodes (title, episode_parts (bytes))')
-        .eq('slug', slug)
+        .select('slug, title, episodes (title, episode_parts (bytes))')
+        .eq('owner_id', here.person.id)
+        .eq('title', 'Made here')
         .order('position', { referencedTable: 'episodes' })
         .single(),
     )
+    // Addresses are unique across everyone, so it got an ending, and says which.
+    expect(all.slug).toMatch(new RegExp(`^${name}-[a-z2-9]{4}$`))
+    expect(first.stdout).toContain(`Its address is ${all.slug}`)
     expect(all).toMatchObject({ title: 'Made here', episodes: [{ title: 'Large' }, { title: 'Small' }] })
     expect(all.episodes[0]!.episode_parts[0]!.bytes).toBeLessThan(here.busyBytes)
     for (const secret of [process.env.SUPABASE_SECRET_KEY!, here.person.email])
@@ -44,6 +48,11 @@ describe('the command', () => {
     const again = ingestCommand([here.folder, '--create', 'Made here'])
     expect(again.stdout).toMatch(/skipped +1 - Large\.mp4/)
     expect(again.status).toBe(0)
+    // The name without its ending finds it too.
+    const byName = ingestCommand([here.folder, '--series', name])
+    expect(byName.stdout).toContain(`(${all.slug})`)
+    expect(byName.stdout).toMatch(/skipped +2 - Small\.mp4/)
+    expect(byName.status).toBe(0)
     expect(
       must(await admin.from('series').select('id').eq('owner_id', here.person.id).eq('title', 'Made here')),
     ).toHaveLength(1)

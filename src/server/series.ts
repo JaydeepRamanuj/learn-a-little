@@ -1,11 +1,10 @@
 'use server'
 
-import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { z } from 'zod'
-import { freeSlug, slugFrom } from '@/lib/library/slug'
+import { newSlug } from '@/lib/library/slug'
 import { createClient } from '@/lib/supabase/server'
 import { currentPerson } from './person'
 import { no, SIGNED_OUT, TRY_AGAIN, type Result } from './result'
@@ -29,24 +28,11 @@ export async function createSeries(input: z.input<typeof details>): Promise<Resu
   if (!wanted.success) return no(wanted.error.issues[0]!.message)
 
   const supabase = await createClient()
-  const slug = slugFrom(wanted.data.title, randomUUID().slice(0, 8))
-  // Another tab can take the address between looking and saving. The database refuses that, and we look again.
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const { data: near, error: problem } = await supabase
-      .from('series')
-      .select('slug')
-      .eq('owner_id', person.id)
-      .like('slug', `${slug}%`)
-    if (problem) return TRY_AGAIN
+  // Addresses are unique across everyone. A clash of endings is rare, and the database refuses it.
+  for (let attempt = 0; attempt < 5; attempt++) {
     const { data, error } = await supabase
       .from('series')
-      .insert({
-        ...wanted.data,
-        slug: freeSlug(
-          slug,
-          near.map((row) => row.slug),
-        ),
-      })
+      .insert({ ...wanted.data, slug: newSlug(wanted.data.title) })
       .select('id, slug')
       .single()
     if (data) {

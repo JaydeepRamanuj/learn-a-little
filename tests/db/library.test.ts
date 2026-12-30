@@ -76,16 +76,20 @@ const addEpisode = async (seriesId: string, title: string, before?: string) =>
 const titles = async (slug: string) => (await getSeries(slug))!.episodes.map((episode) => episode.title)
 
 describe('series', () => {
-  test('get an address from their title, and a number when it is taken', async () => {
+  test('get an address from their title with an ending, unique across everyone', async () => {
     const title = `Agents ${randomUUID()}`
     const first = await good(createSeries({ title, description: ' About agents ' }))
     const again = await good(createSeries({ title, description: '' }))
-    expect(first.slug).toMatch(/^agents-/)
-    expect(again.slug).toBe(`${first.slug}-2`)
+    const name = title.toLowerCase().replace(' ', '-')
+    expect(first.slug).toMatch(new RegExp(`^${name}-[a-z2-9]{4}$`))
+    expect(again.slug).toMatch(new RegExp(`^${name}-[a-z2-9]{4}$`))
+    expect(again.slug).not.toBe(first.slug)
     expect(await getSeries(first.slug)).toMatchObject({ title, description: 'About agents', episodes: [] })
-    // Someone else can use the same address.
+    // Someone else with the same title gets another address, and can't take this one.
     as(second.client)
-    expect((await good(createSeries({ title, description: '' }))).slug).toBe(first.slug)
+    expect((await good(createSeries({ title, description: '' }))).slug).not.toBe(first.slug)
+    const taken = await second.client.from('series').insert({ title, slug: first.slug })
+    expect(taken.error?.code).toBe('23505')
   })
 
   test('made at the same moment with the same title all get their own address', async () => {
@@ -95,7 +99,7 @@ describe('series', () => {
   })
 
   test('without Latin letters in the title still get an address', async () => {
-    expect((await good(createSeries({ title: 'इतिहास', description: '' }))).slug).toMatch(/^series-[a-z0-9]{8}$/)
+    expect((await good(createSeries({ title: 'इतिहास', description: '' }))).slug).toMatch(/^series-[a-z2-9]{4}$/)
   })
 
   test('keep their address when renamed', async () => {
