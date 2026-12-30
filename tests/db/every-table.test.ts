@@ -64,6 +64,30 @@ test('every function with its maker’s rights that signed-in people may call as
   expect(unguarded).toEqual([])
 })
 
+/**
+ * Drops what belongs to series that someone else shares with everyone just now, in this file or another: everyone
+ * with an account may read those (`share-grid.test.ts` tests them).
+ */
+async function withoutPublic(rows: Row[]) {
+  const shared = must(await all.from('series').select('id').eq('visibility', 'public').neq('owner_id', owner.id))
+  const series = new Set(shared.map(({ id }) => id as string))
+  const episodes = new Set(
+    must(
+      await all
+        .from('episodes')
+        .select('id')
+        .in('series_id', [...series]),
+    ).map(({ id }) => id as string),
+  )
+  return rows.filter(
+    (row) =>
+      row.owner_id === owner.id ||
+      (!series.has(row.id as string) &&
+        !series.has(row.series_id as string) &&
+        !episodes.has(row.episode_id as string)),
+  )
+}
+
 describe.each(tables)('$name', ({ name, key }) => {
   const item = () => {
     const found = cases[name]
@@ -83,14 +107,14 @@ describe.each(tables)('$name', ({ name, key }) => {
       ? await untyped(owner.client).from(name).select(columns).eq('owner_id', owner.id)
       : await untyped(owner.client).from(name).select()
     if (item().serverOnly) expect(error?.code).toBe(DENIED)
-    else expect(data?.length).toBe((await stored()).length)
+    else expect((await withoutPublic(data as Row[])).length).toBe((await stored()).length)
   })
 
   describe.each(attackers)('%s', (_, attacker) => {
     test('sees nothing', async () => {
       const { data } = await attacker().from(name).select()
       // Except their own settings, which everyone has.
-      expect(((data ?? []) as Row[]).filter((row) => row.owner_id !== second.id)).toEqual([])
+      expect((await withoutPublic((data ?? []) as Row[])).filter((row) => row.owner_id !== second.id)).toEqual([])
     })
 
     test("can't add a row in the owner's name", async () => {

@@ -2,10 +2,14 @@ import 'server-only'
 import { hashInLink } from '@/lib/share/invitation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { usernamesOf } from './library'
 
 export interface Member {
   id: string
-  email: string
+  /** Of someone invited by a link, the admin's way. Null for someone shared with by username. */
+  email: string | null
+  /** Of someone with an account: shared with by username, or who accepted an invitation. */
+  username: string | null
   /** An invitation that ran out can still be renewed. */
   state: 'invited' | 'expired' | 'watching'
   showsNotes: boolean
@@ -16,15 +20,21 @@ export async function membersOf(seriesId: string, now = new Date()): Promise<Mem
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('series_members')
-    .select('id, invited_email, accepted_at, expires_at, show_owner_notes')
+    .select('id, invited_email, user_id, accepted_at, expires_at, show_owner_notes')
     .eq('series_id', seriesId)
     .is('removed_at', null)
     .order('created_at', { ascending: false })
   if (error) throw error
+  const names = await usernamesOf(data.flatMap(({ user_id }) => (user_id ? [user_id] : [])))
   return data.map((row) => ({
     id: row.id,
     email: row.invited_email,
-    state: row.accepted_at ? 'watching' : Date.parse(row.expires_at) > now.getTime() ? 'invited' : 'expired',
+    username: row.user_id ? (names.get(row.user_id) ?? null) : null,
+    state: row.accepted_at
+      ? 'watching'
+      : row.expires_at && Date.parse(row.expires_at) > now.getTime()
+        ? 'invited'
+        : 'expired',
     showsNotes: row.show_owner_notes,
   }))
 }

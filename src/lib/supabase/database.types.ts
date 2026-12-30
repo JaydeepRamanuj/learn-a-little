@@ -295,32 +295,52 @@ isOneToOne: false
                   ]
                 },"series": {
                   Row: {
-                    "cover_storage_id": string | null,"created_at": string,"description": string,"id": string,"owner_id": string,"position": number,"slug": string,"title": string
+                    "cover_storage_id": string | null,"created_at": string,"description": string,"id": string,"owner_id": string,"position": number,"public_since": string | null,"slug": string,"title": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_storage_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"owner_id"?: string,"position"?: number,"slug": string,"title": string
+                    "cover_storage_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"owner_id"?: string,"position"?: number,"public_since"?: string | null,"slug": string,"title": string,"visibility"?: string
                   }
                   Update: {
-                    "cover_storage_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"owner_id"?: string,"position"?: number,"slug"?: string,"title"?: string
+                    "cover_storage_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"owner_id"?: string,"position"?: number,"public_since"?: string | null,"slug"?: string,"title"?: string,"visibility"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"series_members": {
                   Row: {
-                    "accepted_at": string | null,"created_at": string,"expires_at": string,"id": string,"invited_email": string,"owner_id": string,"removed_at": string | null,"series_id": string,"show_owner_notes": boolean,"token_hash": string,"tries": number,"tries_since": string | null,"user_id": string | null
+                    "accepted_at": string | null,"created_at": string,"expires_at": string,"id": string,"invited_email": string | null,"owner_id": string,"removed_at": string | null,"series_id": string,"show_owner_notes": boolean,"token_hash": string | null,"tries": number,"tries_since": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_email": string,"owner_id"?: string,"removed_at"?: string | null,"series_id": string,"show_owner_notes"?: boolean,"token_hash": string,"tries"?: number,"tries_since"?: string | null,"user_id"?: string | null
+                    "accepted_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_email"?: string | null,"owner_id"?: string,"removed_at"?: string | null,"series_id": string,"show_owner_notes"?: boolean,"token_hash"?: string | null,"tries"?: number,"tries_since"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "accepted_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_email"?: string,"owner_id"?: string,"removed_at"?: string | null,"series_id"?: string,"show_owner_notes"?: boolean,"token_hash"?: string,"tries"?: number,"tries_since"?: string | null,"user_id"?: string | null
+                    "accepted_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_email"?: string | null,"owner_id"?: string,"removed_at"?: string | null,"series_id"?: string,"show_owner_notes"?: boolean,"token_hash"?: string | null,"tries"?: number,"tries_since"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
       foreignKeyName: "series_members_series_id_fkey"
+      columns: ["series_id"]
+isOneToOne: false
+      referencedRelation: "series"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"series_saves": {
+                  Row: {
+                    "created_at": string,"id": string,"owner_id": string,"series_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"owner_id"?: string,"series_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"owner_id"?: string,"series_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "series_saves_series_id_fkey"
       columns: ["series_id"]
 isOneToOne: false
       referencedRelation: "series"
@@ -467,8 +487,16 @@ isOneToOne: false
 "create_episode":
 { Args: { "p_kind": string,"p_parts": Json,"p_poster"?: string,"p_series_id": string,"p_title": string }; Returns: string
                            },
+"discover_series":
+{ Args: { "p_offset": number,"p_query": string }; Returns: {
+              "episode_count": number,"id": string,"public_since": string,"slug": string,"title": string,"total_seconds": number,"username": string
+            }[]
+                           },
 "give_back_code":
 { Args: { "p_code_id": string }; Returns: undefined
+                           },
+"in_my_library":
+{ Args: { "series_id": string }; Returns: boolean
                            },
 "is_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -478,6 +506,9 @@ isOneToOne: false
                            },
 "is_shown_notes":
 { Args: { "author": string,"episode_id": string }; Returns: boolean
+                           },
+"leave_series":
+{ Args: { "p_series_id": string }; Returns: undefined
                            },
 "log_watch":
 { Args: { "p_day": string,"p_episode_id": string,"p_seconds": number }; Returns: undefined
@@ -489,6 +520,28 @@ isOneToOne: false
                            },
 "may_ask":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"my_library":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cover_storage_id": string | null,
+"created_at": string,
+"description": string,
+"id": string,
+"owner_id": string,
+"position": number,
+"public_since": string | null,
+"slug": string,
+"title": string,
+"visibility": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "series"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"others_keep_notes":
+{ Args: { "p_episode_id"?: string,"p_series_id": string }; Returns: boolean
                            },
 "owns_episode":
 { Args: { "episode_id": string }; Returns: boolean
@@ -528,6 +581,9 @@ isOneToOne: false
                            },
 "search_words":
 { Args: { "p_text": string }; Returns: unknown
+                           },
+"share_with":
+{ Args: { "p_series_id": string,"p_username": string }; Returns: string
                            },
 "tag_episode":
 { Args: { "p_episode_id": string,"p_name": string }; Returns: string

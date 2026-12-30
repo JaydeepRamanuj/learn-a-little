@@ -243,23 +243,28 @@ describe.each(visibilities)('a %s series', (visibility) => {
         if (name === 'user_settings') return
         const me = people[kind].id
         const mine = () => client().from(name).select().eq('owner_id', me)
-        const before = must(await mine()) as Row[]
         if (kind === 'saver' && name === 'series_saves') {
           // Saved once, and kept while it is private.
-          expect(before).toHaveLength(1)
+          expect(must(await mine())).toHaveLength(1)
           const again = await client()
             .from(name)
             .insert((await item.another(me, shared)) as never)
           return expect(again.error?.code).toBe(keeps ? '23505' : DENIED)
         }
+        if (!keeps) {
+          const { error } = await client()
+            .from(name)
+            .insert((await item.another(me, shared)) as never)
+          return expect(error?.code).toBe(DENIED)
+        }
+        const before = must(await mine()) as Row[]
         const { data: added, error } = await client()
           .from(name)
           .insert((await item.another(me, shared)) as never)
           .select(key)
           .maybeSingle()
-        if (!keeps) return expect(error?.code).toBe(DENIED)
         expect(error).toBeNull()
-        const id = (added as Row)[key] as string
+        const id = (added as unknown as Row)[key] as string
         const it = () => client().from(name).select().eq(key, id)
         expect(must(await mine())).toHaveLength(before.length + 1)
         if (Object.keys(item.change).length) {
@@ -308,7 +313,8 @@ describe.each(visibilities)('a %s series', (visibility) => {
       expect(error).toBeNull()
       if (wanted === 'the transcript')
         expect(data).toMatchObject([{ kind: 'transcript', episode_id: shared.episodeId, snippet: 'Mine' }])
-      else if (wanted === 'the series') expect((data as Row[]).map((row) => row.id)).toEqual([shared.seriesId])
+      else if (wanted === 'the series')
+        expect((data as unknown as Row[]).map((row) => row.id)).toEqual([shared.seriesId])
       else if (wanted === 'nothing') expect(data ?? []).toEqual([])
       else expect(data).toEqual(wanted)
     })

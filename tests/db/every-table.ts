@@ -52,7 +52,7 @@ export const cases: Record<string, Case> = {
   series: {
     row: async () => {},
     another: async (owner_id) => ({ owner_id, title: 'Another', slug: `s-${randomUUID()}` }),
-    change: { title: 'Taken', visibility: 'public' },
+    change: { title: 'Taken' },
     standsAlone: true,
   },
   series_saves: {
@@ -61,7 +61,8 @@ export const cases: Record<string, Case> = {
       must(
         await owner.client
           .from('series_saves')
-          .insert({ series_id: await somePublicSeries() })
+          // makeEverything may be called twice for one person.
+          .upsert({ series_id: await somePublicSeries() }, { onConflict: 'owner_id,series_id', ignoreDuplicates: true })
           .select(),
       ),
     another: async (owner_id, made) => ({ owner_id, series_id: made.seriesId }),

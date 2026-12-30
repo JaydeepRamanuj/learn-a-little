@@ -16,8 +16,15 @@ export interface SeriesSummary {
   onlyAudio: boolean
   /** Not one they were invited to. */
   isOwn: boolean
+  /** Who shared it, for anyone but its owner. */
+  sharer: string | null
   episodes: Omit<EpisodeSummary, 'origin' | 'tags' | 'bytes'>[]
 }
+/**
+ * How a series is theirs: their own, shared with them by name, added from Discover, or only being looked at because
+ * it is shared with everyone.
+ */
+export type Relation = 'own' | 'shared' | 'saved' | 'visiting'
 /** Empty text for what isn't filled in, ready for a form. */
 export interface Origin {
   googleAccount: string
@@ -50,6 +57,11 @@ export interface SeriesPage {
   description: string
   /** Not one they were invited to. */
   isOwn: boolean
+  relation: Relation
+  /** Shared with everyone with an account. */
+  isPublic: boolean
+  /** Who shared it, for anyone but its owner. */
+  sharer: string | null
   episodes: EpisodeSummary[]
   /** The person's notes and unclear moments, by episode and then by time. */
   captured: Item[]
@@ -104,24 +116,38 @@ const summaryOf = (episode: {
   ...progressOf(episode.progress),
 })
 
-/** Asked for by the layout and by the library page, so it is remembered while one page is made. */
+/** The usernames of these people, by id. Everyone may read them. */
+export async function usernamesOf(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map()
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('profiles').select('owner_id, username').in('owner_id', ids)
+  if (error) throw error
+  return new Map(data.map(({ owner_id, username }) => [owner_id, username]))
+}
+
+/**
+ * Their library: their own series first, in their order, then those shared with them or added, by title. A series
+ * that is only shared with everyone isn't in it. Asked for by the layout and by the library page, so it is remembered
+ * while one page is made.
+ */
 export const listSeries = cache(async (): Promise<SeriesSummary[]> => {
   const person = await currentPerson()
   if (!person) return []
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('series')
-    .select(`id, slug, title, owner_id, episodes (${EPISODE_COLUMNS})`)
-    .order('position')
+    .rpc('my_library')
+    .select(`id, slug, title, owner_id, position, episodes (${EPISODE_COLUMNS})`)
     .order('position', { referencedTable: 'episodes' })
   if (error) {
-    // A visitor without a session has no rights to the table at all.
+    // A visitor without a session has no rights to it at all.
     if (error.code === '42501') return []
     throw error
   }
-  return data.map(({ episodes, owner_id, ...series }) => ({
+  const names = await usernamesOf([...new Set(data.map(({ owner_id }) => owner_id).filter((id) => id !== person.id))])
+  return data.map(({ episodes, owner_id, position: _, ...series }) => ({
     ...series,
     isOwn: owner_id === person.id,
+    sharer: owner_id === person.id ? null : (names.get(owner_id) ?? null),
     onlyAudio: episodes.length > 0 && episodes.every((episode) => episode.kind === 'audio'),
     episodes: episodes.map(summaryOf),
   }))
@@ -135,7 +161,7 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
   const { data, error } = await supabase
     .from('series')
     .select(
-      `id, owner_id, slug, title, description, ${MATERIAL_COLUMNS},
+      `id, owner_id, slug, title, description, visibility, ${MATERIAL_COLUMNS},
        episodes (${EPISODE_COLUMNS}, episode_parts (bytes), episode_origins (${ORIGIN_COLUMNS}), episode_tags (tags (id, name)),
          ${CAPTURED_COLUMNS}, ${MATERIAL_COLUMNS})`,
     )
@@ -148,11 +174,19 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
     throw error
   }
   if (!data) return null
+  const isOwn = data.owner_id === person.id
+  const [relation, names] = await Promise.all([
+    isOwn ? ('own' as const) : relationTo(data.id, data.visibility === 'public'),
+    isOwn ? new Map<string, string>() : usernamesOf([data.owner_id]),
+  ])
   const captured = data.episodes.flatMap((episode) => capturedOf(episode, person.id))
   const shown = data.episodes.flatMap((episode) => shownNotes(episode, person.id))
   return {
     ...{ id: data.id, slug: data.slug, title: data.title, description: data.description },
-    isOwn: data.owner_id === person.id,
+    isOwn,
+    relation,
+    isPublic: data.visibility === 'public',
+    sharer: names.get(data.owner_id) ?? null,
     episodes: data.episodes.map((episode) => ({
       ...summaryOf(episode),
       bytes: episode.episode_parts.reduce((sum, { bytes }) => sum + bytes, 0),
@@ -164,4 +198,18 @@ export async function getSeries(slug: string): Promise<SeriesPage | null> {
     pictures: picturesOf([...captured, ...shown]),
     materials: [data, ...data.episodes].flatMap(materialsOf),
   }
+}
+
+/** For a series of someone else's that they may watch. */
+async function relationTo(seriesId: string, isPublic: boolean): Promise<Exclude<Relation, 'own'>> {
+  const supabase = await createClient()
+  const [inLibrary, saves] = await Promise.all([
+    supabase.rpc('in_my_library', { series_id: seriesId }),
+    supabase.from('series_saves').select('id').eq('series_id', seriesId),
+  ])
+  if (inLibrary.error) throw inLibrary.error
+  if (saves.error) throw saves.error
+  if (!inLibrary.data) return 'visiting'
+  // In the library by a save only while it is public; otherwise it was shared with them by name.
+  return isPublic && saves.data.length ? 'saved' : 'shared'
 }
