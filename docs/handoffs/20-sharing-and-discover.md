@@ -9,7 +9,14 @@ A series can be shared by username or with everyone, and found.
 
 ## State when you arrive
 
-_Written by the session before this one, for someone who has never seen this work._
+- Session 19 gave everyone a library (Outcome of handoff 19, D159 to D163). `is_app_owner()` / `isAppOwner()` now means only the admin. Adding series, tags and tokens needs only one's own `owner_id`; everything inside a series still goes through `owns_series` and `can_view_series`.
+- Series addresses are unique (`series_slug_key`), so `getSeries(slug)` uses `maybeSingle()`. New ones come from `newSlug(title)` in `src/lib/library/slug.ts`.
+- The Share button is hidden for non-admins (`runsApp` in `src/app/(app)/series/[slug]/page.tsx`), because inviting by email needs `is_app_owner()`. Sharing by username is what opens it to everyone; remove that condition then.
+- `askable()` (`src/server/ask.ts`) returns null without `may_ask()`; `Askable.runsApp` tells the tab whether to show laptop commands. `UploadsProvider` and `Watch` take `runsApp` too.
+- Tests: `tests/db/two-libraries.test.ts` has two people who aren't the admin and the admin, each with a full library (`makeEverything(person, asAdmin)`; cases marked `adminOnly` are skipped for others). Add a public series there and check it is visible only through Discover, never in `listSeries` or search. `share-grid.test.ts` has `OWN_LIBRARY` for tables everyone keeps rows of.
+- A person made with `createGuest` has no `user_settings` row until they change a setting; insert one with `upsert(…, { ignoreDuplicates: true })` when a test needs it.
+- `capture.spec.ts:296` failed once at phone size (a toast over a button) and passed alone; watch it.
+- `pnpm check` and `pnpm e2e` pass (326 passed, 7 skipped, plus that one).
 
 ## Tasks
 

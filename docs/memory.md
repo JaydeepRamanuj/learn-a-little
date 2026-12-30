@@ -135,3 +135,5 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-30: The seeded people's ids share their first 8 characters, so their usernames are `user_00000000` and `user_000000000000400`.
 - 2026-12-30: `profiles` can't be read with `select('*')` by signed-in people (column grants). Name the columns.
 - 2026-12-30: A browser's AAC frames make each part about 10 ms longer in sound than in picture. Ten minutes in two parts came out 600.02 seconds long.
+- 2026-12-30: Playwright's `setInputFiles` with a path hands the path to the browser, which reads the file while uploading. Delete the folder only after the upload is done.
+- 2026-12-30: A new migration's name must sort after the last pushed one; `supabase migration new` uses the clock, which can be earlier than names chosen by hand. Rename it.
