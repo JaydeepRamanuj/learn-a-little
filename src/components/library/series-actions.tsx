@@ -33,12 +33,21 @@ export function SeriesActions({
   deleteText: ReactNode
 }) {
   const [dialog, setDialog] = useState<'share' | 'edit' | 'delete'>()
+  /** Opened from the phone's menu, the focus goes back to it; from a laptop's button, back to that button. */
+  const [fromMenu, setFromMenu] = useState(false)
   const addEpisodes = useAddEpisodes()
   const menu = useRef<HTMLButtonElement>(null)
   const openFor = (name: typeof dialog) => ({
     open: dialog === name,
-    onOpenChange: (open: boolean) => setDialog(open ? name : undefined),
+    onOpenChange: (open: boolean) => {
+      if (open) setFromMenu(false)
+      setDialog(open ? name : undefined)
+    },
   })
+  const openFromMenu = (name: typeof dialog) => {
+    setFromMenu(true)
+    setDialog(name)
+  }
   const onLaptops = 'max-md:hidden'
   return (
     <>
@@ -53,6 +62,7 @@ export function SeriesActions({
         byEmail={byEmail}
         triggerClassName={onLaptops}
         {...openFor('share')}
+        returnFocusTo={fromMenu ? menu : true}
       />
       <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }), onLaptops)}>
         <Download data-icon="inline-start" />
@@ -67,6 +77,7 @@ export function SeriesActions({
           </Button>
         }
         {...openFor('edit')}
+        returnFocusTo={fromMenu ? menu : true}
       />
       <DeleteDialog
         trigger={
@@ -76,7 +87,7 @@ export function SeriesActions({
           </Button>
         }
         {...openFor('delete')}
-        returnFocusTo={menu}
+        returnFocusTo={fromMenu ? menu : true}
         title={`Delete “${series.title}”?`}
         action="Delete series"
         onDelete={() => deleteSeries(series.id)}
@@ -96,7 +107,7 @@ export function SeriesActions({
             <Plus />
             Add episodes
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setDialog('share')}>
+          <DropdownMenuItem onClick={() => openFromMenu('share')}>
             <UserPlus />
             Share
           </DropdownMenuItem>
@@ -104,11 +115,11 @@ export function SeriesActions({
             <Download />
             Export notes
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setDialog('edit')}>
+          <DropdownMenuItem onClick={() => openFromMenu('edit')}>
             <Pencil />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={() => setDialog('delete')}>
+          <DropdownMenuItem variant="destructive" onClick={() => openFromMenu('delete')}>
             <Trash2 />
             Delete
           </DropdownMenuItem>

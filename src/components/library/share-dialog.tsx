@@ -1,7 +1,7 @@
 'use client'
 
 import { UserPlus } from 'lucide-react'
-import { useId, useRef, useState, useTransition } from 'react'
+import { useId, useRef, useState, useTransition, type ComponentProps } from 'react'
 import { CopyButton } from '@/components/copy-button'
 import { FormMessage } from '@/components/form-message'
 import { DeleteDialog } from '@/components/library/delete-dialog'
@@ -47,13 +47,15 @@ interface Props {
   onOpenChange?: (open: boolean) => void
   /** Hides its own button, where a menu has it. */
   triggerClassName?: string
+  /** Where the focus goes when it closes, when that isn't its own button. */
+  returnFocusTo?: ComponentProps<typeof DialogContent>['finalFocus']
   members: Member[]
   /** The admin may also invite by email, with a link that makes an account. */
   byEmail: boolean
 }
 
 /** Who can watch a series, and ways to let more people in: by username, everyone, and for the admin by email. */
-export function ShareDialog({ series, members, byEmail, open, onOpenChange, triggerClassName }: Props) {
+export function ShareDialog({ series, members, byEmail, open, onOpenChange, triggerClassName, returnFocusTo }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
@@ -64,7 +66,7 @@ export function ShareDialog({ series, members, byEmail, open, onOpenChange, trig
           </Button>
         }
       />
-      <DialogContent>
+      <DialogContent finalFocus={returnFocusTo}>
         <DialogTitle>Share this series</DialogTitle>
         <DialogDescription>
           People you share with can watch and keep their own notes. They can&apos;t edit or delete anything.

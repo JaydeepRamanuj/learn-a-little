@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type ReactElement } from 'react'
+import { useState, type ReactElement, type ComponentProps } from 'react'
 import { FormMessage } from '@/components/form-message'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -17,12 +17,15 @@ export function SeriesDialog({
   trigger,
   open: openFromOutside,
   onOpenChange,
+  returnFocusTo,
 }: {
   series?: { id: string; title: string; description: string }
   trigger: ReactElement
   /** For a dialog opened from a menu as well as by its button. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Where the focus goes when it closes, when that isn't its button. */
+  returnFocusTo?: ComponentProps<typeof DialogContent>['finalFocus']
 }) {
   const [ownOpen, setOwnOpen] = useState(false)
   const open = openFromOutside ?? ownOpen
@@ -58,7 +61,7 @@ export function SeriesDialog({
       }}
     >
       <DialogTrigger render={trigger} />
-      <DialogContent>
+      <DialogContent finalFocus={returnFocusTo}>
         <DialogTitle>{series ? 'Edit series' : 'New series'}</DialogTitle>
         <form onSubmit={submit}>
           <FieldGroup>

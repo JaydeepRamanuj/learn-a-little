@@ -22,6 +22,7 @@ test('a phone keeps Resume and puts the other actions of a series in one menu; a
     await page.getByRole('menuitem', { name: 'Share' }).click()
     await expect(page.getByRole('dialog', { name: 'Share this series' })).toBeVisible()
     await page.keyboard.press('Escape')
+    await expect(menu).toBeFocused()
     await menu.click()
     await page.getByRole('menuitem', { name: 'Delete' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Keep it' }).click()
@@ -32,6 +33,15 @@ test('a phone keeps Resume and puts the other actions of a series in one menu; a
     for (const name of ['Share', 'Edit', 'Delete', 'Add episodes'])
       await expect(main.getByRole('button', { name, exact: true }).first()).toBeVisible()
     await expect(main.getByRole('link', { name: 'Export notes' })).toBeVisible()
+    // The focus goes back to the button that opened it.
+    const remove = main.getByRole('button', { name: 'Delete', exact: true })
+    await remove.click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Keep it' }).click()
+    await expect(remove).toBeFocused()
+    const share = main.getByRole('button', { name: 'Share', exact: true })
+    await share.click()
+    await page.keyboard.press('Escape')
+    await expect(share).toBeFocused()
   }
 })
 

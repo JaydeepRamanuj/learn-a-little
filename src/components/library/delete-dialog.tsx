@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { FormMessage } from '@/components/form-message'
 import {
   AlertDialog,
@@ -40,7 +40,7 @@ export function DeleteDialog({
   trigger?: ReactElement
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  returnFocusTo?: RefObject<HTMLElement | null>
+  returnFocusTo?: ComponentProps<typeof AlertDialogContent>['finalFocus']
 }) {
   const [ownOpen, setOwnOpen] = useState(false)
   const { save, pending, message, clear } = useSave()
