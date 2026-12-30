@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { FormMessage } from '@/components/form-message'
 import { LoginForm } from '@/components/login/login-form'
 import { Logo } from '@/components/shell/logo'
 import { Card, CardContent } from '@/components/ui/card'
@@ -22,10 +21,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       <Card className="text-base shadow-raised [--card-spacing:--spacing(6)]">
         <CardContent className="flex flex-col gap-6">
           <h1 className="text-[1.75rem]">Sign in</h1>
-          {asked.disabled !== undefined && (
-            <FormMessage>This account is turned off. Ask the admin if you think it shouldn’t be.</FormMessage>
-          )}
-          <LoginForm next={next} />
+          <LoginForm next={next} disabled={asked.disabled !== undefined} />
           <p className="text-center text-muted-foreground">
             New here?{' '}
             <Link

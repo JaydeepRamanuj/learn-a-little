@@ -27,8 +27,11 @@ async function submit(_: State, form: FormData): Promise<State> {
   }
 }
 
-export function LoginForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState(submit, {})
+const TURNED_OFF = 'This account is turned off. Ask the admin if you think it shouldn’t be.'
+
+/** `disabled`: sent here because the account was turned off. Said once, until a try says something of its own. */
+export function LoginForm({ next, disabled = false }: { next: string; disabled?: boolean }) {
+  const [state, action, pending] = useActionState(submit, disabled ? { message: TURNED_OFF } : {})
   return (
     <form action={action}>
       <input type="hidden" name="next" value={next} />
