@@ -111,6 +111,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invite_codes": {
+                  Row: {
+                    "code_hash": string,"created_at": string,"expires_at": string,"id": string,"max_uses": number,"note": string,"owner_id": string,"revoked_at": string | null,"uses": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_hash": string,"created_at"?: string,"expires_at": string,"id"?: string,"max_uses": number,"note"?: string,"owner_id"?: string,"revoked_at"?: string | null,"uses"?: number
+                  }
+                  Update: {
+                    "code_hash"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"max_uses"?: number,"note"?: string,"owner_id"?: string,"revoked_at"?: string | null,"uses"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"marks": {
                   Row: {
                     "at_seconds": number,"created_at": string,"episode_id": string,"id": string,"owner_id": string,"reason": string,"resolved_at": string | null
@@ -190,6 +204,34 @@ isOneToOne: false
       referencedRelation: "episodes"
       referencedColumns: ["id"]
     }
+                  ]
+                },"password_resets": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"id": string,"owner_id": string,"token_hash": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"owner_id": string,"token_hash": string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"owner_id"?: string,"token_hash"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "can_ask": boolean,"created_at": string,"disabled_at": string | null,"owner_id": string,"username": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "can_ask"?: boolean,"created_at"?: string,"disabled_at"?: string | null,"owner_id"?: string,"username": string
+                  }
+                  Update: {
+                    "can_ask"?: boolean,"created_at"?: string,"disabled_at"?: string | null,"owner_id"?: string,"username"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"progress": {
                   Row: {
@@ -410,6 +452,9 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_token_hash": string,"p_user_id": string }; Returns: string
                            },
+"account_exists":
+{ Args: { "p_email": string }; Returns: boolean
+                           },
 "answer_question":
 { Args: { "p_after": Json,"p_attempt_id": string,"p_before": Json,"p_is_correct": boolean,"p_question_id": string,"p_response": string }; Returns: boolean
                            },
@@ -421,6 +466,12 @@ isOneToOne: false
                            },
 "create_episode":
 { Args: { "p_kind": string,"p_parts": Json,"p_poster"?: string,"p_series_id": string,"p_title": string }; Returns: string
+                           },
+"give_back_code":
+{ Args: { "p_code_id": string }; Returns: undefined
+                           },
+"is_active":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_app_owner":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -435,6 +486,9 @@ isOneToOne: false
 { Args: { "p_embedding": string,"p_limit": number,"p_series_id": string }; Returns: {
               "distance": number,"end_seconds": number,"episode_id": string,"start_seconds": number,"text": string
             }[]
+                           },
+"may_ask":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "owns_episode":
 { Args: { "episode_id": string }; Returns: boolean
@@ -477,6 +531,9 @@ isOneToOne: false
                            },
 "tag_episode":
 { Args: { "p_episode_id": string,"p_name": string }; Returns: string
+                           },
+"take_code":
+{ Args: { "p_code_hash": string }; Returns: string
                            },
 "weak_questions":
 { Args: { "p_limit"?: number,"p_owner_id": string,"p_series_slug"?: string }; Returns: {

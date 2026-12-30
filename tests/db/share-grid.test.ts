@@ -7,7 +7,8 @@ import { admin, createGuest, createPerson, invite, letIn, must, removePerson, sq
  * Everyone there is, against every table and every function. The lists come from the database, so a new table or function
  * fails here until someone has decided what invited people may do with it.
  */
-const kinds = ['member', 'removed', 'invited', 'stranger'] as const
+/** `disabled` was a member, until the admin disabled their account. */
+const kinds = ['member', 'removed', 'invited', 'stranger', 'disabled'] as const
 type Kind = (typeof kinds)[number]
 
 /** What a member may read of the owner's. Everything else is nobody's business. */
@@ -30,6 +31,14 @@ beforeAll(async () => {
   const { id } = await letIn(owner, shared.seriesId, people.removed)
   must(await owner.client.from('series_members').update({ removed_at: new Date().toISOString() }).eq('id', id).select())
   await invite(owner, shared.seriesId, people.invited.email)
+  await letIn(owner, shared.seriesId, people.disabled)
+  must(
+    await admin
+      .from('profiles')
+      .update({ disabled_at: new Date().toISOString() })
+      .eq('owner_id', people.disabled.id)
+      .select(),
+  )
 })
 afterAll(async () => {
   await removePerson(owner)
@@ -122,12 +131,17 @@ describe.each(kinds)('%s', (kind) => {
 
 /** How each function answers someone who isn't the owner. `member` where a member gets something else. */
 type Answer = 'refused' | 'nothing' | unknown
-const calls: Record<string, { args: () => Record<string, unknown>; others: Answer; member?: Answer }> = {
+const calls: Record<
+  string,
+  { args: () => Record<string, unknown>; others: Answer; member?: Answer; disabled?: Answer }
+> = {
   owns_series: { args: () => ({ series_id: shared.seriesId }), others: false },
   owns_episode: { args: () => ({ episode_id: shared.episodeId }), others: false },
   can_view_series: { args: () => ({ series_id: shared.seriesId }), others: false, member: true },
   can_view_episode: { args: () => ({ episode_id: shared.episodeId }), others: false, member: true },
   is_app_owner: { args: () => ({}), others: false },
+  is_active: { args: () => ({}), others: true, disabled: false },
+  may_ask: { args: () => ({}), others: false },
   // Not even a member, until the owner turns it on.
   is_shown_notes: { args: () => ({ episode_id: shared.episodeId, author: owner.id }), others: false },
   create_episode: {
@@ -188,18 +202,26 @@ test('every function anyone signed in may call is in the grid, and the rest are 
   expect(functions.filter(({ open }) => open).map(({ name }) => name)).toEqual(Object.keys(calls).toSorted())
   expect(functions.filter(({ open }) => !open).map(({ name }) => name)).toEqual([
     'accept_invitation',
+    'account_exists',
+    'give_back_code',
     'read_invitation',
     'replace_chunks',
     'replace_transcript',
     'save_quiz',
+    'take_code',
     'weak_questions',
   ])
 })
 
 describe.each(kinds)('%s calls', (kind) => {
   test.each(Object.keys(calls))('%s', async (name) => {
-    const { args, others, member } = calls[name]!
-    const wanted = kind === 'member' && member !== undefined ? member : others
+    const { args, others, member, disabled } = calls[name]!
+    const wanted =
+      kind === 'member' && member !== undefined
+        ? member
+        : kind === 'disabled' && disabled !== undefined
+          ? disabled
+          : others
     const { data, error } = await untyped(people[kind].client).rpc(name as never, args() as never)
     if (wanted === 'refused') return expect(['42501', '22023']).toContain(error?.code)
     expect(error).toBeNull()

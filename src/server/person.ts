@@ -15,9 +15,35 @@ export const currentPerson = cache(async (): Promise<Person | null> => {
   return data ? { id: data.claims.sub, email: data.claims.email ?? '' } : null
 })
 
-/** For pages: every one calls this itself, because a layout doesn't run again when moving between pages. */
+/**
+ * Whether the account of whoever is signed in may still be used. A disabled one keeps a valid token for a while; the
+ * database gives it nothing, and this is for the server's own key and for what to show. False when signed out.
+ */
+export const isActive = cache(async (): Promise<boolean> => {
+  if (!(await currentPerson())) return false
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('is_active')
+  if (error) throw error
+  return data
+})
+
+/** Whether Ask may go to Google for them: the admin, and those the admin switched it on for. */
+export const mayAsk = cache(async (): Promise<boolean> => {
+  if (!(await currentPerson())) return false
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('may_ask')
+  if (error) throw error
+  return data
+})
+
+/**
+ * For pages: every one calls this itself, because a layout doesn't run again when moving between pages. A disabled
+ * account is signed out, by a route, because a page can't change cookies.
+ */
 export async function requirePerson(): Promise<Person> {
-  return (await currentPerson()) ?? redirect('/login')
+  const person = (await currentPerson()) ?? redirect('/login')
+  if (!(await isActive())) redirect('/signed-out')
+  return person
 }
 
 /**

@@ -140,3 +140,26 @@ test('the tab knows what is missing', async () => {
   request.client = second.client
   expect(await askable(series)).toMatchObject({ episodes: 0, transcribed: 0, ready: 0 })
 })
+
+test('a person without the switch is refused before Google is asked, and so is a disabled one', async () => {
+  const { count } = google({ covered: true, answer: 'Secret', pieces: [1] })
+  // Someone with a series of their own, as everyone has from session 19, who isn't the admin.
+  const { admin, must } = await import('./helpers')
+  must(await admin.from('user_settings').update({ is_owner: false }).eq('owner_id', owner.id).select())
+  try {
+    expect(await ask()).toEqual({ ok: false, message: 'Asking isn’t switched on for you. The admin can do that.' })
+    must(await admin.from('profiles').update({ can_ask: true }).eq('owner_id', owner.id).select())
+    google({ covered: true, answer: 'It keeps things.', pieces: [1] })
+    expect(await ask()).toMatchObject({ ok: true, data: { text: 'It keeps things.' } })
+    const asked = google({ covered: true, answer: 'Secret', pieces: [1] })
+    must(
+      await admin.from('profiles').update({ disabled_at: new Date().toISOString() }).eq('owner_id', owner.id).select(),
+    )
+    expect((await post({ seriesId: series, question: 'Why?' })).status).toBe(401)
+    expect(asked.count()).toBe(0)
+  } finally {
+    must(await admin.from('profiles').update({ can_ask: false, disabled_at: null }).eq('owner_id', owner.id).select())
+    must(await admin.from('user_settings').update({ is_owner: true }).eq('owner_id', owner.id).select())
+  }
+  expect(count()).toBe(0)
+})

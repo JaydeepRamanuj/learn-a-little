@@ -18,6 +18,8 @@ export interface Case {
   standsAlone?: true
   /** Only the server touches this table, so not even the owner can read it through the API. */
   serverOnly?: true
+  /** Everyone signed in reads these columns of everyone's rows, and no other column of anyone's. */
+  columns?: string
 }
 export type Row = Record<string, unknown>
 export interface Made {
@@ -266,6 +268,32 @@ export const cases: Record<string, Case> = {
     change: { payload: {} },
     standsAlone: true,
   },
+  profiles: {
+    // Made with the account.
+    row: async () => {},
+    another: async (owner_id) => ({ owner_id, username: `x_${randomUUID().slice(0, 8)}` }),
+    change: { username: 'taken_name' },
+    standsAlone: true,
+    columns: 'owner_id, username',
+  },
+  invite_codes: {
+    row: async (owner) => must(await owner.client.from('invite_codes').insert(code()).select()),
+    another: async (owner_id) => ({ owner_id, ...code() }),
+    change: { revoked_at: '2026-01-05T00:00:00Z' },
+    standsAlone: true,
+  },
+  password_resets: {
+    row: async (owner) =>
+      must(
+        await admin
+          .from('password_resets')
+          .insert({ owner_id: owner.id, token_hash: hashOf(randomUUID()) })
+          .select(),
+      ),
+    another: async (owner_id) => ({ owner_id, token_hash: hashOf(randomUUID()) }),
+    change: { used_at: '2026-01-05T00:00:00Z' },
+    serverOnly: true,
+  },
   storage_deletions: {
     row: async (owner) => pendingUpload(owner.id),
     another: async (owner_id) => ({
@@ -285,6 +313,11 @@ const chunk = (owner_id: string, episode_id: string) => ({
   end_seconds: 1,
   text: 'Said',
   embedding: JSON.stringify(Array.from({ length: 768 }, () => 0.1)),
+})
+const code = () => ({
+  code_hash: hashOf(randomUUID()),
+  max_uses: 1,
+  expires_at: new Date(Date.now() + 86_400_000).toISOString(),
 })
 const token = (name: string) => ({
   name,
