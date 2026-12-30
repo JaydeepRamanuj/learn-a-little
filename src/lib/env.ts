@@ -14,6 +14,8 @@ const schema = z.object({
   CRON_SECRET: optional,
   INGEST_OWNER_EMAIL: optional,
   GEMINI_API_KEY: optional,
+  /** Only for the local driver: takes smaller videos than the real limit, so browser tests can make large ones quickly. */
+  LOCAL_MEDIA_BYTES: z.coerce.number().int().positive().max(100_000_000).optional(),
 })
 export type Env = z.infer<typeof schema>
 

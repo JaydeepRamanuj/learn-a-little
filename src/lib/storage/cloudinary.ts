@@ -7,7 +7,7 @@ import type { ReadableStream } from 'node:stream/web'
 import { v2 as cloudinary } from 'cloudinary'
 import { z } from 'zod'
 import { checkSize, checkUpload, contentTypeOf, formatsFor, kindOf } from './formats'
-import { AssetNotFoundError, type AssetInfo, type AssetKind, type StorageDriver } from './types'
+import { AssetNotFoundError, LIMITS, type AssetInfo, type AssetKind, type StorageDriver } from './types'
 
 export interface CloudinaryOptions {
   cloudName: string
@@ -75,6 +75,7 @@ export function createCloudinaryDriver(options: CloudinaryOptions): StorageDrive
     })
 
   const driver: StorageDriver = {
+    limits: LIMITS,
     async createUploadTicket(input) {
       checkUpload(input)
       const resourceType = input.kind === 'video' || input.kind === 'audio' ? 'video' : 'image'

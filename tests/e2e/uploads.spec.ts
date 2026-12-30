@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { createLocalDriver } from '@/lib/storage/local'
-import { LIMITS, type UploadTicket } from '@/lib/storage/types'
+import type { UploadTicket } from '@/lib/storage/types'
 import { makeVideo } from '../helpers/media'
+import { MEDIA_BYTES } from './limits'
 import { signIn } from './people'
 
 const wanted = { kind: 'video', contentType: 'video/mp4', bytes: 1000 }
@@ -46,9 +47,10 @@ test('a file that can’t be added is refused with a reason', async ({ page }) =
     const response = await page.request.post('/api/uploads/ticket', { data })
     return [response.status(), ((await response.json()) as { message: string }).message]
   }
-  expect(await ask({ ...wanted, bytes: LIMITS.mediaBytes + 1 })).toEqual([
+  // The browser tests' server takes less than the real limit.
+  expect(await ask({ ...wanted, bytes: MEDIA_BYTES + 1 })).toEqual([
     400,
-    'This video is over 100 MB, which is the most that can be stored.',
+    `This video is over ${MEDIA_BYTES / 1_000_000} MB, which is the most that can be stored.`,
   ])
   expect(await ask({ ...wanted, contentType: 'text/html' })).toEqual([400, "This type of video can't be added."])
   for (const bad of [{ ...wanted, bytes: -1 }, { ...wanted, bytes: 1.5 }, { ...wanted, kind: 'program' }, {}, 'no'])

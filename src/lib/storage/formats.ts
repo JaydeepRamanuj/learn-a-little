@@ -1,4 +1,12 @@
-import { FileTooLargeError, limitFor, UnsupportedTypeError, type AssetKind, type UploadRequest } from './types'
+import {
+  FileTooLargeError,
+  limitFor,
+  LIMITS,
+  UnsupportedTypeError,
+  type AssetKind,
+  type Limits,
+  type UploadRequest,
+} from './types'
 
 /** What each kind may be. Browsers disagree on some names, so a format can have more than one. */
 const FORMATS: Record<AssetKind, Record<string, string>> = {
@@ -16,16 +24,17 @@ const FORMATS: Record<AssetKind, Record<string, string>> = {
 }
 
 /** The format for an upload that is allowed. Throws for one that isn't. */
-export function checkUpload({ kind, contentType, bytes }: UploadRequest): string {
+export function checkUpload({ kind, contentType, bytes }: UploadRequest, limits: Limits = LIMITS): string {
   const type = contentType.split(';')[0]!.trim().toLowerCase()
   const format = Object.hasOwn(FORMATS[kind], type) ? FORMATS[kind][type] : undefined
   if (!format) throw new UnsupportedTypeError(`${kind} can't be ${type || 'of an unknown type'}`)
-  checkSize(kind, bytes)
+  checkSize(kind, bytes, limits)
   return format
 }
 
-export function checkSize(kind: AssetKind, bytes: number) {
-  if (bytes > limitFor(kind)) throw new FileTooLargeError(`${bytes} bytes is over the limit of ${limitFor(kind)}`)
+export function checkSize(kind: AssetKind, bytes: number, limits: Limits = LIMITS) {
+  const most = limitFor(kind, limits)
+  if (bytes > most) throw new FileTooLargeError(`${bytes} bytes is over the limit of ${most}`)
 }
 
 /**

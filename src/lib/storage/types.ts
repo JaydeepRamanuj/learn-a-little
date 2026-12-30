@@ -31,6 +31,8 @@ export interface UploadRequest {
   bytes: number
 }
 export interface StorageDriver {
+  /** The largest file of each kind that it takes. */
+  readonly limits: Limits
   /** Throws FileTooLargeError or UnsupportedTypeError. The type becomes part of the id, so the provider can check it. */
   createUploadTicket(input: UploadRequest): Promise<UploadTicket>
   /** Asks the provider, never trusts the browser. Throws AssetNotFoundError, or FileTooLargeError for the real size. */
@@ -46,9 +48,14 @@ export interface StorageDriver {
 
 /** 1 MB as 1,000,000 bytes: safe whichever way the provider counts. */
 export const LIMITS = { mediaBytes: 100_000_000, imageBytes: 10_000_000, pdfBytes: 10_000_000 } as const
+export interface Limits {
+  mediaBytes: number
+  imageBytes: number
+  pdfBytes: number
+}
 
-export const limitFor = (kind: AssetKind) =>
-  ({ video: LIMITS.mediaBytes, audio: LIMITS.mediaBytes, image: LIMITS.imageBytes, pdf: LIMITS.pdfBytes })[kind]
+export const limitFor = (kind: AssetKind, limits: Limits = LIMITS) =>
+  ({ video: limits.mediaBytes, audio: limits.mediaBytes, image: limits.imageBytes, pdf: limits.pdfBytes })[kind]
 
 export class FileTooLargeError extends Error {
   override name = 'FileTooLargeError'
