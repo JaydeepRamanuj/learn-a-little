@@ -169,6 +169,9 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await expect(theirs.getByText('No transcript yet.')).toBeVisible()
     await expect(theirs.getByText('pnpm transcribe')).toBeHidden()
 
+    must(
+      await guest.client.from('notes').insert({ episode_id: episode, at_seconds: 3, body_md: 'The guest’s' }).select(),
+    )
     await row.getByRole('button', { name: `Remove ${guest.email}` }).click()
     const sure = page.getByRole('alertdialog')
     await expect(sure).toContainText('keeps working until you delete the file')

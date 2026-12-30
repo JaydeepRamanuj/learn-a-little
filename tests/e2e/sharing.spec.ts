@@ -50,6 +50,8 @@ test('a series shared by username, then with everyone, then private again, comes
     await page.getByRole('option', { name: friendName }).click()
     const row = dialog.getByRole('list', { name: 'People' }).getByRole('listitem').filter({ hasText: friendName })
     await expect(row.getByText('Can watch')).toBeVisible()
+    // Ready for the next one.
+    await expect(dialog.getByLabel('Share with someone')).toBeFocused()
     await expect(dialog).not.toContainText(friend.email)
 
     const friends = await deviceOf(browser, page, friend)

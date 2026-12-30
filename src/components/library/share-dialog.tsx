@@ -76,6 +76,7 @@ function People({ seriesId, members, byEmail }: { seriesId: string; members: Mem
   /** Links made since this was opened. Only then are they known: nothing but their hash is stored. */
   const [links, setLinks] = useState<Record<string, string>>({})
   const box = useRef<HTMLInputElement>(null)
+  const emailBox = useRef<HTMLInputElement>(null)
   const { save, pending, message } = useSave()
   const keep = ({ id, token }: { id: string; token: string }) =>
     setLinks((before) => ({ ...before, [id]: `${window.location.origin}/join/${token}` }))
@@ -102,6 +103,7 @@ function People({ seriesId, members, byEmail }: { seriesId: string; members: Mem
             </FieldLabel>
             <div className="flex gap-2">
               <Input
+                ref={emailBox}
                 id="invite-email"
                 type="email"
                 value={email}
@@ -134,7 +136,7 @@ function People({ seriesId, members, byEmail }: { seriesId: string; members: Mem
             member={member}
             link={member.state === 'watching' ? undefined : links[member.id]}
             onLink={keep}
-            onGone={() => box.current?.focus()}
+            onGone={() => (emailBox.current ?? box.current)?.focus()}
           />
         ))}
       </ul>
@@ -164,7 +166,8 @@ function Person({
   onGone: () => void
 }) {
   const { id, state } = member
-  const name = member.username ?? member.email ?? ''
+  // Whoever was invited by email is known by it to the admin, who typed it.
+  const name = member.email ?? member.username ?? ''
   const watching = state === 'watching'
   const label = useId()
   const [shows, setShows] = useState(member.showsNotes)
@@ -172,7 +175,12 @@ function Person({
   return (
     <li className="py-3">
       <div className="flex items-baseline justify-between gap-4">
-        <span className="min-w-0 font-medium wrap-anywhere">{name}</span>
+        <span className="min-w-0 wrap-anywhere">
+          <span className="block font-medium">{name}</span>
+          {member.email && member.username && (
+            <span className="block text-sm text-muted-foreground">{member.username}</span>
+          )}
+        </span>
         <span className="shrink-0 text-muted-foreground">{STATE[state]}</span>
       </div>
       {link && (
@@ -278,7 +286,7 @@ function ByName({
           search(text)
         }}
         onValueChange={(username: string | null) => {
-          if (!username) return
+          if (!username || pending) return
           setTyped('')
           setFound([])
           save(() => shareWith({ seriesId, username }), onShared)
@@ -293,7 +301,8 @@ function ByName({
           placeholder="Type a username"
           autoComplete="off"
           maxLength={20}
-          disabled={pending}
+          // Not disabled while it saves: that would take the focus away.
+          aria-busy={pending || undefined}
         />
         <ComboboxContent>
           <ComboboxEmpty className="px-3 py-4 text-base">

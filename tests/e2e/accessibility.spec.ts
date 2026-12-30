@@ -50,6 +50,7 @@ for (const colorScheme of ['light', 'dark'] as const)
       [`/series/${series.slug}`, page.getByRole('link', { name: '1. Tools' })],
       [`/watch/${episode}`, page.getByRole('listitem').filter({ hasText: 'A note' })],
       [`/quiz/${episode}`, page.getByRole('heading', { name: 'Why?' })],
+      ['/discover', page.getByRole('heading', { level: 1, name: 'Discover' })],
       ['/settings', page.getByRole('heading', { name: 'Weekly goal' })],
       ['/people', page.getByRole('heading', { name: 'Invite codes' })],
     ] as const) {
