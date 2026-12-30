@@ -24,12 +24,20 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 14 | [offline](14-offline.md) | done | 4a7c897 |
 | 15 | [share](15-share.md) | done | fc69ed0 |
 | 16 | [release](16-release.md) | done | dcddaa6 |
+| 17 | [shrink trial](17-shrink-trial.md) | planned | |
+| 18 | [accounts](18-accounts.md) | planned | |
+| 19 | [own libraries](19-own-libraries.md) | planned | |
+| 20 | [sharing and Discover](20-sharing-and-discover.md) | planned | |
+| 21 | [large uploads](21-large-uploads.md) | planned | |
+| 22 | [transcripts in the app](22-transcripts.md) | planned | |
+| 23 | [second release](23-second-release.md) | planned | |
 
 ## How sessions follow each other
 
-- One at a time, in number order, all on `claude/cool-fermat-4pidmx`.
+- One at a time, in number order, 01 to 16 on `claude/cool-fermat-4pidmx`, 17 to 23 on `claude/gallant-meitner-xdq93h`.
 - Each session uses `start-session` first and `finish-session` last, and reports to the coordinator session. The coordinator checks the work and starts the next one (`coordinate-build`). Sessions don't start each other, because that is limited to 8 deep.
-- The owner asked for this on 26 December 2026: continue in new sessions, one by one, until the app is complete; when it comes to deployment, stop and open a pull request.
+- The owner asked for this on 26 December 2026: continue in new sessions, one by one, until the app is complete; when it comes to deployment, stop and open a pull request. That build (01 to 16) is done and merged.
+- On 30 December 2026 the owner asked for phases 6 to 8 (17 to 23), again in new sessions one by one, without a pull request.
 - The brief part of a handoff is a plan, not a law. When the work shows it to be wrong, change it and record why in `docs/decisions.md`.
 - To split a session, copy [the template](TEMPLATE.md) to `NNb-<name>.md` and add a row.
 
@@ -38,7 +46,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 ```
 Continue building Learn-a-little. This is build session NN. The coordinator session is SESSION_ID.
 
-Check out the branch claude/cool-fermat-4pidmx, read CLAUDE.md, then use the start-session skill and do handoff NN in docs/handoffs/. When it is done, use the finish-session skill, which pushes the work and reports to the coordinator. The coordinator starts the next session; don't start one yourself. Work on that branch only. Do not deploy, and do not open a pull request before session 16.
+Check out the branch claude/gallant-meitner-xdq93h, read CLAUDE.md, then use the start-session skill and do handoff NN in docs/handoffs/. When it is done, use the finish-session skill, which pushes the work and reports to the coordinator. The coordinator starts the next session; don't start one yourself. Work on that branch only. Do not deploy, and do not open a pull request.
 ```
 
 To continue the build by hand, start a session on the branch and say: "Continue the build with the start-session skill."

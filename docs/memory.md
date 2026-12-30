@@ -47,7 +47,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 
 ## Repository
 
-- All work is on `claude/cool-fermat-4pidmx`.
+- Phases 1 to 5 were built on `claude/cool-fermat-4pidmx` and are merged into `main`. Phases 6 to 8 are on `claude/gallant-meitner-xdq93h`.
 - `main` exists since 26 December 2026, made from the first commit, `3c34d41`, with the owner's permission. Sessions never push to it. GitHub's default branch is still `claude/cool-fermat-4pidmx`, so the pull request of session 16 names `main` as its base.
 
 ## Things learned
@@ -102,7 +102,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: PostgREST gives at most 1,000 rows, and says nothing when there were more. `getTranscript` asks page by page.
 - 2026-12-27: The free Gemini plan takes 100,000 tokens a minute, and a second of sound is 25: about 66 minutes of sound. One longer recording may never fit.
 - 2026-12-27: ffmpeg here can speak: `-f lavfi -i "flite=text='…'"`. Good for a test that needs words. Other computers' ffmpeg often can't.
-- 2026-12-27: The clone in a new container holds only 50 commits, so the branch may look as if it had split from GitHub's. `git fetch --unshallow origin claude/cool-fermat-4pidmx` shows that it hasn't.
+- 2026-12-27: The clone in a new container holds only 50 commits, so the branch may look as if it had split from GitHub's. `git fetch --unshallow origin claude/gallant-meitner-xdq93h` shows that it hasn't.
 - 2026-12-27: `mcp-handler` 2 needs `@modelcontextprotocol/server`, not `@modelcontextprotocol/sdk`, and whole zod objects. Its client package can be given a `fetch` that calls the route directly: a real client without a server (`tests/db/mcp.test.ts`).
 - 2026-12-27: Taking the owner filters out of `src/server/mcp.ts` one by one shows which tests watch them. Those on the series, transcript and questions of an episode are a second lock; no test can fail without them alone.
 - 2026-12-27: A page that was just loaded can be seen before React has taken it over, and a press in between is lost. `signIn` in `tests/e2e/library-person.ts` waits for that. `__reactProps` on a button is there too early to go by.

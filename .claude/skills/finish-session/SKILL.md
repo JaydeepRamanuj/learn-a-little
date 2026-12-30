@@ -26,7 +26,7 @@ Look through the diff for secrets and personal details. Commit, push, and check 
 
 ## 4. Report, then end
 
-Your prompt names a **coordinator session**. It starts every build session, because sessions that start each other are limited to 8 deep and this build has 16. Don't start sessions yourself.
+Your prompt names a **coordinator session**. It starts every build session, because sessions that start each other are limited to 8 deep and these builds are longer. Don't start sessions yourself.
 
 Send it one message with `send_message`:
 

@@ -1,6 +1,6 @@
 ---
 name: phase-check
-description: Use at the end of the last session of each phase (06, 09, 12, 14, 15), before moving to the next phase.
+description: Use at the end of the last session of each phase (06, 09, 12, 14, 15, 19, 20, 22), before moving to the next phase.
 ---
 
 # Check a phase

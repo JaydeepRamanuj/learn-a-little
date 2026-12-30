@@ -16,11 +16,12 @@ The owner generates video series with Google's notebook tool and downloads them 
 
 ## Not building
 
-- Comments, public profiles or social features
+- Comments, public profile pages or social features (a username and sharing a series are all there is)
 - Streaks, or any penalty for missed days
 - Playlists that mix episodes from different series
 - Automatic import from Google
-- Public sign-up. One owner at first; others only by invitation (phase 5).
+- Open sign-up. Accounts only with a code or an invitation from the admin (phases 5 and 6).
+- Editing a series together
 
 New ideas go in `docs/backlog.md`. They are not built.
 
@@ -53,6 +54,11 @@ New ideas go in `docs/backlog.md`. They are not built.
 | 23 | Offline download | 4 | 14 |
 | 24 | Weekly watch goal | 4 | 13 |
 | 25 | Share a series | 5 | 15 |
+| 26 | Accounts with invite codes, usernames, password reset, disabling | 6 | 18 |
+| 27 | A library for each person; Ask switched on per person | 6 | 19 |
+| 28 | Share by username or with everyone; Discover | 7 | 20 |
+| 29 | Large videos from the browser | 8 | 17, 21 |
+| 30 | Transcripts without a laptop | 8 | 22 |
 
 The brief asked for a pause after phase 2 to watch a full series. The owner chose to build all five phases first (decision D2), so that real-use check happens after deployment.
 

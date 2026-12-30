@@ -148,3 +148,9 @@ Format: what was decided, why, and who decided (**owner** or **agent**). The own
 | D140 | 2026-12-27 | Signing out still removes what others left unsaved on the device (D122), but says so first. | The words of someone whose session had ended were deleted without a warning | agent |
 | D141 | 2026-12-27 | After an upload, only an answer about the file itself makes the app forget it. "Try again in a moment" and "signed out" keep it. | A short hiccup made someone send 95 MB again | agent |
 | D142 | 2026-12-27 | Browser tests refuse to run unless the database is on this computer, as the database tests already did. | Whoever follows the deploy guide has real keys in `.env.local` | agent |
+| D143 | 2026-12-30 | Several people use the app, each with a library of their own, and share series by username or with everyone. Phases 6 to 8 are added. | The owner asked for it, for a few friends | owner |
+| D144 | 2026-12-30 | Ask is off for everyone but the admin until the admin switches it on for that person. | It runs on the admin's Gemini key | owner |
+| D145 | 2026-12-30 | Accounts are made only with an invite code or an admin's invitation; public sign-up stays off and email is not verified. | No email can be sent, and the server must be the only way in | owner |
+| D146 | 2026-12-30 | Disabling an account is checked by the database on every request. Video addresses saved earlier keep working. | A token stays valid for a while; streaming through the app to close the gap would cost bandwidth | owner |
+| D147 | 2026-12-30 | New series addresses get four random characters. | Two people may both have "physics" | owner |
+| D148 | 2026-12-30 | Phases 6 to 8 are built on `claude/gallant-meitner-xdq93h`, with no pull request unless the owner asks. | The first build is merged; the owner asked for new sessions, not for a pull request | agent |
