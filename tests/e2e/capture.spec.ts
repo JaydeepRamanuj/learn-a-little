@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { admin, createPerson, createSeries, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
-import { addEpisode, signIn, test } from './library-person'
+import { addEpisode, signIn, takenOver, test } from './library-person'
 import { button, isPlaying, noteBox, pictureAt, reaches, seconds } from './watching'
 
 // These tests are about writing while something plays, so the video may start by itself.
@@ -552,6 +552,8 @@ test('everything about notes fits the screen and a thumb, whatever is written', 
   await addMark(person, ids[0]!, 20, 'ध्यान कैसे काम करता है? '.repeat(6))
   await addMark(person, ids[0]!, 30, 'y'.repeat(300))
   const fits = async (shown: Locator) => {
+    // Until React takes the page over, a phone has the laptop's note box (`usePhone` is false on the server).
+    await takenOver(page)
     // A tab that was left is still there for a moment, and would go away in the middle of measuring.
     await expect(shown).toBeVisible()
     await expect.poll(() => page.getByRole('tabpanel').count()).toBeLessThanOrEqual(1)
