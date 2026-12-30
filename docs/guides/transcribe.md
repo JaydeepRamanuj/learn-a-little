@@ -1,4 +1,8 @@
-# Making transcripts from your laptop
+# Making transcripts
+
+**In the app:** open an episode of your own, then its Transcript tab. **Add a subtitle file** takes an SRT or VTT file; anyone can do that, and nothing goes to Google. **Transcribe** lets Gemini listen to it, piece by piece, while the tab stays open; it is there for the admin and for those the admin switched Ask on for, because it uses the app's Gemini key. A stopped run goes on where it stopped. For those who may ask, a new transcript is made ready for questions at once; otherwise the Ask tab has **Prepare for questions**.
+
+The rest of this guide is about the laptop commands, which only the admin can run.
 
 A transcript shows what is said beside the video. You can read along, tap a line to go there, and search in it. One command writes down a whole series.
 

@@ -143,6 +143,15 @@ const calls: Record<
     answer: (kind, visibility) => (watches(kind, visibility) ? 'nothing' : 'refused'),
   },
   tag_episode: { args: () => ({ p_episode_id: shared.episodeId, p_name: 'Mine' }), answer: () => 'refused' },
+  // A transcript of someone else's episode, and pieces for questions without Ask.
+  save_transcript: {
+    args: () => ({ p_episode_id: shared.episodeId, p_segments: [{ start_seconds: 1, end_seconds: 2, text: 'Mine' }] }),
+    answer: () => 'refused',
+  },
+  save_chunks: {
+    args: () => ({ p_episode_id: shared.episodeId, p_transcript_at: new Date().toISOString(), p_chunks: [] }),
+    answer: () => 'refused',
+  },
   // Only words. It reads nothing.
   search_words: { args: () => ({ p_text: 'one' }), answer: () => "'one':1" },
   search_all: {

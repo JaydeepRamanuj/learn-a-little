@@ -11,7 +11,8 @@ import { LONGEST_SUBTITLE_FILE } from '@/lib/transcript/fit'
 import { forget, listenToEpisode, ListenProblem, piecesDone, type Progress as Done } from '@/lib/transcript/listen'
 import { planPieces } from '@/lib/transcript/pieces'
 import { addSubtitles, saveTranscribed, type Saved } from '@/server/transcribing'
-import type { Result } from '@/server/result'
+import { NO_CONNECTION } from '@/hooks/use-save'
+import { no, type Result } from '@/server/result'
 
 /** What the owner of an episode may do to give it a transcript. */
 export interface Adding {
@@ -67,7 +68,9 @@ export function AddTranscript({ adding }: { adding: Adding }) {
       return setProblem('Choose an SRT or VTT file. Those are the usual kinds of subtitles.')
     if (file.size > LONGEST_SUBTITLE_FILE)
       return setProblem('This file is too large for subtitles. Is it the right one?')
-    startReading(async () => done(await addSubtitles({ episodeId, file: await file.text() })))
+    startReading(async () =>
+      done(await addSubtitles({ episodeId, file: await file.text() }).catch(() => no(NO_CONNECTION))),
+    )
   }
 
   const listen = async () => {
@@ -83,7 +86,8 @@ export function AddTranscript({ adding }: { adding: Adding }) {
         return setProblem('No words were heard in it.')
       }
       startSaving(async () => {
-        const result = await saveTranscribed({ episodeId, lines })
+        // What was heard stays on the device until it is saved, so saving can be tried again.
+        const result = await saveTranscribed({ episodeId, lines }).catch(() => no(NO_CONNECTION))
         if (result.ok) forget(episodeId)
         done(result)
       })

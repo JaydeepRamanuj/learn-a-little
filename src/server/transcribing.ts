@@ -25,8 +25,8 @@ export interface Saved {
 const NOT_YOURS = no('Only the owner of this episode can add its transcript.')
 /** Pieces for questions in one request: few enough for the limit of a minute, which counts words. */
 const AT_ONCE = 20
-/** Someone is waiting. */
-const PATIENCE = 60_000
+/** For one request. Someone is waiting. */
+const PATIENCE = 30_000
 
 const time = z
   .number()
@@ -41,8 +41,8 @@ const heard = z.object({
   episodeId: z.uuid(),
   lines: z
     .array(z.object({ start: time, end: time, text: z.string().trim().min(1).max(LONGEST_LINE) }))
-    .min(1)
-    .max(MOST_LINES),
+    .min(1, 'No words were heard in it.')
+    .max(MOST_LINES, `That is more than ${MOST_LINES} lines, more than this app keeps for one episode.`),
 })
 
 /** The person's own episode, with its length. Null when it isn't theirs. */
@@ -100,7 +100,10 @@ export async function saveTranscribed(input: z.input<typeof heard>): Promise<Res
   const person = await currentPerson()
   if (!person) return SIGNED_OUT
   const wanted = heard.safeParse(input)
-  if (!wanted.success) return TRY_AGAIN
+  if (!wanted.success) {
+    const issue = wanted.error.issues[0]!
+    return issue.path.length === 1 && issue.path[0] === 'lines' ? no(issue.message) : TRY_AGAIN
+  }
   try {
     const episode = await ownEpisode(wanted.data.episodeId, person.id)
     if (!episode) return NOT_YOURS
@@ -139,10 +142,11 @@ async function prepare(episodeId: string, ownerId: string): Promise<Result<{ pie
     if (error) throw error
     if (!made) return no('This episode has no transcript of yours yet.')
     const chunks = chunksOf(await transcriptLines(supabase, episodeId, ownerId))
-    const ask = askOnce(key, AbortSignal.timeout(PATIENCE))
     const vectors: number[][] = []
     while (vectors.length < chunks.length) {
       const some = chunks.slice(vectors.length, vectors.length + AT_ONCE)
+      // Each request has its own time: a long transcript takes many.
+      const ask = askOnce(key, AbortSignal.timeout(PATIENCE))
       vectors.push(
         ...(await embed(
           ask,

@@ -52,7 +52,8 @@ export async function POST(request: Request) {
 
   const key = env().GEMINI_API_KEY
   if (!key) return json(no('Transcribing needs a Gemini key. It isn’t set yet.'), 503)
-  const signal = AbortSignal.timeout(PATIENCE)
+  // Stop in the page stops this too, so the admin's limit isn't spent on nothing.
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(PATIENCE)])
   try {
     const words = await listenTo({
       ask: askOnce(key, signal),

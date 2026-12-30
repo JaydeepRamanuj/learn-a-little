@@ -25,7 +25,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Saving a frame, and reading a long PDF, on a real iPhone. Safari can't write WebP, so frames become JPEG there | not tried | needs the owner's phone |
 | Searching on a real iPhone, with the keyboard over part of the results | not tried | needs the owner's phone |
 | The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
-| Gemini transcription | not tried: `GEMINI_API_KEY` was missing in session 10. The shape of requests and answers comes from its docs; the refusal of a wrong key is real. `tests/live/transcribe.test.ts` is ready | `pnpm test:live`, as soon as there is a key |
+| Gemini transcription | not tried: `GEMINI_API_KEY` was missing in session 10. The shape of requests and answers comes from its docs; the refusal of a wrong key is real. `tests/live/transcribe.test.ts` is ready. The app's way (session 22: a piece of Opus in Ogg through the Files API) is built against the same recorded shape; whether `gemini-transcribe-1` takes `audio/ogg` with Opus inside, and how long ten minutes take, is unknown | `pnpm test:live`, as soon as there is a key; then Transcribe in the deployed app |
 | Questions written by a model over MCP, and answered by a person | not tried: the quizzes in tests are written by hand | after deployment |
 | Fetching an uploaded file back for the laptop script | yes, identical bytes | `pnpm test:live`, session 10 |
 | Reading along on a real iPhone: the list in its own box, following, and letting go under a finger | not tried | needs the owner's phone |
@@ -36,6 +36,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Joining by a link against the hosted Supabase: whether its admin API and its password rules behave as they do locally | not tried | after deployment |
 | A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
 | Converting a large video in the browser with Mediabunny, parts that play as one | yes, with generated 1080p video (MP4 and MOV), in Chromium on Linux: memory flat, 10 minutes in under 3 | trial, session 17 |
+| Taking the sound out of an episode in the browser, in pieces of Opus in Ogg, and sending them | yes, in Chromium on Linux, from the local driver's addresses, also with the service worker in control. Not from Cloudinary's, and not in Safari or on phones | `transcript-add.spec.ts`, session 22 |
 | Making a file over the limit smaller in the app, sending its parts and saving one episode that plays past every join | yes, in Chromium on Linux, at the browser tests' 15 MB limit, with the AAC extension; also with the service worker in control | `large-uploads.spec.ts`, session 21 |
 | Converting in Safari, on phones, in Chrome on Windows or macOS, and with a real recording (a phone's HEVC, rotation, variable frame rate, long talks) | not tried. HEVC can't be read by Chromium here, and is refused with the laptop command. Safari has `createSyncAccessHandle` in workers since 15.2 and Mediabunny uses Baseline H.264 there; whether it is fast enough, and whether a phone keeps the tab running with the screen off, is unknown | needs the owner's devices |
 | A real 100 MB part to Cloudinary from a page, and a part that comes out over the limit and is made again shorter | not tried: the browser tests' parts are small, and their picture far simpler than a lesson | after deployment |
@@ -46,7 +47,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - Local Supabase works: about 40 seconds on a first start, including the download. `supabase db reset` takes 6.
 - Seeded people: `owner@example.com` and `second@example.com`, password in `supabase/seed.sql`. Local only.
 - `ffmpeg` 6.1 with libx264 and aac, `psql`, pnpm and Node 22 are installed.
-- Playwright 1.63.0 and its browser are installed. That browser plays H.264 MP4 and AAC. Through WebCodecs both it and the full one (`channel: 'chromium'`, 159) encode H.264, VP8, VP9 and AV1, but not AAC, and can't decode HEVC.
+- Playwright 1.63.0 and its browser are installed. That browser plays H.264 MP4 and AAC. Through WebCodecs both it and the full one (`channel: 'chromium'`, 159) encode H.264, VP8, VP9, AV1 and Opus, but not AAC, and can't decode HEVC.
 - Each session gets a new container. Only what is pushed survives.
 
 ## Repository
@@ -148,3 +149,6 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-30: Turbopack's worker bootstrap reads `#params=` from its own address. A copy kept by the service worker loses it. Browser tests block the service worker, so a test with `serviceWorkers: 'allow'` is the only one that sees such a thing.
 - 2026-12-30: A worker's `error` event that fires before `onerror` is set is lost: attach the listeners right after `new Worker`, before any `await`.
 - 2026-12-30: The old dropped-range crash of the local driver (`Readable.toWeb`) didn't show in a unit test or in a plain Node server. `readPart` in `local.ts` reads only when asked and never touches a closed controller; the browser tests' log shows no `ERR_INVALID_STATE` since.
+- 2026-12-30: A test that answers `/api/transcribe` with `page.route` can see the piece's bytes in `postDataBuffer()`: an Ogg file begins with `OggS`.
+- 2026-12-30: The Transcribe status says "piece 2" while that piece's sound is still being taken out, before it is sent. A test that stops it "during the second request" must wait for the request itself.
+- 2026-12-30: A server action given a function by a test runs `revalidatePath`; tests of actions mock `next/cache`.

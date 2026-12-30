@@ -8,6 +8,10 @@ import { expect, type Page, type Route } from '@playwright/test'
 import { admin, createGuest, createSeries, must, removePerson } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { addEpisode, signIn, test } from './library-person'
+import { openPaused } from './watching'
+
+// The video must not play to its end, and ask for a recap, while a test works in the tab.
+test.use({ launchOptions: { args: ['--autoplay-policy=document-user-activation-required'] } })
 
 let folder: string
 let start: string
@@ -63,6 +67,30 @@ test('someone without Ask adds an SRT file to their episode and reads along, pas
     await expect(tab.getByRole('listitem')).toHaveText([/0:01\s*First/, /0:06\s*After the join/])
     await tab.getByRole('button', { name: /After the join/ }).click()
     await expect(tab.locator('[aria-current="true"]')).toContainText('After the join')
+  } finally {
+    await removePerson(guest)
+  }
+})
+
+test('a subtitle file of more than 1 MB is taken, as a long episode’s would be', async ({ page }) => {
+  // Without Ask, so that the test is about the size alone.
+  const guest = await createGuest('long')
+  try {
+    const series = await createSeries(guest, 'Long')
+    const id = await addEpisode(guest, series.id, 'Long', [end], 'video')
+    const time = (ms: number) => `00:00:0${Math.floor(ms / 1000)},${String(ms % 1000).padStart(3, '0')}`
+    const words = 'a line of words said in a long talk, '.repeat(4)
+    const srt = Array.from(
+      { length: 9000 },
+      (_, index) => `${index + 1}\n${time(index % 7000)} --> ${time((index % 7000) + 1)}\n${index} ${words}\n`,
+    ).join('\n')
+    expect(srt.length).toBeGreaterThan(1_300_000)
+    await page.context().clearCookies()
+    await signIn(page, guest)
+    const paused = await openPaused(page, `/watch/${id}`)
+    await paused.getByRole('tab', { name: 'Transcript' }).click()
+    await addFile(paused, file('long.srt', srt))
+    await expect(paused.getByText('Transcript added: 9000 lines')).toBeVisible({ timeout: 20_000 })
   } finally {
     await removePerson(guest)
   }
