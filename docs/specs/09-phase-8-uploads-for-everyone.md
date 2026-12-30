@@ -31,7 +31,7 @@ The container has only Chromium. Safari and phones stay unproven. **Go** if 1 an
 
 ## Transcripts (session 22)
 
-- **Add a subtitle file** (`.srt`, `.vtt`) to an episode of one's own, in the Transcript tab. Parsed with `src/lib/transcript`, checked and saved by the server through `replace_transcript` after it checked ownership. For everyone; needs no key.
+- **Add a subtitle file** (`.srt`, `.vtt`) to an episode of one's own, in the Transcript tab. Parsed with `src/lib/transcript`, checked and saved by the server through `save_transcript`, which takes the owner from the token and calls `replace_transcript` (D176). For everyone; needs no key.
 - **Transcribe** button, only with `may_ask()`, because it uses the admin's Gemini key. The browser takes the sound out in pieces; the server sends each to Google and joins them. Follow what `scripts/transcribe` does. Check the request size and time limits of Vercel and the limits of Gemini in their current docs first. A stopped run can be continued or started again without doubling lines.
 - After a transcript is saved, and the owner `may_ask()`, the server prepares it for questions. When Ask is switched on later, the Ask tab offers "Prepare for questions".
 - The empty Transcript and Ask tabs no longer tell anyone but the admin to run a command.

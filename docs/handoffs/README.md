@@ -29,7 +29,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 19 | [own libraries](19-own-libraries.md) | done | fca90cc |
 | 20 | [sharing and Discover](20-sharing-and-discover.md) | done | 7e5d762 |
 | 21 | [large uploads](21-large-uploads.md) | done | 51d82a3 |
-| 22 | [transcripts in the app](22-transcripts.md) | in progress | |
+| 22 | [transcripts in the app](22-transcripts.md) | done | 5166685 |
 | 22b | [watching and writing](22b-watching-and-writing.md) | planned | |
 | 22c | [the rest of the polish](22c-app-polish.md) | planned | |
 | 23 | [second release](23-second-release.md) | planned | |

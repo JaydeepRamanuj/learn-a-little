@@ -9,7 +9,12 @@ Watch full screen on a phone and write notes and doubts without anything in the 
 
 ## State when you arrive
 
-_Written by the session before this one, for someone who has never seen this work._
+- Phases 6 to 8 are built. Session 22 added transcripts in the app (D176 to D179): the empty Transcript tab of one's own episode has **Add a subtitle file** and, with Ask, **Transcribe**, in `src/components/transcript/add-transcript.tsx`. Nothing about the player or note writing changed.
+- The watch page is `src/components/player/watch.tsx`, which holds the stage, the controls (`controls.tsx`, `timeline.tsx`) and the panel of tabs (`src/components/capture/panel.tsx`: Notes, Unclear, Transcript, Materials). Writing a note is `composer.tsx` and `text-box.tsx` in `src/components/capture/`; "Didn't get this" and its reason are there too. Keyboard shortcuts are `src/components/player/shortcuts.ts`; the lock screen is `lock-screen.ts`.
+- `docs/memory.md` lists what was imitated in Chromium for a phone keyboard ("Writing a note on a real phone"). Browser tests press Enter to save in some places and use the button at phone size ("With a finger Enter adds a line", Things learned).
+- Browser tests: `pnpm e2e` took about 9½ minutes here and about 13 of 15 on GitHub. Keep new tests short, and run only your files while you work (`pnpm exec playwright test tests/e2e/<file> --trace off`).
+- A test that opens a video and stays on the page should use `openPaused` (`tests/e2e/watching.ts`), or the video plays to its end and the recap dialog covers everything.
+- `pnpm check` and `pnpm e2e` pass. First thing: reproduce the covered input at 360 px with the keyboard imitated, as `capture.spec.ts` "everything about notes fits the screen and a thumb" does.
 
 ## Tasks
 
