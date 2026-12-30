@@ -387,3 +387,21 @@ describe('settings', () => {
     expect(await signIn(person.email, person.password)).toBeNull()
   })
 })
+
+test('only the admin invites by email, also to a series of their own', async () => {
+  // From session 19 everyone has series. Inviting by email makes accounts, which is the admin's.
+  const person = await createPerson('someone')
+  made.push(person)
+  const series = must(
+    await person.client
+      .from('series')
+      .insert({ title: 'Mine', slug: `s-${randomUUID()}` })
+      .select()
+      .single(),
+  )
+  must(await admin.from('user_settings').update({ is_owner: false }).eq('owner_id', person.id).select())
+  const { error } = await person.client
+    .from('series_members')
+    .insert({ series_id: series.id, invited_email: newEmail(), token_hash: hashOf(randomUUID()) })
+  expect(error?.code).toBe('42501')
+})

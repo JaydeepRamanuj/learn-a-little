@@ -28,6 +28,8 @@ The admin sees no one else's series, notes or files. Running the app is not the 
 | `invite_codes` | owner_id (the admin), code_hash, note (up to 100), max_uses (1 to 10), uses, expires_at, revoked_at? | Only the admin reads and makes them. Only the hash is stored, so a code is shown once |
 | `password_resets` | owner_id (the person), token_hash, expires_at (24 hours), used_at? | No grant for signed-in people. Server only |
 
+Functions, as built in session 18: `is_active()` and `may_ask()` for signed-in people; `take_code`, `give_back_code` and `account_exists` for the server alone. Every table has the restrictive policy `only while active` (D152). Inviting by email needs `is_app_owner()` too.
+
 ## Accounts
 
 - **Public sign-up stays off** in Supabase. Accounts are made by the server with the admin API, after it has checked a code or an invitation. So no code can be skipped by calling Supabase directly.
