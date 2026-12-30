@@ -22,9 +22,14 @@ const pane = (page: Page) => page.getByRole('tabpanel', { name: 'Ask' })
 const box = (page: Page) => pane(page).getByRole('textbox', { name: 'Ask about this series' })
 const press = (page: Page) => pane(page).getByRole('button', { name: 'Ask', exact: true })
 const moments = (page: Page) => pane(page).getByRole('list', { name: 'Where this comes from' }).getByRole('link')
-/** Right after loading, a press can come before React has taken the page over, and be lost. */
+/**
+ * Right after loading, a press can come before React has taken the page over, and be lost. And once it has, the tab list
+ * scrolls its chosen tab into view when it has counted its tabs; on a phone the Ask tab sticks out past the edge, and a
+ * press in that moment begins on Ask and ends on Materials. Counted, one tab can be reached with Tab.
+ */
 async function openTab(page: Page) {
   await takenOver(page)
+  await expect(page.getByRole('tablist').locator('[role="tab"][tabindex="0"]')).toHaveCount(1)
   await page.getByRole('tab', { name: 'Ask' }).click()
 }
 
