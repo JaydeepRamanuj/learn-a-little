@@ -26,7 +26,7 @@ One file per session. The brief part (goal, tasks, done when) was written at the
 | 16 | [release](16-release.md) | done | dcddaa6 |
 | 17 | [shrink trial](17-shrink-trial.md) | done | 3636fe1 |
 | 18 | [accounts](18-accounts.md) | done | 9cbae54 |
-| 19 | [own libraries](19-own-libraries.md) | planned | |
+| 19 | [own libraries](19-own-libraries.md) | in progress | |
 | 20 | [sharing and Discover](20-sharing-and-discover.md) | planned | |
 | 21 | [large uploads](21-large-uploads.md) | planned | |
 | 22 | [transcripts in the app](22-transcripts.md) | planned | |
