@@ -35,6 +35,8 @@ Added on 30 December 2026. Same way of working, on `claude/gallant-meitner-xdq93
 | 20 Sharing and Discover | Share by username or with everyone, Discover, phase check | phase 7 | |
 | 21 Large uploads | Videos over 100 MB without a laptop | phase 8 | |
 | 22 Transcripts | Subtitle files and transcribing in the app, phase check | phase 8 | Gemini key (optional) |
+| 22b Watching and writing | Full screen, gestures, writing on a phone | phase 9 | a look on a real phone |
+| 22c Polish | Installing, pictures, menus, sign out, spinners, phase check | phase 9 | |
 | 23 Second release | Full review, deployment guide for the upgrade, **stop** | all | |
 
 ### Review focus for phases 6 to 8
