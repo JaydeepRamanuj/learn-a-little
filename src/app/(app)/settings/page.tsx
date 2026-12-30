@@ -75,15 +75,13 @@ export default async function SettingsPage() {
           </p>
           <TimeZoneChoice current={timeZone} />
         </Section>
-        {isOwner && (
-          <Section id="claude" title="Claude">
-            <p className="mb-3.5 text-muted-foreground">
-              Claude can read your notes and transcripts, and write quizzes. It can&rsquo;t change your videos or notes.
-              A token lets it in.
-            </p>
-            <Claude timeZone={timeZone} />
-          </Section>
-        )}
+        <Section id="claude" title="Claude">
+          <p className="mb-3.5 text-muted-foreground">
+            Claude can read your notes and transcripts, and write quizzes. It can&rsquo;t change your videos or notes. A
+            token lets it in.
+          </p>
+          <Claude timeZone={timeZone} />
+        </Section>
       </div>
     </div>
   )

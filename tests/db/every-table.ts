@@ -20,6 +20,8 @@ export interface Case {
   serverOnly?: true
   /** Everyone signed in reads these columns of everyone's rows, and no other column of anyone's. */
   columns?: string
+  /** Only the admin keeps rows here: what runs the app, not what is in a library. */
+  adminOnly?: true
 }
 export type Row = Record<string, unknown>
 export interface Made {
@@ -248,6 +250,8 @@ export const cases: Record<string, Case> = {
       token_hash: hashOf(randomUUID()),
     }),
     change: { show_owner_notes: true },
+    // Inviting by email is the admin's; people will share by username.
+    adminOnly: true,
   },
   user_settings: {
     // Made with the account.
@@ -267,6 +271,7 @@ export const cases: Record<string, Case> = {
     another: async (owner_id) => ({ owner_id, payload: {}, fetched_at: new Date().toISOString() }),
     change: { payload: {} },
     standsAlone: true,
+    adminOnly: true,
   },
   profiles: {
     // Made with the account.
@@ -281,6 +286,7 @@ export const cases: Record<string, Case> = {
     another: async (owner_id) => ({ owner_id, ...code() }),
     change: { revoked_at: '2026-01-05T00:00:00Z' },
     standsAlone: true,
+    adminOnly: true,
   },
   password_resets: {
     row: async (owner) =>
@@ -340,8 +346,8 @@ type Untyped = ReturnType<typeof createClient>
 export const untyped = (client: unknown) => client as Untyped
 export const all = untyped(admin)
 
-/** A series of this person with a row in every table. */
-export async function makeEverything(owner: Person): Promise<Made> {
+/** A series of this person with a row in every table, or in every table but the admin's when `asAdmin` is false. */
+export async function makeEverything(owner: Person, asAdmin = true): Promise<Made> {
   const series = await createSeries(owner)
   const episodeId = await createEpisode(owner, series.id)
   const question = { owner_id: owner.id, episode_id: episodeId, kind: 'short', answer: 'Yes', explanation: 'Because' }
@@ -368,6 +374,6 @@ export async function makeEverything(owner: Person): Promise<Made> {
         .single(),
     ).id,
   }
-  for (const item of Object.values(cases)) await item.row(owner, made)
+  for (const item of Object.values(cases)) if (asAdmin || !item.adminOnly) await item.row(owner, made)
   return made
 }

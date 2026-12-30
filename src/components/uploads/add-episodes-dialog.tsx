@@ -29,6 +29,7 @@ export function AddEpisodesDialog({
   queue,
   items,
   room,
+  runsApp,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -38,6 +39,7 @@ export function AddEpisodesDialog({
   queue: UploadQueue
   items: readonly QueueItem[]
   room: RoomCheck
+  runsApp: boolean
 }) {
   const [target, setTarget] = useState<TargetSeries | typeof NEW | undefined>(here ?? (series.length ? undefined : NEW))
   const [over, setOver] = useState(false)
@@ -138,6 +140,7 @@ export function AddEpisodesDialog({
                 item={item}
                 queue={queue}
                 showSeries={items.some((other) => other.series.id !== item.series.id)}
+                runsApp={runsApp}
               />
             ))}
           </ul>
@@ -230,7 +233,17 @@ function stateOf(item: QueueItem): string {
   }
 }
 
-function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQueue; showSeries: boolean }) {
+function QueueRow({
+  item,
+  queue,
+  showSeries,
+  runsApp,
+}: {
+  item: QueueItem
+  queue: UploadQueue
+  showSeries: boolean
+  runsApp: boolean
+}) {
   const { status } = item
   const underway = status === 'waiting' || status === 'sending'
   const command = `pnpm ingest ./downloads --series ${item.series.slug}`
@@ -276,7 +289,10 @@ function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQ
         <Progress value={item.progress * 100} aria-label={`${item.name}, sent`} className="mt-1" />
       )}
       {item.message && <p className="mt-1 text-sm text-destructive">{item.message}</p>}
-      {status === 'too-large' && (
+      {status === 'too-large' && !runsApp && (
+        <p className="mt-1 text-sm text-muted-foreground">Too large to upload here. Files up to 100 MB can be added.</p>
+      )}
+      {status === 'too-large' && runsApp && (
         <>
           <p className="mt-1 mb-2 text-sm text-muted-foreground">
             Too large to upload here. Run this on your laptop, with the folder the file is in, to shrink and upload it:

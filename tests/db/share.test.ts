@@ -4,7 +4,6 @@ import * as capture from '@/app/api/capture/route'
 import { GET as exported } from '@/app/api/export/[slug]/route'
 import { GET as onDevice } from '@/app/api/offline/route'
 import { GET as room } from '@/app/api/storage-usage/route'
-import { POST as ticket } from '@/app/api/uploads/ticket/route'
 import { hashOf } from '@/lib/token-hash'
 import { invite as inviteAction, removeMember, renewInvitation, showMyNotes } from '@/server/share'
 import { join, joinSignedIn } from '@/server/join'
@@ -13,7 +12,6 @@ import { membersOf, readInvitation, wasShared } from '@/server/member-rows'
 import { episodeContext, listEpisodes } from '@/server/mcp'
 import { search } from '@/server/search'
 import { storageReport } from '@/server/storage-usage'
-import { makeToken } from '@/server/tokens'
 import { getEpisode } from '@/server/watch'
 import {
   admin,
@@ -334,18 +332,11 @@ describe('someone who was let in', () => {
     expect((await search('tools')).episodes).toHaveLength(1)
   })
 
-  test('can’t make a series, upload, attach a file of the owner, see the storage, or let Claude in', async () => {
+  test('can’t attach a file of the owner, or see the storage, which covers everyone’s', async () => {
     await letIn(owner, series.id, guest)
     as(guest.client)
-    const asked = new Request('http://localhost', {
-      method: 'POST',
-      body: JSON.stringify({ kind: 'image', contentType: 'image/webp', bytes: 10 }),
-    })
-    expect((await ticket(asked)).status).toBe(403)
-    expect(must(await admin.from('storage_deletions').select('id').eq('owner_id', guest.id))).toEqual([])
     expect((await room()).status).toBe(403)
     expect(await storageReport()).toBeNull()
-    expect(await makeToken('Mine')).toMatchObject({ ok: false })
     // The id of a file stands in its address, so they know it. One that waits to be claimed is no better.
     const [part] = must(await guest.client.from('episode_parts').select('storage_id').eq('episode_id', episode))
     for (const frame_storage_id of [part!.storage_id, await pendingUpload(owner.id)]) {

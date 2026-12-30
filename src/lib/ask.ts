@@ -18,4 +18,6 @@ export interface Askable {
   episodes: number
   transcribed: number
   ready: number
+  /** The admin can run the laptop commands that make transcripts ready, for anyone. Others are told to ask them. */
+  runsApp: boolean
 }

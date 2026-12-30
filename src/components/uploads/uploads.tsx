@@ -14,7 +14,16 @@ import { browserSteps } from './steps'
 const Uploads = createContext<{ open: () => void; left: number } | null>(null)
 
 /** Holds the uploads above the pages, so that they go on while someone looks around in the app. */
-export function UploadsProvider({ series, children }: { series: TargetSeries[]; children: ReactNode }) {
+export function UploadsProvider({
+  series,
+  runsApp,
+  children,
+}: {
+  series: TargetSeries[]
+  /** The admin is asked before storage gets full, and told the laptop command for a file that is too large. */
+  runsApp: boolean
+  children: ReactNode
+}) {
   const [queue] = useState(() => new UploadQueue(browserSteps))
   const items = useSyncExternalStore(
     queue.subscribe,
@@ -24,7 +33,7 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
   const [open, setOpen] = useState(false)
   // Counts the times it was opened, so that each time starts fresh.
   const [visit, setVisit] = useState(0)
-  const room = useRoomCheck(queue, () => setOpen(true))
+  const room = useRoomCheck(queue, () => setOpen(true), { asks: runsApp })
   const path = usePathname()
   const { busy } = queue
 
@@ -76,6 +85,7 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
         queue={queue}
         items={items}
         room={room}
+        runsApp={runsApp}
       />
     </Uploads>
   )

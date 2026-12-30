@@ -212,7 +212,13 @@ function Answered({ asked, episodes }: { asked: Asked; episodes: { id: string; t
 }
 
 /** What has to be done before someone can ask, or before every episode is part of the answers. */
-function Missing({ askable: { hasKey, episodes, transcribed, ready }, slug }: { askable: Askable; slug: string }) {
+function Missing({
+  askable: { hasKey, episodes, transcribed, ready, runsApp },
+  slug,
+}: {
+  askable: Askable
+  slug: string
+}) {
   if (!episodes) return <p className="py-4 text-muted-foreground">Add episodes first. Then you can ask about them.</p>
   // Transcripts first, because they are made ready in the same go.
   const [why, command] =
@@ -233,12 +239,18 @@ function Missing({ askable: { hasKey, episodes, transcribed, ready }, slug }: { 
         : []
   return (
     <>
-      {!hasKey && (
-        <p className="pt-4 text-muted-foreground">
-          Asking needs a Gemini key, which is free. Set it for the app as <code>GEMINI_API_KEY</code>.
-        </p>
+      {!hasKey &&
+        (runsApp ? (
+          <p className="pt-4 text-muted-foreground">
+            Asking needs a Gemini key, which is free. Set it for the app as <code>GEMINI_API_KEY</code>.
+          </p>
+        ) : (
+          <p className="pt-4 text-muted-foreground">Asking isn’t set up on this app yet.</p>
+        ))}
+      {command && !runsApp && (
+        <p className="pt-4 text-muted-foreground">{why} The person who runs this app can make them ready for you.</p>
       )}
-      {command && (
+      {command && runsApp && (
         <div className="space-y-3 pt-4">
           <p className="text-muted-foreground">{why} This changes that, on your laptop:</p>
           <code className="block rounded-lg bg-muted p-3 text-sm wrap-anywhere">{command}</code>

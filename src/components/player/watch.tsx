@@ -55,6 +55,7 @@ export function Watch({
   start,
   speed,
   pauseWhileTyping,
+  runsApp = false,
   offline,
 }: {
   personId: string
@@ -64,6 +65,8 @@ export function Watch({
   start: number
   speed: number
   pauseWhileTyping: boolean
+  /** Shown the laptop command that makes a transcript, which only the admin can run. */
+  runsApp?: boolean
   /** For a downloaded copy: what needs the server isn't there. */
   offline?: {
     /** Keeps a place on the device until it can be sent. */
@@ -348,7 +351,9 @@ export function Watch({
         pictures={pictures}
         frames={frames}
         transcript={transcript}
-        transcribe={isOwn ? `pnpm transcribe --series ${series.slug} --episode ${episode.number}` : undefined}
+        transcribe={
+          isOwn && runsApp ? `pnpm transcribe --series ${series.slug} --episode ${episode.number}` : undefined
+        }
         session={session}
         onGo={go}
         store={store}

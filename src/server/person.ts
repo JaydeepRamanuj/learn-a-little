@@ -47,8 +47,8 @@ export async function requirePerson(): Promise<Person> {
 }
 
 /**
- * Whether the app is theirs. Invited people have an account too, but can't make or upload anything. The database refuses
- * them by itself; this is for what to show, and for what the server does with its own keys.
+ * Whether they are the admin, who runs the app: invite codes, people, the storage meter, invitations by email and the
+ * laptop commands. Everyone has a library of their own; this is not about that. The database asks `is_app_owner()` itself.
  */
 export const isAppOwner = cache(async (): Promise<boolean> => {
   const person = await currentPerson()

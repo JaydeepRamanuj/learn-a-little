@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
 import { newCode } from '@/lib/people/code'
 import { admin, createGuest, must, removePerson } from '../db/helpers'
+import { makeVideo } from '../helpers/media'
 import { signIn, takenOver, test } from './library-person'
 
 async function otherDevice(browser: Browser, page: Page) {
@@ -48,6 +52,32 @@ test('a friend with a code makes an account, signs out and signs in again', asyn
     await friend.getByLabel('Password').fill('a long password')
     await friend.getByRole('button', { name: 'Sign in' }).click()
     await expect(friend.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+
+    // A library of their own, with a first episode uploaded from this device.
+    await expect(friend.getByText('Your library is empty')).toBeVisible()
+    await friend.getByRole('main').getByRole('button', { name: 'New series' }).click()
+    await friend.getByLabel('Title').fill('Physics')
+    await friend.getByRole('button', { name: 'Create series' }).click()
+    await expect(friend).toHaveURL(/\/series\/physics-[a-z2-9]{4}$/)
+    const address = new URL(friend.url()).pathname
+    await friend.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+    const folder = mkdtempSync(join(tmpdir(), 'first-'))
+    try {
+      await friend
+        .getByLabel('Videos or audio', { exact: true })
+        .setInputFiles(makeVideo(folder, { name: '1 - Motion.mp4' }))
+    } finally {
+      rmSync(folder, { recursive: true })
+    }
+    const dialog = friend.getByRole('dialog', { name: 'Add episodes' })
+    await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close' }).last().click()
+    await expect(friend.getByRole('tabpanel').getByRole('link', { name: '1. Motion' })).toBeVisible()
+    // The admin runs the app, and sees neither.
+    await page.goto('/')
+    await expect(page.getByRole('main')).not.toContainText('Physics')
+    await page.goto(address)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/not|n’t|n't/)
 
     await friend.goto('/settings')
     await expect(friend.getByLabel('Username')).toHaveValue(username)

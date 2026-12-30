@@ -65,7 +65,6 @@ test('someone goes from the link to watching, with notes of their own and nothin
     for (const name of ['Add episodes', 'Share', 'Edit', 'Delete', 'Edit tags', 'Change order'])
       await expect(theirs.getByRole('button', { name, exact: true })).toBeHidden()
     await expect(main.getByRole('tab', { name: 'Ask' })).toBeHidden()
-    await expect(theirs.getByRole('link', { name: 'Review' })).toBeHidden()
     await main.getByRole('button', { name: 'More for Tools' }).click()
     await expect(theirs.getByRole('menuitem')).toHaveText(['Download'])
     await theirs.keyboard.press('Escape')
@@ -85,14 +84,17 @@ test('someone goes from the link to watching, with notes of their own and nothin
     await expect(theirs.getByText('No materials yet.')).toBeVisible()
 
     await theirs.goto('/')
-    await expect(theirs.getByRole('heading', { name: 'Shared with you' })).toBeVisible()
+    // Beside what is shared with them, they have a library of their own.
+    await expect(theirs.getByRole('heading', { name: 'Your series' })).toBeVisible()
     await expect(theirs.getByText('Salaries')).toBeHidden()
-    await expect(theirs.getByRole('button', { name: 'New series' })).toBeHidden()
+    await expect(theirs.getByRole('main').getByRole('button', { name: 'New series' })).toBeVisible()
     await theirs.goto('/settings')
     await expect(theirs.getByRole('heading', { name: 'Weekly goal' })).toBeVisible()
+    await expect(theirs.getByRole('heading', { name: 'Claude' })).toBeVisible()
+    // The storage covers everyone's files, and inviting by email is the admin's.
     await expect(theirs.getByRole('heading', { name: 'Storage' })).toBeHidden()
-    await expect(theirs.getByRole('heading', { name: 'Claude' })).toBeHidden()
-    for (const address of [`/series/${secret.slug}`, '/review', `/quiz/${episode}`]) {
+    await expect(theirs.getByRole('heading', { name: 'People' })).toBeHidden()
+    for (const address of [`/series/${secret.slug}`, `/quiz/${episode}`]) {
       await theirs.goto(address)
       await expect(theirs.getByRole('heading', { name: 'Library' })).toBeHidden()
       await expect(theirs.getByRole('heading', { level: 1 })).toHaveText(/not|n’t|n't/)
@@ -182,7 +184,7 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await page.getByRole('button', { name: 'Keep it' }).click()
 
     await theirs.goto('/')
-    await expect(theirs.getByText('Nothing is shared with you right now.')).toBeVisible()
+    await expect(theirs.getByText('Your library is empty')).toBeVisible()
     await expect
       .poll(() =>
         theirs.evaluate(async () => {

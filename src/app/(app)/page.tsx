@@ -17,14 +17,14 @@ import { listSeries, type SeriesSummary } from '@/server/library'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
 import { capturedIn, latestUnclear, type UnclearMoment } from '@/server/capture'
-import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
+import { currentSettings, requirePerson } from '@/server/person'
 import { dueQuestions, nextDueOn, today } from '@/server/questions'
 import { reorderSeries } from '@/server/series'
 import { secondsThisWeek } from '@/server/week'
 
 export default async function LibraryPage() {
   const person = await requirePerson()
-  const [series, isOwner] = await Promise.all([listSeries(), isAppOwner()])
+  const series = await listSeries()
   const next = continueWatching(series)
   const [captured, unclear, due, dueNext, day, week, { weeklyGoalMinutes }] = await Promise.all([
     next ? capturedIn(next.episode.id, person.id) : [],
@@ -35,7 +35,7 @@ export default async function LibraryPage() {
     secondsThisWeek(),
     currentSettings(),
   ])
-  const newSeries = isOwner && (
+  const newSeries = (
     <SeriesDialog
       trigger={
         <Button
@@ -54,8 +54,8 @@ export default async function LibraryPage() {
       <h1 className={next ? 'sr-only' : 'mb-6'}>Library</h1>
       {next && <ContinueWatching {...next} captured={captured} />}
       {series.some(({ episodes }) => episodes.length > 0) && (
-        <div className={cn('mb-9 grid gap-3.5 md:mb-13 md:gap-5', isOwner && 'md:grid-cols-2')}>
-          {isOwner && <DueForReview questions={due} nextDueOn={dueNext} today={day} />}
+        <div className="mb-9 grid gap-3.5 md:mb-13 md:grid-cols-2 md:gap-5">
+          <DueForReview questions={due} nextDueOn={dueNext} today={day} />
           <StillUnclear moments={unclear} />
         </div>
       )}
@@ -67,17 +67,15 @@ export default async function LibraryPage() {
             </EmptyMedia>
             <EmptyTitle className="text-xl font-semibold">Your library is empty</EmptyTitle>
             <EmptyDescription className="text-base">
-              {isOwner
-                ? 'Make a series, then add its episodes. They will be here, ready to continue where you stopped.'
-                : 'Nothing is shared with you right now. When someone invites you to a series, open the link they send.'}
+              Make a series, then add its episodes. They will be here, ready to continue where you stopped.
             </EmptyDescription>
           </EmptyHeader>
-          {newSeries && <EmptyContent>{newSeries}</EmptyContent>}
+          <EmptyContent>{newSeries}</EmptyContent>
         </Empty>
       ) : (
         <section aria-labelledby="your-series">
           <Reorderable
-            heading={<h2 id="your-series">{isOwner ? 'Your series' : 'Shared with you'}</h2>}
+            heading={<h2 id="your-series">Your series</h2>}
             action={newSeries}
             items={series.filter(({ isOwn }) => isOwn).map(({ id, title }) => ({ id, title }))}
             save={reorderSeries}

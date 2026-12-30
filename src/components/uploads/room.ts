@@ -30,7 +30,7 @@ async function askRoom(): Promise<StorageRoom | null> {
  * Puts files in the queue, but asks first when they would take storage past the warning. It lives beside the queue and not
  * in the dialog, so that closing the dialog too soon loses no files: `onHeld` can open it again.
  */
-export function useRoomCheck(queue: UploadQueue, onHeld: () => void) {
+export function useRoomCheck(queue: UploadQueue, onHeld: () => void, { asks }: { asks: boolean }) {
   const [held, setHeld] = useState<Held>()
   const [checking, setChecking] = useState(false)
   // One answer holds until the dialog is opened again.
@@ -53,7 +53,8 @@ export function useRoomCheck(queue: UploadQueue, onHeld: () => void) {
 
   const add = async (files: File[], series: TargetSeries) => {
     waiting.current.push({ files, series })
-    if (agreed.current || (!bytesToSend(files) && waiting.current.length === 1)) return release()
+    // The storage covers everyone's files, so only the admin sees how full it is.
+    if (!asks || agreed.current || (!bytesToSend(files) && waiting.current.length === 1)) return release()
     // Files that come while it is being looked up are counted with the others.
     if (busy.current) return
     busy.current = true

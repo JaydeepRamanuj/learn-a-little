@@ -133,9 +133,9 @@ test('a limit is explained, without what Google said or the key', async () => {
 
 test('the tab knows what is missing', async () => {
   request.client = owner.client
-  expect(await askable(series)).toEqual({ hasKey: true, episodes: 3, transcribed: 2, ready: 2 })
+  expect(await askable(series)).toEqual({ hasKey: true, episodes: 3, transcribed: 2, ready: 2, runsApp: true })
   request.key = undefined
-  expect((await askable(series)).hasKey).toBe(false)
+  expect((await askable(series))?.hasKey).toBe(false)
   expect(await ask()).toEqual({ ok: false, message: expect.stringContaining('Gemini key') })
   request.client = second.client
   expect(await askable(series)).toMatchObject({ episodes: 0, transcribed: 0, ready: 0 })
@@ -148,7 +148,11 @@ test('a person without the switch is refused before Google is asked, and so is a
   must(await admin.from('user_settings').update({ is_owner: false }).eq('owner_id', owner.id).select())
   try {
     expect(await ask()).toEqual({ ok: false, message: 'Asking isn’t switched on for you. The admin can do that.' })
+    // So there is no tab for it either.
+    expect(await askable(series)).toBeNull()
     must(await admin.from('profiles').update({ can_ask: true }).eq('owner_id', owner.id).select())
+    // The tab is there, without the laptop commands, which only the admin can run.
+    expect(await askable(series)).toMatchObject({ runsApp: false })
     google({ covered: true, answer: 'It keeps things.', pieces: [1] })
     expect(await ask()).toMatchObject({ ok: true, data: { text: 'It keeps things.' } })
     const asked = google({ covered: true, answer: 'Secret', pieces: [1] })

@@ -6,7 +6,7 @@ import { answerFrom } from '@/lib/gemini/answer'
 import { asQuestion, embed } from '@/lib/gemini/embed'
 import { askOnce, GeminiProblem } from '@/lib/gemini/request'
 import { createClient } from '@/lib/supabase/server'
-import { mayAsk } from './person'
+import { isAppOwner, mayAsk } from './person'
 import { no, TRY_AGAIN, type Result } from './result'
 
 const PIECES = 8
@@ -82,8 +82,9 @@ export async function askSeries({ seriesId, question }: z.infer<typeof questionI
   }
 }
 
-/** What the tab needs to know before someone asks. */
-export async function askable(seriesId: string): Promise<Askable> {
+/** What the tab needs to know before someone asks. Null when they may not ask, so there is no tab. */
+export async function askable(seriesId: string): Promise<Askable | null> {
+  if (!(await mayAsk())) return null
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('episodes')
@@ -97,5 +98,6 @@ export async function askable(seriesId: string): Promise<Askable> {
     episodes: data.length,
     transcribed: data.filter((episode) => episode.transcript_segments.length).length,
     ready: data.filter((episode) => episode.transcript_chunks.length).length,
+    runsApp: await isAppOwner(),
   }
 }

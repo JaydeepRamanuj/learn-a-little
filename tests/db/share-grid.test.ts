@@ -15,6 +15,8 @@ type Kind = (typeof kinds)[number]
 const READABLE = ['series', 'episodes', 'episode_parts', 'materials', 'transcript_segments']
 /** What a member may keep of their own beside the owner's episodes. */
 const PERSONAL = ['progress', 'watch_log', 'notes', 'marks']
+/** What everyone keeps in a library of their own, whatever they were invited to. */
+const OWN_LIBRARY = ['series', 'tags', 'mcp_tokens']
 
 let owner: Person
 let shared: Made
@@ -90,7 +92,7 @@ describe.each(kinds)('%s', (kind) => {
       expect(await stored()).toEqual(before)
     })
 
-    const keeps = isMember && PERSONAL.includes(name)
+    const keeps = (isMember && PERSONAL.includes(name)) || (kind !== 'disabled' && OWN_LIBRARY.includes(name))
     test(keeps ? 'keeps rows of their own' : 'has no rows of their own', async () => {
       // Everyone has settings.
       if (name === 'user_settings') return
@@ -108,11 +110,20 @@ describe.each(kinds)('%s', (kind) => {
         .update(item.change as never)
         .eq('owner_id', me)
       expect(changed.error).toBeNull()
-      expect(must(await mine())).toMatchObject([item.change])
+      // A time comes back in the database's own way of writing it.
+      const [kept] = must(await mine()) as Row[]
+      for (const [column, value] of Object.entries(item.change))
+        if (typeof value === 'string' && !Number.isNaN(Date.parse(value)))
+          expect(Date.parse(kept![column] as string)).toBe(Date.parse(value))
+        else expect(kept![column]).toEqual(value)
       // Nobody else sees it, the owner of the series included.
       expect(must(await untyped(owner.client).from(name).select().eq('owner_id', me))).toEqual([])
+      // A token is revoked, as just now, and never deleted.
+      if (name === 'mcp_tokens') return
       expect((await client().from(name).delete().eq('owner_id', me)).error).toBeNull()
       expect(must(await mine())).toEqual([])
+      // A row of their own library is attached to nothing of the owner's.
+      if (item.standsAlone) return
       const elsewhere = await client()
         .from(name)
         .insert((await item.another(me, other)) as never)
