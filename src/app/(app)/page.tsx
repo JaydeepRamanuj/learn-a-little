@@ -2,11 +2,12 @@ import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { rewatchFrom } from '@/lib/capture/items'
 import { ContinueWatching } from '@/components/library/continue'
-import { Drawing } from '@/components/library/drawing'
+import { PictureOr } from '@/components/library/drawing'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
 import { WeeklyGoal } from '@/components/library/weekly-goal'
 import { DueForReview } from '@/components/review/due'
+import { InstallCard } from '@/components/shell/install'
 import { LogoMark } from '@/components/shell/logo'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -61,6 +62,7 @@ export default async function LibraryPage() {
           <StillUnclear moments={unclear} />
         </div>
       )}
+      <InstallCard />
       {series.length === 0 ? (
         <Empty className="rounded-xl border border-dashed bg-card py-16">
           <EmptyHeader>
@@ -179,7 +181,7 @@ function SeriesCard({ series }: { series: SeriesSummary }) {
       className="group grid grid-cols-[7.75rem_minmax(0,1fr)] items-center gap-3.75 rounded-xl md:block"
     >
       <div className="aspect-4/3 overflow-hidden rounded-xl transition-transform duration-200 md:mb-3.25 md:aspect-16/10 md:group-hover:-translate-y-1">
-        <Drawing id={series.id} />
+        <PictureOr url={series.coverUrl} id={series.id} />
       </div>
       <div>
         <h3 className="mb-0.75 line-clamp-3 text-xl wrap-anywhere">{series.title}</h3>

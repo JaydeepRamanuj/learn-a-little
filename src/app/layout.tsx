@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Anek_Latin } from 'next/font/google'
+import Script from 'next/script'
+import { CATCH_INSTALL_OFFER } from '@/components/shell/install-offer'
 import { FollowKeyboard } from '@/components/shell/keyboard'
 import { ThemeProvider } from '@/components/shell/theme-provider'
 import './globals.css'
@@ -31,6 +33,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body>
         <ThemeProvider>{children}</ThemeProvider>
         <FollowKeyboard />
+        <Script id="install-offer" strategy="beforeInteractive">
+          {CATCH_INSTALL_OFFER}
+        </Script>
       </body>
     </html>
   )

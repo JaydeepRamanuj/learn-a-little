@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { PasswordChange, UsernameChoice } from '@/components/settings/account'
 import { ClaudeAccess } from '@/components/settings/claude-access'
+import { InstallChoice } from '@/components/shell/install'
 import { GoalChoice } from '@/components/settings/goal-choice'
 import { NotSaved, OfflineEpisodes } from '@/components/settings/offline-episodes'
 import { StorageMeter, StorageMeterWaiting } from '@/components/settings/storage-meter'
@@ -58,6 +59,9 @@ export default async function SettingsPage() {
         )}
         <Section id="offline" title="Offline episodes">
           <OfflineEpisodes />
+        </Section>
+        <Section id="install" title="Install app">
+          <InstallChoice />
         </Section>
         <Section id="theme" title="Theme">
           <p className="mb-3.5 text-muted-foreground">Dark is easier on the eyes at night</p>
