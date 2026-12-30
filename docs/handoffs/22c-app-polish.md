@@ -9,7 +9,15 @@ Install the app, give series and episodes pictures, and use tidier pages that sa
 
 ## State when you arrive
 
-_Written by the session before this one, for someone who has never seen this work._
+- Session 22b finished watching and writing on a phone (D180 to D185). Pages and parts you will meet:
+  - `src/components/ui/sheet.tsx` (shadcn Sheet, fixed: `cn` import, 44 px close, a `container` prop) and `container` on `DialogContent`, for putting them inside the full screen view.
+  - `src/hooks/use-phone.ts`: `usePhone()`, narrower than 48rem or lower than 30rem. Use it for anything that is a phone's choice in script; Tailwind's `md:` for layout.
+  - `src/components/shell/keyboard.ts`: run on every page from the root layout; sets `--keyboard`, `--pushed`, `--seen`, `data-keyboard` and `data-typing` on `<html>`. `globals.css` uses them for the dock, dialogs (`top` and `max-height`) and bottom sheets. A new dialog or sheet gets this for free.
+  - The dock hides while any text field has focus (`:root[data-typing]`).
+- Browser tests at phone size write a new note through `noteBox(page, info)` (`tests/e2e/watching.ts`), and press Skip after "Didn't get this". Enter adds a line everywhere; Ctrl+Enter saves.
+- CI runs the browser tests in two shards (`.github/workflows/checks.yml`); locally `pnpm e2e --workers=4` took about 8 minutes.
+- Sign out (task 4): its dialog will be an AlertDialog; dialogs already stay above the keyboard by `globals.css`, nothing to add.
+- First thing: `pnpm check` and `pnpm e2e`, then the install card. `docs/memory.md` says Playwright's small browser reports no install problems; `tests/e2e/install.spec.ts` starts the full one.
 
 ## Tasks
 

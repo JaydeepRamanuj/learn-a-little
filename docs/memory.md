@@ -21,7 +21,9 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Playback in Safari and on a real iPhone, above all past a join, into the next episode, and audio with the screen locked | not tried | needs the owner's phone |
 | Uploading, and taking a picture from a video, on a real iPhone | not tried. Without a picture the episode is saved with a drawing | needs the owner's phone |
 | Installing the app on a real phone | not tried. Chromium reports no problem with the manifest | needs the owner's phone |
-| Writing a note on a real phone: the box above the keyboard, the video still in sight | not tried. Imitated in Chromium, for Android's way and for Safari's | needs the owner's phone |
+| Writing a note on a real phone: the box above the keyboard, the video still in sight | not tried. Imitated in Chromium at 360 px for Android's way (the page gets shorter) and Safari's (`visualViewport` shrinks, and pushes): the note sheet, a note changed in the list, a dialog, the dock (`phone-writing.spec.ts`). Whether Safari and an installed app report the keyboard as imitated, and whether Android scrolls a focused box above it, is unknown | needs the owner's phone |
+| Full screen on a real phone: Android's own full screen and the turn sideways, iPhone's covering view with Safari's bars, Back and the edge swipe, playing past a join | not tried. In Chromium the Fullscreen API works and the view covers the page; turning is imitated by the window's size. iPhone has no Fullscreen API for an element and no orientation lock (D183) | needs the owner's phone |
+| Double tap, hold for 2× and swiping tabs with a real finger, beside the browser's own gestures (zoom, the menu of a held video, going back by swiping from the edge) | not tried. Mouse events and CDP touch events in Chromium | needs the owner's phone |
 | Saving a frame, and reading a long PDF, on a real iPhone. Safari can't write WebP, so frames become JPEG there | not tried | needs the owner's phone |
 | Searching on a real iPhone, with the keyboard over part of the results | not tried | needs the owner's phone |
 | The daily job started by Vercel itself | not tried. Works when called with the secret | after deployment |
@@ -125,7 +127,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: What a Server Component gives must not be the only place a notice is shown: a page that goes away takes its toast along. `told()` in `src/components/offline/device.ts` remembers only what was really read.
 - 2026-12-27: Two requests that make the same account at once: the second fails with a plain 500, "Database error creating new user", not `email_exists`. `join` looks whether the account is there now.
 - 2026-12-27: A test that removes someone's row in `user_settings` also takes away that they own the app, and they can't make a series afterwards.
-- 2026-12-27: With a finger Enter adds a line to a note; browser tests save with the button, or fail at phone size only.
+- 2026-12-27: Enter adds a line in every note box (D182); Ctrl+Enter saves. At phone size the new note is in a sheet: `noteBox(page, info)` in `tests/e2e/watching.ts` opens it.
 - 2026-12-27: axe-core finds in seconds what screenshots don't show: contrast, names, roles. `tests/e2e/accessibility.spec.ts` runs it; it can't tell whether a page makes sense.
 - 2026-12-27: Row-level security hides a refused delete: no error and no rows. Ask for the deleted rows back (`.select('id')`), and look whether the person can still see the parent.
 - 2026-12-27: `playwright` tests are read as CommonJS here, so `import.meta` doesn't work in them.
@@ -142,6 +144,14 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-30: A new migration's name must sort after the last pushed one; `supabase migration new` uses the clock, which can be earlier than names chosen by hand. Rename it.
 - 2026-12-30: A function that returns `setof public.series` can be read with embeds: `rpc('my_library').select('…, episodes (…)')`. `listSeries` does.
 - 2026-12-30: An insert with `ON CONFLICT DO NOTHING` (upsert with `ignoreDuplicates`) still runs the insert policy's check, so it fails where the policy refuses a second row. Look first, then insert.
+- 2026-12-30: Playwright's own actions count as a tap, so `requestFullscreen` succeeds where a real turn of the phone would be refused, and then `setViewportSize` fails ("restore it to normal state first"). `full-screen.spec.ts` takes the API away for the test of turning.
+- 2026-12-30: Behind an open sheet or dialog the player's buttons and timeline are hidden from `getByRole`; ask `[data-status]` or `input[aria-label="Position"]` instead. In full screen the page's timeline is still there, so name the full view (`[data-full]`) in locators.
+- 2026-12-30: `inert` doesn't hide elements from Playwright's `getByRole`; the full screen controls are left out of the page while hidden.
+- 2026-12-30: A box removed while it has the focus says nothing (`blur` doesn't come). Closing the note sheet calls `typing.closed()` itself, which also forgets a press whose release was never seen (it happened in Chromium under load).
+- 2026-12-30: A paused video says `loading` until it has its picture (`controller.ts`). What goes on after a pause must take both.
+- 2026-12-30: The browser takes a moment to go full screen; Back can come first. `useFullScreen` leaves it again once it is done (`wanted`).
+- 2026-12-30: In the browser tests, the box of a frame's note opens and scrolls itself into view; a click right after can land beside its target at phone size. Tests leave that box first (Escape) unless they write in it.
+- 2026-12-30: `pnpm dlx shadcn add sheet` writes `import { cn } from "cn"` and a 28 px close button. Fixed in `ui/sheet.tsx`; answer no to overwriting `button.tsx`.
 - 2026-12-30: Database test files run side by side, and a public series of one is visible to the people of all. A test that reads everything a person can see must leave out public series of others (`withoutPublic` in `every-table.test.ts`); Discover tests search by a username of their own.
 - 2026-12-30: Base UI's Combobox with answers from the server: `filter={null}`, and ignore `onInputValueChange` with reason `item-press`. Disabling its input while saving throws the focus to the page.
 - 2026-12-30: In Mediabunny `new Quality(1_500_000)` is a quality factor, not a bit rate; then no H.264 level fits and the picture is left out without an error. Write `new Quality({ bitrate })`.
