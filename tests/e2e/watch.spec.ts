@@ -246,6 +246,16 @@ test('the timeline follows a finger, a click and the keyboard, and doesn’t flo
   const track = (await page.locator('[data-slot="slider-track"]').boundingBox())!
   const y = track.y + track.height / 2
   const x = (part: number) => track.x + track.width * part
+  // A finger can take it anywhere 44 pixels high.
+  expect((await page.locator('[data-slot="slider"] > *').first().boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  /** While dragging, the time under the finger stands above it. */
+  const underFinger = async () => {
+    const time = page.locator('[data-player-tools]').getByText(/^0:(29|30)$/)
+    await expect(time).toBeVisible()
+    const box = (await time.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(track.y)
+    expect(Math.abs(box.x + box.width / 2 - x(0.5))).toBeLessThan(30)
+  }
   await page.mouse.click(x(0.25), y)
   await expect.poll(() => seconds(page)).toBeCloseTo(15, 0)
 
@@ -256,12 +266,14 @@ test('the timeline follows a finger, a click and the keyboard, and doesn’t flo
     await send('touchStart', 0.25)
     for (let step = 1; step <= 20; step++) await send('touchMove', 0.25 + step * 0.0125)
     await expect(timeline(page)).toHaveAttribute('aria-valuetext', /^0:(29|30) of 1:00$/)
+    await underFinger()
     await send('touchEnd')
   } else {
     await page.mouse.move(x(0.25), y)
     await page.mouse.down()
     await page.mouse.move(x(0.5), y, { steps: 20 })
     await expect(timeline(page)).toHaveAttribute('aria-valuetext', /^0:(29|30) of 1:00$/)
+    await underFinger()
     await page.mouse.up()
   }
   await savedAt(ids[0]!, 30)

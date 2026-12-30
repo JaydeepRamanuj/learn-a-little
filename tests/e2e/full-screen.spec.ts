@@ -212,3 +212,45 @@ test('turning a phone sideways goes full screen, and turning it back leaves', as
   await expect(page.getByRole('dialog', { name: 'New note' })).toBeVisible()
   await expect(view(page)).toHaveCount(0)
 })
+
+test('a swipe goes between the tabs, and scrolling or selecting text doesn’t', async ({ page, person }, info) => {
+  test.skip(info.project.name !== 'phone', 'Swiping is for a finger')
+  const id = await episode(person)
+  await page.goto(`/watch/${id}`)
+  const touch = await page.context().newCDPSession(page)
+  const panel = (await page.getByRole('tabpanel', { name: 'Notes' }).boundingBox())!
+  const swipe = async (dx: number, dy: number) => {
+    const x = panel.x + panel.width / 2 - dx / 2
+    const y = panel.y + 40
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    for (let step = 1; step <= 8; step++)
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x + (dx * step) / 8, y: y + (dy * step) / 8 }],
+      })
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  const selected = (name: string) =>
+    expect(page.getByRole('tab', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-selected', 'true')
+
+  await swipe(-150, 10)
+  await selected('Unclear')
+  await swipe(-150, 0)
+  await selected('Transcript')
+  await swipe(150, 0)
+  await selected('Unclear')
+  // Mostly up or down is scrolling.
+  await swipe(-80, 120)
+  await selected('Unclear')
+  // Short of the first tab there is nothing, and with text selected nothing moves.
+  await swipe(150, 0)
+  await selected('Notes')
+  await swipe(150, 0)
+  await selected('Notes')
+  await page.evaluate(() => {
+    const text = document.querySelector('[role="tabpanel"] p')!
+    window.getSelection()!.selectAllChildren(text)
+  })
+  await swipe(-150, 0)
+  await selected('Notes')
+})

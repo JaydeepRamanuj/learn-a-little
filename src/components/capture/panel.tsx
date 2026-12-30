@@ -18,6 +18,7 @@ import { usePhone } from '@/hooks/use-phone'
 import { Composer } from './composer'
 import { MarkList, NoteList } from './lists'
 import { ShownNotes } from './shown-notes'
+import { useSwipe } from './use-swipe'
 import { useTypingPause } from './use-typing-pause'
 
 export type PanelTab = 'notes' | 'unclear' | 'transcript' | 'materials'
@@ -91,6 +92,14 @@ export const Panel = memo(function Panel({
   const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   const typing = useTypingPause(session, pauseWhileTyping)
   const pane = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  const tabs: PanelTab[] = materials
+    ? ['notes', 'unclear', 'transcript', 'materials']
+    : ['notes', 'unclear', 'transcript']
+  useSwipe(panel, (direction) => {
+    const next = tabs[tabs.indexOf(tab) + direction]
+    if (next) onTab(next)
+  })
   const saved = useRef<HTMLParagraphElement>(null)
   const list = {
     store,
@@ -123,7 +132,7 @@ export const Panel = memo(function Panel({
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
 
   return (
-    <aside aria-label="Notes and materials" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
+    <aside ref={panel} aria-label="Notes and materials" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
       <Card className="gap-0 overflow-visible py-0 text-base max-lg:rounded-none max-lg:bg-transparent max-lg:ring-0 lg:h-[calc(100dvh-6.75rem)] lg:min-h-115 lg:overflow-hidden">
         <Tabs value={tab} onValueChange={(next) => onTab(next as PanelTab)} className="min-h-0 flex-1 gap-0">
           <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 lg:px-2">
