@@ -79,3 +79,22 @@ for (const colorScheme of ['light', 'dark'] as const)
       await page.close()
     }
   })
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`the dialogs and sheets for writing while watching have names, roles and contrast, in ${colorScheme}`, async ({
+    page,
+    person,
+  }, info) => {
+    const series = await createSeries(person, 'Agents')
+    const episode = await addEpisode(person, series.id, 'Tools', [video], 'video')
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await page.goto(`/watch/${episode}`)
+    await page.getByRole('main').getByRole('button', { name: "Didn't get this", exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'What wasn’t clear?' })).toBeVisible()
+    expect(await problems(page), 'Didn’t get this').toEqual([])
+    await page.keyboard.press('Escape')
+    if (info.project.name !== 'phone') return
+    await page.getByRole('main').getByRole('button', { name: 'Note', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'New note' })).toBeVisible()
+    expect(await problems(page), 'Note').toEqual([])
+  })

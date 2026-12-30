@@ -65,6 +65,7 @@ export function MarkList({
   titles,
   explaining,
   onExplain,
+  onAgain,
   status,
   ...rest
 }: ListProps & {
@@ -74,6 +75,8 @@ export function MarkList({
   titles?: Record<string, string>
   explaining?: string
   onExplain: (id: string | undefined) => void
+  /** On the page of the episode: plays again from 10 seconds before a moment. */
+  onAgain?: (at: number) => void
 }) {
   const [all, setAll] = useState(false)
   const open = marks.filter((mark) => !mark.cleared)
@@ -88,6 +91,7 @@ export function MarkList({
           episodeTitle={titles?.[mark.episodeId]}
           explaining={explaining === mark.id}
           onExplain={onExplain}
+          onAgain={onAgain}
           {...rest}
         />
       ))}

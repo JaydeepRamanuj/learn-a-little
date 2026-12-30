@@ -7,7 +7,7 @@ import { expect, type BrowserContext, type Page } from '@playwright/test'
 import { admin, createSeries, must, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { addEpisode, test } from './library-person'
-import { button, isPlaying, pictureAt, reaches, seconds, timeline } from './watching'
+import { button, isPlaying, noteBox, pictureAt, reaches, seconds, timeline } from './watching'
 
 test.use({
   serviceWorkers: 'allow',
@@ -58,7 +58,7 @@ test('an episode downloaded at home plays on the train, and what is written ther
   page,
   context,
   person,
-}) => {
+}, info) => {
   const { slug, ids } = await series(person, ['Tools', 'Memory'])
   await page.goto(`/series/${slug}`)
   await ready(page)
@@ -88,10 +88,11 @@ test('an episode downloaded at home plays on the train, and what is written ther
   const stopped = await seconds(page)
   await pictureAt(page, stopped)
 
-  await page.getByRole('textbox', { name: 'New note' }).fill('On the train')
+  await (await noteBox(page, info)).fill('On the train')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Kept on this device until you are online')).toBeVisible()
   await button(page, "Didn't get this").click()
+  await page.getByRole('button', { name: 'Skip' }).click()
 
   // The reload lets what a closing page sends through, as browsers do in this mode, so it is asked before.
   expect(await notesOf(person)).toEqual([])
@@ -200,7 +201,7 @@ test('a download that the browser threw away says so, and can be had again', asy
   await isPlaying(page)
 })
 
-test('signing out warns, and then leaves nothing behind', async ({ page, context, person }) => {
+test('signing out warns, and then leaves nothing behind', async ({ page, context, person }, info) => {
   const { slug } = await series(person, ['Tools'])
   await page.goto(`/series/${slug}`)
   await ready(page)
@@ -209,7 +210,7 @@ test('signing out warns, and then leaves nothing behind', async ({ page, context
   await context.route('**/api/capture**', (route) => route.abort())
   await page.goto('/offline')
   await page.getByRole('link', { name: /Tools/ }).click()
-  await page.getByRole('textbox', { name: 'New note' }).fill('Secret thought')
+  await (await noteBox(page, info)).fill('Secret thought')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.goto('/')
   await page.getByRole('button', { name: 'Sign out' }).click()
@@ -248,7 +249,7 @@ test('a note for an episode that was deleted meanwhile is set aside, to copy or 
   page,
   context,
   person,
-}) => {
+}, info) => {
   const { slug, ids } = await series(person, ['Tools'])
   await page.goto(`/series/${slug}`)
   await ready(page)
@@ -256,7 +257,7 @@ test('a note for an episode that was deleted meanwhile is set aside, to copy or 
   await online(context, false)
   await page.goto('/')
   await page.getByRole('link', { name: /Tools/ }).click()
-  await page.getByRole('textbox', { name: 'New note' }).fill('Worth keeping')
+  await (await noteBox(page, info)).fill('Worth keeping')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Kept on this device')).toBeVisible()
   await page.getByRole('button', { name: 'Downloads' }).click()

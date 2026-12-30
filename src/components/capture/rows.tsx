@@ -1,6 +1,6 @@
 'use client'
 
-import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { Ellipsis, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { memo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -178,11 +178,13 @@ export const MarkRow = memo(function MarkRow({
   episodeTitle,
   explaining,
   onExplain,
+  onAgain,
 }: RowProps<Mark> & {
   /** Where the list is about more than one episode. */
   episodeTitle?: string
   explaining: boolean
   onExplain: (id: string | undefined) => void
+  onAgain?: (at: number) => void
 }) {
   const words = useRef<HTMLButtonElement>(null)
   const act = mark.cleared ? 'Still unclear' : 'Clear now'
@@ -213,6 +215,17 @@ export const MarkRow = memo(function MarkRow({
           >
             <span className="sr-only">{mark.reason ? 'Change why: ' : 'Add why: '}</span>
             {mark.reason || <span className="text-muted-foreground">No reason added</span>}
+          </Button>
+        )}
+        {onAgain && !explaining && (
+          <Button
+            variant="ghost"
+            className="-mt-1 -ml-2 px-2 text-sm text-muted-foreground"
+            aria-label={`Play that again, from 10 seconds before ${time}`}
+            onClick={() => onAgain(mark.at)}
+          >
+            <RotateCcw data-icon="inline-start" />
+            Play that again
           </Button>
         )}
         {episodeTitle && <p className="-mt-1.5 pb-2 text-sm wrap-anywhere text-muted-foreground">{episodeTitle}</p>}

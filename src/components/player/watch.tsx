@@ -8,6 +8,7 @@ import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import { connect, deviceStorage, send } from '@/components/capture/connect'
 import { LastRecap, RecapDialog } from '@/components/capture/recap'
+import { MarkDialog, type MarkAnswer } from '@/components/capture/mark-dialog'
 import { Panel, type PanelTab } from '@/components/capture/panel'
 import { keepHabits } from '@/components/offline/device'
 import { keepUp } from '@/components/offline/keep-up'
@@ -34,7 +35,7 @@ import { nowOpen } from './here'
 import { showOnLockScreen } from './lock-screen'
 import { Pins } from './pins'
 import { WatchSession } from './session'
-import { isElsewhere, nextSpeed, shortcutFor } from './shortcuts'
+import { isElsewhere, nextSpeed, shortcutFor, SKIP_SECONDS } from './shortcuts'
 import { ShortcutsDialog } from './shortcuts-dialog'
 import { Stage } from './stage'
 import { Timeline } from './timeline'
@@ -130,8 +131,6 @@ export function Watch({
   const [explaining, setExplaining] = useState<string>()
   const media = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
-  /** The message that asks why something was unclear. */
-  const asked = useRef<string>('')
 
   useEffect(() => {
     session.open(media.current!)
@@ -147,8 +146,6 @@ export function Watch({
     return () => {
       stopKeepingUp()
       window.removeEventListener('beforeunload', ask)
-      // "Add why" needs this page. A deleted note can still be brought back from the next one.
-      toast.dismiss(asked.current)
       // The page one goes to was made before the last save, and pages one goes back to long before.
       // A picture on its way joins its note when it arrives, and then the note is saved again.
       const { isSending } = frames
@@ -194,29 +191,55 @@ export function Watch({
     box.current?.focus()
   }, [phone])
 
+  /** The unclear moment being asked about, and whether the video was playing when it was saved. */
+  const [asking, setAsking] = useState<{ mark: Mark; wasPlaying: boolean }>()
+
+  /** 10 seconds before a moment, playing. */
+  const again = useCallback(
+    (at: number) => {
+      session.seek(Math.max(0, at - SKIP_SECONDS))
+      session.play()
+    },
+    [session],
+  )
+
   const mark = useCallback(() => {
-    const explain = (one: Mark) => {
-      toast.dismiss(one.id)
-      flushSync(() => {
-        setTab('unclear')
-        setExplaining(one.id)
-      })
-    }
+    // The time of the press, not of the end of the question.
     const at = Math.round(session.getState().seconds * 1000) / 1000
     const before = markNear(store.getState().marks, at)
-    if (before) return explain(before)
+    if (before)
+      return flushSync(() => {
+        setTab('unclear')
+        setExplaining(before.id)
+      })
     const made: Mark = { type: 'mark', id: crypto.randomUUID(), episodeId: id, at, reason: '', cleared: false }
     store.put(made)
+    const { status, shown } = session.getState()
+    const wasPlaying = status === 'playing' || (status === 'loading' && shown)
+    session.pause()
     // Someone in the middle of a note stays there.
     if (!draft.getState().text) setTab('unclear')
-    asked.current = made.id
-    toast(`Saved ${formatTime(at)} to come back to`, {
-      id: made.id,
-      duration: 8000,
-      action: { label: 'Add why', onClick: () => explain(made) },
-      cancel: { label: 'Undo', onClick: () => store.remove(made) },
-    })
+    setAsking({ mark: made, wasPlaying })
   }, [session, store, draft, id])
+
+  const answer = useCallback(
+    (answer: MarkAnswer) => {
+      if (!asking) return
+      const { mark: made, wasPlaying } = asking
+      setAsking(undefined)
+      if (answer.how === 'undo') store.remove(made)
+      else {
+        if (answer.how === 'save') store.put({ ...made, reason: answer.reason })
+        toast(`Saved ${formatTime(made.at)} to come back to`, {
+          id: made.id,
+          duration: 8000,
+          action: { label: 'Play that again', onClick: () => again(made.at) },
+        })
+      }
+      if (wasPlaying) session.play()
+    },
+    [asking, store, session, again],
+  )
 
   // A picture can't wait on the device, only words can. And it would use the storage of the owner.
   const noFrames = audio || isOffline || !isOwn
@@ -399,6 +422,7 @@ export function Watch({
         writing={writing}
         onWriting={setWriting}
         opening={opening}
+        onAgain={again}
       />
       <RecapDialog
         asking={state.over && !answered}
@@ -424,6 +448,7 @@ export function Watch({
         }}
         onDone={() => setAnswered(true)}
       />
+      <MarkDialog at={asking?.mark.at} onAnswer={answer} />
       <ShortcutsDialog open={help} onOpenChange={setHelp} audio={noFrames} />
     </div>
   )

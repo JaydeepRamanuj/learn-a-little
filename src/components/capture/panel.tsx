@@ -49,6 +49,7 @@ export const Panel = memo(function Panel({
   writing,
   onWriting,
   opening,
+  onAgain,
 }: {
   episodeId: string
   seriesId: string
@@ -80,6 +81,8 @@ export const Panel = memo(function Panel({
   onWriting: (open: boolean) => void
   /** A frame just saved, whose note opens to be written. */
   opening?: string
+  /** Plays again from 10 seconds before a moment. */
+  onAgain: (at: number) => void
 }) {
   const phone = usePhone()
   const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
@@ -144,6 +147,7 @@ export const Panel = memo(function Panel({
               empty="Nothing marked in this episode."
               explaining={explaining}
               onExplain={onExplain}
+              onAgain={onAgain}
               {...list}
             />
           </TabsContent>

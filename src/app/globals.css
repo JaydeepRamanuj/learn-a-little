@@ -225,11 +225,24 @@
   :root[data-typing] [data-dock] {
     display: none;
   }
-  /* Beside a video only the picture stays, smaller, so that the box fits beneath it on any phone. */
+}
+/* While a keyboard is up beside a video, only the picture stays, smaller, so that the box fits beneath it on any phone.
+   Android's keyboard makes the page short; Safari's is measured (data-keyboard). A box that has focus without a
+   keyboard leaves the player alone. */
+@media (width < 48rem) and (height < 36rem) {
   :root[data-typing='watching'] [data-player-tools] {
     display: none;
   }
   :root[data-typing='watching'] [data-player] [data-status] {
+    aspect-ratio: auto;
+    height: min(56.25vw, calc(var(--seen, 100dvh) * 0.3));
+  }
+}
+@media (width < 48rem) {
+  :root[data-typing='watching'][data-keyboard] [data-player-tools] {
+    display: none;
+  }
+  :root[data-typing='watching'][data-keyboard] [data-player] [data-status] {
     aspect-ratio: auto;
     height: min(56.25vw, calc(var(--seen, 100dvh) * 0.3));
   }

@@ -16,6 +16,7 @@ export function followKeyboard(): () => void {
     style.removeProperty('--keyboard')
     style.removeProperty('--pushed')
     style.removeProperty('--seen')
+    delete document.documentElement.dataset.keyboard
   }
   const measure = () => {
     // Zoomed in with two fingers looks the same, and isn't a keyboard.
@@ -24,6 +25,9 @@ export function followKeyboard(): () => void {
     style.setProperty('--pushed', `${pushed}px`)
     style.setProperty('--keyboard', `${Math.max(0, window.innerHeight - view.height - pushed)}px`)
     style.setProperty('--seen', `${view.height}px`)
+    const keyboard = window.innerHeight - view.height - pushed > 80
+    if (keyboard) document.documentElement.dataset.keyboard = ''
+    else delete document.documentElement.dataset.keyboard
   }
   measure()
   view.addEventListener('resize', measure)

@@ -262,38 +262,78 @@ test('HTML in a note does nothing, and its links open elsewhere', async ({ page,
   await expect(page).toHaveTitle(/One/)
 })
 
-test('one press saves an unclear moment without stopping, a second one asks why', async ({ page, person }, info) => {
+test('a press saves the moment of the press, pauses and asks what wasn’t clear; Save keeps the words and plays on', async ({
+  page,
+  person,
+}, info) => {
   const { ids } = await series(person, { One: [long] })
   await page.goto(`/watch/${ids[0]}?t=30`)
   await isPlaying(page)
   const press = () => (isPhone(info) ? button(page, "Didn't get this").tap() : page.keyboard.press('m'))
+  const pressed = await seconds(page)
   await press()
-  await expect(page.getByText(/^Saved 0:3\d to come back to$/)).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'What wasn’t clear?' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'What wasn’t clear' })).toBeFocused()
+  await expect(page.locator('[data-status="paused"]')).toBeAttached()
+  // Saved already, with the time of the press, however long the question takes.
+  await expect.poll(() => marksOf(person)).toHaveLength(1)
+  expect(Math.abs((await marksOf(person))[0]!.at_seconds - pressed)).toBeLessThan(0.7)
+  await page.keyboard.type('Too fast')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('and why keys?')
+  await page.keyboard.press(isPhone(info) ? 'Tab' : 'Control+Enter')
+  if (isPhone(info)) await dialog.getByRole('button', { name: 'Save', exact: true }).tap()
+  await expect(dialog).toBeHidden()
   await isPlaying(page)
+  await expect.poll(() => marksOf(person)).toMatchObject([{ reason: 'Too fast\nand why keys?', resolved_at: null }])
+  await expect(page.getByText(/^Saved 0:3\d to come back to$/)).toBeVisible()
+
+  // Pressing again near it opens its words, as before.
   await press()
   const why = page.getByRole('textbox', { name: /^What was unclear at 0:3/ })
   await expect(why).toBeFocused()
-  await expect(why).toBeInViewport({ ratio: 1 })
-  await page.keyboard.type('Too fast')
+  await expect(why).toHaveValue('Too fast\nand why keys?')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Change why: Too fast' })).toBeFocused()
-  await isPlaying(page)
-  await expect.poll(() => marksOf(person)).toMatchObject([{ reason: 'Too fast', resolved_at: null }])
+  await expect(page.getByRole('button', { name: /^Change why: Too fast/ })).toBeFocused()
   expect(await marksOf(person)).toHaveLength(1)
 })
 
-test('an unclear moment can be taken back, or explained, from the message', async ({ page, person }) => {
+test('Skip keeps the moment without words, closing is Skip, Undo takes it away, and Play that again goes back 10 seconds', async ({
+  page,
+  person,
+}) => {
   const { ids } = await series(person, { One: [long] })
   await page.goto(`/watch/${ids[0]}?t=30`)
+  const dialog = page.getByRole('dialog', { name: 'What wasn’t clear?' })
   await button(page, "Didn't get this").click()
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await dialog.getByRole('button', { name: 'Undo' }).click()
+  await expect(dialog).toBeHidden()
   await expect(page.getByText('Nothing marked in this episode.')).toBeVisible()
   await expect.poll(() => marksOf(person)).toEqual([])
-  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+
   await button(page, "Didn't get this").click()
-  await page.getByRole('button', { name: 'Add why', exact: true }).click()
-  await page.getByRole('textbox', { name: /^What was unclear/ }).fill('What is a key?')
-  await expect.poll(async () => (await marksOf(person)).map((mark) => mark.reason)).toEqual(['What is a key?'])
+  await dialog.getByRole('button', { name: 'Skip' }).click()
+  await expect.poll(() => marksOf(person)).toMatchObject([{ reason: '' }])
+  const [first] = await marksOf(person)
+  await expect(page.getByRole('button', { name: 'Add why: No reason added' })).toBeVisible()
+
+  // Escape, as any other way out, is Skip too.
+  await page.getByRole('button', { name: 'Forward 10 seconds' }).click()
+  await page.getByRole('button', { name: 'Forward 10 seconds' }).click()
+  await button(page, "Didn't get this").click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect.poll(() => marksOf(person)).toHaveLength(2)
+
+  // From the message, and from the moment.
+  await page.getByRole('button', { name: 'Play that again' }).first().click()
+  await isPlaying(page)
+  const second = (await marksOf(person)).find((mark) => mark.id !== first!.id)!
+  expect(await seconds(page)).toBeLessThan(second.at_seconds - 8)
+  await page.getByRole('button', { name: /^Play that again, from 10 seconds before 0:3/ }).click()
+  await isPlaying(page)
+  expect(Math.abs((await seconds(page)) - (first!.at_seconds - 10))).toBeLessThan(1.5)
 })
 
 test('marking a moment in the middle of a note leaves the note alone', async ({ page, person }, info) => {
@@ -302,6 +342,7 @@ test('marking a moment in the middle of a note leaves the note alone', async ({ 
   await (await noteBox(page, info)).fill('Half a tho')
   if (isPhone(info)) await page.keyboard.press('Escape')
   await button(page, "Didn't get this").click()
+  await page.getByRole('button', { name: 'Skip' }).click()
   await expect(tab(page, 'Unclear')).toContainText('1')
   await expect(await noteBox(page, info)).toHaveValue('Half a tho')
 })
