@@ -24,9 +24,12 @@ export function NoteList({
   status,
   pictures,
   frames,
+  opening,
   ...rest
 }: ListProps & {
   notes: Note[]
+  /** A frame just saved, whose box opens at once. */
+  opening?: string
   /** Addresses, by storage id. */
   pictures: Record<string, string>
   /** Pictures taken during this visit. */
@@ -47,6 +50,7 @@ export function NoteList({
           picture={taken[note.id]?.url ?? (note.frame ? pictures[note.frame] : undefined)}
           frame={taken[note.id]}
           onRetryFrame={frames?.retry}
+          fresh={note.id === opening}
           {...rest}
         />
       ))}

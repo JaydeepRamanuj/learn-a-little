@@ -48,6 +48,7 @@ export const Panel = memo(function Panel({
   pauseWhileTyping,
   writing,
   onWriting,
+  opening,
 }: {
   episodeId: string
   seriesId: string
@@ -77,6 +78,8 @@ export const Panel = memo(function Panel({
   /** On a phone: the sheet for a new note is open. */
   writing: boolean
   onWriting: (open: boolean) => void
+  /** A frame just saved, whose note opens to be written. */
+  opening?: string
 }) {
   const phone = usePhone()
   const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
@@ -125,7 +128,7 @@ export const Panel = memo(function Panel({
           </TabsList>
           <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
             {notes.length ? (
-              <NoteList notes={notes} pictures={pictures} frames={frames} {...list} />
+              <NoteList notes={notes} pictures={pictures} frames={frames} opening={opening} {...list} />
             ) : (
               <p className="py-4 text-muted-foreground">
                 {phone
@@ -165,7 +168,16 @@ export const Panel = memo(function Panel({
         <p ref={saved} role="status" className="sr-only" />
       </Card>
       {phone && (
-        <Sheet open={writing} onOpenChange={onWriting}>
+        <Sheet
+          open={writing}
+          onOpenChange={(open) => {
+            onWriting(open)
+            if (open) return
+            // The box goes without losing the focus first, so it can't say so itself.
+            typing.left()
+            if (!draft.getState().text.trim()) draft.set({ text: '', at: null })
+          }}
+        >
           <SheetContent side="bottom" className="gap-3 rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <SheetTitle className="text-lg font-semibold">New note</SheetTitle>
             <SheetDescription className="sr-only">Saved with the time it was opened at.</SheetDescription>

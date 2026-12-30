@@ -30,6 +30,7 @@ export function TextBox({
   text,
   placeholder,
   mayBeEmpty = false,
+  startEmpty = false,
   typing,
   onChange,
   onDone,
@@ -38,12 +39,14 @@ export function TextBox({
   text: string
   placeholder?: string
   mayBeEmpty?: boolean
+  /** Opens empty, as for a frame just saved. Left empty, `text` stays. */
+  startEmpty?: boolean
   typing?: Typing
   onChange: (text: string, options?: { later: boolean }) => void
   onDone: (how: 'keyboard' | 'elsewhere') => void
 }) {
   const [before] = useState(text)
-  const [value, setValue] = useState(text)
+  const [value, setValue] = useState(startEmpty ? '' : text)
   const box = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false)
 

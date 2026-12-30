@@ -122,6 +122,8 @@ export function Watch({
   const [help, setHelp] = useState(false)
   /** On a phone the note is written in a sheet. */
   const [writing, setWriting] = useState(false)
+  /** The note of a frame just saved, whose box opens at once. */
+  const [opening, setOpening] = useState<string>()
   const phone = usePhone()
   const [tab, setTab] = useState<PanelTab>('notes')
   /** The unclear moment whose reason is being written. */
@@ -225,11 +227,15 @@ export function Watch({
     const { at } = taken
     try {
       const picture = await taken.picture
+      const noteId = crypto.randomUUID()
+      flushSync(() => {
+        setOpening(noteId)
+        setTab('notes')
+      })
       frames.add(
-        { type: 'note', id: crypto.randomUUID(), episodeId: id, kind: 'note', at, body: 'Saved frame', frame: null },
+        { type: 'note', id: noteId, episodeId: id, kind: 'note', at, body: 'Saved frame', frame: null },
         picture,
       )
-      setTab('notes')
       toast(`Frame at ${formatTime(at)} added to your notes`)
     } catch {
       toast.error('This picture couldn’t be taken. Reload the page, then try again.')
@@ -392,6 +398,7 @@ export function Watch({
         pauseWhileTyping={pauseWhileTyping}
         writing={writing}
         onWriting={setWriting}
+        opening={opening}
       />
       <RecapDialog
         asking={state.over && !answered}

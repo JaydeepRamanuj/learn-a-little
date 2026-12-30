@@ -35,8 +35,37 @@ export function followKeyboard(): () => void {
   }
 }
 
+const TYPES = 'textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), [contenteditable]'
+const isText = (element: Element | null) => !!element?.matches(TYPES)
+
+/**
+ * Marks the page as `data-typing`, `watching` when the field is beside the video, while a text field has focus. It is
+ * taken away a moment after, not at once: what makes room for the keyboard comes back then, and a tap that moved the
+ * focus must land where the finger was before the page changes under it.
+ */
+export function followTyping(): () => void {
+  const root = document.documentElement
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const look = () => {
+    clearTimeout(timer)
+    const field = document.activeElement
+    if (isText(field)) root.dataset.typing = field!.closest('[data-watching]') ? 'watching' : 'other'
+    else timer = setTimeout(() => !isText(document.activeElement) && delete root.dataset.typing, 300)
+  }
+  document.addEventListener('focusin', look)
+  document.addEventListener('focusout', look)
+  look()
+  return () => {
+    clearTimeout(timer)
+    document.removeEventListener('focusin', look)
+    document.removeEventListener('focusout', look)
+    delete root.dataset.typing
+  }
+}
+
 /** In the root layout, so that a dialog on any page knows where the keyboard is. */
 export function FollowKeyboard() {
   useEffect(followKeyboard, [])
+  useEffect(followTyping, [])
   return null
 }

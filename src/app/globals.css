@@ -218,19 +218,18 @@
     --above-dock: env(safe-area-inset-bottom);
   }
   /* While someone types, the keyboard leaves room for what is typed in, and the dock goes.
-     --keyboard is set by src/components/shell/keyboard.ts. */
-  :root:has(:is(textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])):focus) {
+     --keyboard and data-typing are set by src/components/shell/keyboard.ts. */
+  :root[data-typing] {
     --above-dock: var(--keyboard, 0px);
   }
-  :root:has(:is(textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])):focus)
-    [data-dock] {
+  :root[data-typing] [data-dock] {
     display: none;
   }
   /* Beside a video only the picture stays, smaller, so that the box fits beneath it on any phone. */
-  :root:has([data-watching] textarea:focus) [data-player-tools] {
+  :root[data-typing='watching'] [data-player-tools] {
     display: none;
   }
-  :root:has([data-watching] textarea:focus) [data-player] [data-status] {
+  :root[data-typing='watching'] [data-player] [data-status] {
     aspect-ratio: auto;
     height: min(56.25vw, calc(var(--seen, 100dvh) * 0.3));
   }

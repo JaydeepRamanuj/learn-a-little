@@ -79,13 +79,17 @@ export const NoteRow = memo(function NoteRow({
   picture,
   frame,
   onRetryFrame,
+  fresh = false,
 }: RowProps<Note> & {
   /** Where its picture is. */
   picture?: string
   frame?: FrameState
   onRetryFrame?: (id: string) => void
+  /** A frame just saved: its box opens at once, empty. */
+  fresh?: boolean
 }) {
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(fresh)
+  const [empty] = useState(fresh)
   const menu = useRef<HTMLButtonElement>(null)
   /** Choosing "Edit" must not give the focus back to the button of the menu. */
   const toBox = useRef(false)
@@ -103,6 +107,8 @@ export const NoteRow = memo(function NoteRow({
           <TextBox
             label={`Note at ${time}`}
             text={note.body}
+            startEmpty={empty && editing}
+            placeholder={empty ? 'What this picture shows' : undefined}
             typing={typing}
             onChange={(body, options) => store.put({ ...note, body }, options)}
             onDone={(how) => {
