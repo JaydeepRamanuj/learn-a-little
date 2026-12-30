@@ -7,7 +7,7 @@ import type { Result } from '@/server/result'
 import { admin, createEpisode, createSeries, must, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { readyForQuestions } from '../helpers/ready'
-import { addEpisode, test } from './library-person'
+import { addEpisode, takenOver, test } from './library-person'
 import { seconds } from './watching'
 
 let folder: string
@@ -22,7 +22,11 @@ const pane = (page: Page) => page.getByRole('tabpanel', { name: 'Ask' })
 const box = (page: Page) => pane(page).getByRole('textbox', { name: 'Ask about this series' })
 const press = (page: Page) => pane(page).getByRole('button', { name: 'Ask', exact: true })
 const moments = (page: Page) => pane(page).getByRole('list', { name: 'Where this comes from' }).getByRole('link')
-const openTab = (page: Page) => page.getByRole('tab', { name: 'Ask' }).click()
+/** Right after loading, a press can come before React has taken the page over, and be lost. */
+async function openTab(page: Page) {
+  await takenOver(page)
+  await page.getByRole('tab', { name: 'Ask' }).click()
+}
 
 /** Two episodes that can be asked about. */
 async function talks(person: Person) {

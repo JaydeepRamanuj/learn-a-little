@@ -62,4 +62,6 @@ Checked:
 - `verify-ui` on the Add episodes dialog: 390 and 1280, light and dark, a 120-character Devanagari series title and a long file name, the offer, making, refused and done states; no sideways scroll, no console errors; keyboard: the button, then focus on Cancel, Escape closes and returns focus to Add episodes.
 - "What is unproven on real phones and Safari is in `docs/memory.md`": yes, three rows.
 
+On GitHub, `ask.spec.ts:163` failed once at phone size: the Ask tab was pressed before React had taken the page over. `openTab` there now waits for that (`takenOver`).
+
 Left out: going on after a stop from the parts already sent, and making one part while sending the last (backlog). The unit test of a dropped range request passes with the old code too: the crash never showed outside the real server, so it is a test of behaviour, not of that bug.
