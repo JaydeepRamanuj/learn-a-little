@@ -18,6 +18,8 @@ export interface Askable {
   episodes: number
   transcribed: number
   ready: number
-  /** The admin can run the laptop commands that make transcripts ready, for anyone. Others are told to ask them. */
+  /** Episodes with a transcript that isn't ready for questions yet, in order. */
+  unready: string[]
+  /** The admin can run the laptop commands that make transcripts ready, for anyone. Others use the buttons in the app. */
   runsApp: boolean
 }

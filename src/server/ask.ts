@@ -88,8 +88,9 @@ export async function askable(seriesId: string): Promise<Askable | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('episodes')
-    .select('transcript_segments (id), transcript_chunks (id)')
+    .select('id, transcript_segments (id), transcript_chunks (id)')
     .eq('series_id', seriesId)
+    .order('position')
     .limit(1, { referencedTable: 'transcript_segments' })
     .limit(1, { referencedTable: 'transcript_chunks' })
   if (error) throw error
@@ -98,6 +99,9 @@ export async function askable(seriesId: string): Promise<Askable | null> {
     episodes: data.length,
     transcribed: data.filter((episode) => episode.transcript_segments.length).length,
     ready: data.filter((episode) => episode.transcript_chunks.length).length,
+    unready: data
+      .filter((episode) => episode.transcript_segments.length && !episode.transcript_chunks.length)
+      .map(({ id }) => id),
     runsApp: await isAppOwner(),
   }
 }

@@ -133,7 +133,14 @@ test('a limit is explained, without what Google said or the key', async () => {
 
 test('the tab knows what is missing', async () => {
   request.client = owner.client
-  expect(await askable(series)).toEqual({ hasKey: true, episodes: 3, transcribed: 2, ready: 2, runsApp: true })
+  expect(await askable(series)).toEqual({
+    hasKey: true,
+    episodes: 3,
+    transcribed: 2,
+    ready: 2,
+    unready: [],
+    runsApp: true,
+  })
   request.key = undefined
   expect((await askable(series))?.hasKey).toBe(false)
   expect(await ask()).toEqual({ ok: false, message: expect.stringContaining('Gemini key') })
