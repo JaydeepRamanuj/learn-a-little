@@ -51,9 +51,30 @@ for (const colorScheme of ['light', 'dark'] as const)
       [`/watch/${episode}`, page.getByRole('listitem').filter({ hasText: 'A note' })],
       [`/quiz/${episode}`, page.getByRole('heading', { name: 'Why?' })],
       ['/settings', page.getByRole('heading', { name: 'Weekly goal' })],
+      ['/people', page.getByRole('heading', { name: 'Invite codes' })],
     ] as const) {
       await page.goto(address)
       await expect(there).toBeVisible()
       expect(await problems(page), address).toEqual([])
+    }
+  })
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`the pages for signing in, making an account and a new password pass too, in ${colorScheme}`, async ({
+    browser,
+  }) => {
+    const page = await browser.newPage({ colorScheme, reducedMotion: 'reduce', serviceWorkers: 'block' })
+    try {
+      for (const [address, there] of [
+        ['/login', page.getByRole('heading', { name: 'Sign in' })],
+        ['/register?code=ABCD-EFGH-JKLM', page.getByRole('heading', { name: 'Make an account' })],
+        [`/reset/${'a'.repeat(43)}`, page.getByRole('heading', { name: "This link doesn't work" })],
+      ] as const) {
+        await page.goto(address)
+        await expect(there).toBeVisible()
+        expect(await problems(page), address).toEqual([])
+      }
+    } finally {
+      await page.close()
     }
   })
