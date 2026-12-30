@@ -245,7 +245,10 @@ describe.each(visibilities)('a %s series', (visibility) => {
         expect(await stored()).toEqual(before)
       })
 
-      const keeps = (sees && PERSONAL.includes(name)) || (kind !== 'disabled' && OWN_LIBRARY.includes(name))
+      // What is shared by name is in the library already, so it isn't added as well.
+      const keeps =
+        (sees && PERSONAL.includes(name) && !(name === 'series_saves' && kind === 'member')) ||
+        (kind !== 'disabled' && OWN_LIBRARY.includes(name))
       test(keeps ? 'keeps rows of their own' : 'has no rows of their own', async () => {
         // Everyone has settings.
         if (name === 'user_settings') return
@@ -257,7 +260,8 @@ describe.each(visibilities)('a %s series', (visibility) => {
           const again = await client()
             .from(name)
             .insert((await item.another(me, shared)) as never)
-          return expect(again.error?.code).toBe(keeps ? '23505' : DENIED)
+          // Once is enough: it is in their library already.
+          return expect(again.error?.code).toBe(DENIED)
         }
         if (!keeps) {
           const { error } = await client()

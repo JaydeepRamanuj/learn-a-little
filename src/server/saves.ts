@@ -15,8 +15,11 @@ export async function addToLibrary(seriesId: string): Promise<Result> {
   if (!z.uuid().safeParse(seriesId).success) return GONE
   const supabase = await createClient()
   const { error } = await supabase.from('series_saves').insert({ series_id: seriesId })
-  // Already there.
-  if (error && error.code !== '23505') return error.code === '42501' ? GONE : TRY_AGAIN
+  if (error) {
+    // Refused also when it is in their library already, by a click before or because it was shared with them.
+    const { data } = await supabase.rpc('in_my_library', { series_id: seriesId })
+    if (!data) return error.code === '42501' ? GONE : TRY_AGAIN
+  }
   revalidatePath('/', 'layout')
   return DONE
 }

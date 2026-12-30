@@ -52,3 +52,18 @@ test('leaves out the series of whoever is looking', async () => {
   request.client = sharer.client
   expect((await discover({ query: username })).series).toEqual([])
 })
+
+test('a series of an account the admin turned off is no longer found or watched, until it is on again', async () => {
+  request.client = looker.client
+  const off = async (at: string | null) =>
+    must(await admin.from('profiles').update({ disabled_at: at }).eq('owner_id', sharer.id).select('owner_id'))
+  await off(new Date().toISOString())
+  try {
+    expect((await discover({ query: username })).series).toEqual([])
+    expect(must(await looker.client.rpc('can_view_series', { series_id: ids[0]! }))).toBe(false)
+    expect(must(await looker.client.from('episodes').select('id').eq('series_id', ids[0]!))).toEqual([])
+  } finally {
+    await off(null)
+  }
+  expect((await discover({ query: username })).series).toHaveLength(PAGE)
+})

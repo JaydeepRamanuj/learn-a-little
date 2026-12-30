@@ -254,6 +254,8 @@ test('a series shared with everyone is found in Discover, and is in a library an
     expect(await copies()).toEqual([episodeId])
 
     expect(await addToLibrary(seriesId)).toEqual({ ok: true, data: undefined })
+    // A second click is the same as one.
+    expect(await addToLibrary(seriesId)).toEqual({ ok: true, data: undefined })
     expect(await library()).toContain(seriesId)
     expect(await found()).toContain(episodeId)
     // Their own come first.
@@ -278,9 +280,10 @@ test('a series shared with everyone is found in Discover, and is in a library an
 
 test('nobody adds their own series, or one they may not see, to their library', async () => {
   request.client = people.first.client
-  expect(await addToLibrary(made.first.seriesId)).toMatchObject({ ok: false })
+  // Their own is in their library already, so nothing is added.
+  await addToLibrary(made.first.seriesId)
   expect(await addToLibrary(made.second.seriesId)).toMatchObject({ ok: false })
-  expect(must(await admin.from('series_saves').select('series_id').eq('owner_id', people.first.id))).not.toContainEqual(
-    { series_id: made.second.seriesId },
-  )
+  const saved = must(await admin.from('series_saves').select('series_id').eq('owner_id', people.first.id))
+  expect(saved).not.toContainEqual({ series_id: made.first.seriesId })
+  expect(saved).not.toContainEqual({ series_id: made.second.seriesId })
 })

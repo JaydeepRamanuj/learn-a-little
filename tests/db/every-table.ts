@@ -57,14 +57,12 @@ export const cases: Record<string, Case> = {
   },
   series_saves: {
     // Nobody saves their own series, so this is one of someone else's, shared with everyone.
-    row: async (owner) =>
-      must(
-        await owner.client
-          .from('series_saves')
-          // makeEverything may be called twice for one person.
-          .upsert({ series_id: await somePublicSeries() }, { onConflict: 'owner_id,series_id', ignoreDuplicates: true })
-          .select(),
-      ),
+    row: async (owner) => {
+      const series_id = await somePublicSeries()
+      // makeEverything may be called twice for one person, and a series is added once.
+      const saved = must(await owner.client.from('series_saves').select('id').eq('series_id', series_id))
+      if (!saved.length) must(await owner.client.from('series_saves').insert({ series_id }).select())
+    },
     another: async (owner_id, made) => ({ owner_id, series_id: made.seriesId }),
     // There is nothing to change in a save: it is there or it isn't.
     change: {},

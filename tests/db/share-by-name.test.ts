@@ -167,6 +167,21 @@ test('nobody but the admin invites by email, through the app or the API', async 
   expect(bare.error).not.toBeNull()
 })
 
+test('a series is in a library for one reason: shared by name replaces added, and what is shared can’t be added', async () => {
+  const other = await createSeries(sharer, 'Both ways')
+  must(await sharer.client.from('series').update({ visibility: 'public' }).eq('id', other.id).select('id'))
+  must(await friend.client.from('series_saves').insert({ series_id: other.id }).select('id'))
+  as(friend.client)
+  expect(await getSeries(other.slug)).toMatchObject({ relation: 'saved' })
+  as(sharer.client)
+  expect(await shareWith({ seriesId: other.id, username: names.friend })).toMatchObject({ ok: true })
+  expect(must(await admin.from('series_saves').select('id').eq('series_id', other.id))).toEqual([])
+  as(friend.client)
+  expect(await getSeries(other.slug)).toMatchObject({ relation: 'shared' })
+  const again = await friend.client.from('series_saves').insert({ series_id: other.id })
+  expect(again.error?.code).toBe('42501')
+})
+
 test('only the owner shares with everyone, and makes it private again', async () => {
   as(friend.client)
   expect(await shareWithEveryone({ seriesId: series.id, everyone: true })).toMatchObject({ ok: false })
