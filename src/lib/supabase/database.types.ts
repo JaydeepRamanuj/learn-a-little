@@ -566,6 +566,9 @@ isOneToOne: false
 "replace_transcript":
 { Args: { "p_episode_id": string,"p_owner_id": string,"p_segments": Json }; Returns: number
                            },
+"save_chunks":
+{ Args: { "p_chunks": Json,"p_episode_id": string,"p_transcript_at": string }; Returns: number
+                           },
 "save_progress":
 { Args: { "p_complete"?: boolean,"p_episode_id": string,"p_known"?: string,"p_position": number,"p_recorded_at": string,"p_tab"?: string }; Returns: {
               "finished": boolean,"position_seconds": number,"recorded_at": string
@@ -573,6 +576,9 @@ isOneToOne: false
                            },
 "save_quiz":
 { Args: { "p_episode_id": string,"p_owner_id": string,"p_questions": Json }; Returns: number
+                           },
+"save_transcript":
+{ Args: { "p_episode_id": string,"p_segments": Json }; Returns: number
                            },
 "search_all":
 { Args: { "p_limit": number,"p_query": string }; Returns: {

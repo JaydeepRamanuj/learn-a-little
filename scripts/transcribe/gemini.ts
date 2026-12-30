@@ -1,52 +1,12 @@
 // Google's dedicated transcription model. Read on 27 December 2026: https://ai.google.dev/gemini-api/docs/transcription
 import { openAsBlob } from 'node:fs'
 import { z } from 'zod'
-import { GOOGLE } from '@/lib/gemini/request'
+import { GeminiProblem, GOOGLE } from '@/lib/gemini/request'
+import { interaction, storedFile, transcriptionRequest, wordsOf } from '@/lib/gemini/transcribe'
 import type { Word } from '@/lib/transcript/words'
 import { patiently, pause, POLL_SECONDS, type Asking } from '../google'
 import { FileProblem } from '../ingest/ffmpeg'
 import { Stop } from '../stop'
-
-const MODEL = 'gemini-transcribe-1'
-
-const file = z.object({
-  name: z.string(),
-  uri: z.string(),
-  state: z.string().optional(),
-  error: z.object({ message: z.string().optional() }).optional(),
-})
-const interaction = z.object({
-  id: z.string().optional(),
-  status: z.string(),
-  errors: z.array(z.object({ code: z.string().optional(), message: z.string().optional() })).optional(),
-  steps: z
-    .array(
-      z.object({
-        type: z.string(),
-        content: z
-          .array(
-            z.object({
-              type: z.string(),
-              text: z.string().optional(),
-              annotations: z.array(z.looseObject({ type: z.string() })).optional(),
-            }),
-          )
-          .optional(),
-      }),
-    )
-    .optional(),
-})
-const offset = z
-  .string()
-  .regex(/^\d+(\.\d+)?s$/)
-  .transform((text) => Number(text.slice(0, -1)))
-const wordInfo = z.object({
-  text: z.string(),
-  start_offset: offset,
-  end_offset: offset,
-  /** Where it is in the text. Bytes, not letters. */
-  start_index: z.number().int().optional(),
-})
 
 const otherForm = () =>
   new Stop(
@@ -61,26 +21,12 @@ function read<T>(schema: z.ZodType<T>, answer: unknown): T {
 
 /** The words of a finished answer, each with the signs and the space that follow it in the text. */
 export function wordsFrom(answer: unknown): Word[] {
-  const { steps = [] } = read(interaction, answer)
-  const words = steps
-    .filter((step) => step.type === 'model_output')
-    .flatMap((step) => step.content ?? [])
-    .flatMap(({ text = '', annotations = [] }) => {
-      const bytes = Buffer.from(text)
-      const found = z.array(wordInfo).safeParse(annotations.filter((annotation) => annotation.type === 'word_info'))
-      if (!found.success || (text.trim() && !found.data.length)) throw otherForm()
-      return found.data.map((word, index): Word => {
-        const from = word.start_index
-        const next = found.data[index + 1]
-        const to = next ? next.start_index : bytes.length
-        const whole = from !== undefined && to !== undefined && to > from
-        return {
-          start: word.start_offset,
-          end: Math.max(word.start_offset, word.end_offset),
-          text: whole ? bytes.toString('utf8', from, to) : `${word.text} `,
-        }
-      })
-    })
+  let words: Word[]
+  try {
+    words = wordsOf(answer)
+  } catch (error) {
+    throw error instanceof GeminiProblem ? otherForm() : error
+  }
   if (!words.length) throw new FileProblem('No words were heard in it.')
   return words
 }
@@ -118,32 +64,24 @@ export async function hear({ path, key, signal, busy, wait = pause }: Hearing): 
     },
     false,
   )
-  let stored = read(z.object({ file }), await sent.json()).file
+  let stored = read(z.object({ file: storedFile }), await sent.json()).file
   let id: string | undefined
   try {
     while (stored.state === 'PROCESSING') {
       await wait(POLL_SECONDS, signal)
-      stored = read(file, await (await ask(`${GOOGLE}/v1beta/${stored.name}`)).json())
+      stored = read(storedFile, await (await ask(`${GOOGLE}/v1beta/${stored.name}`)).json())
     }
     if (stored.state === 'FAILED')
       throw new FileProblem(`Google can't use its sound: ${stored.error?.message ?? 'no reason given'}`)
 
     for (let tried = 1; ; tried++) {
       busy?.('listening')
-      // In the background, because a long recording takes longer than a connection stays open.
       const asked = await ask(
         `${GOOGLE}/v1beta/interactions`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            model: MODEL,
-            background: true,
-            input: [{ type: 'audio', uri: stored.uri, mime_type: 'audio/flac' }],
-            generation_config: {
-              transcription_config: { mode: { type: 'verbatim', timestamp_granularities: ['word'] } },
-            },
-          }),
+          body: JSON.stringify(transcriptionRequest(stored.uri, 'audio/flac')),
         },
         false,
       )
