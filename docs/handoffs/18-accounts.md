@@ -9,7 +9,11 @@ A friend with a code makes an account, and the admin can manage people.
 
 ## State when you arrive
 
-_Written by the session before this one, for someone who has never seen this work._
+- The app is the finished single-owner build of phases 1 to 5 (merged into `main`); nothing of accounts, profiles or invite codes exists yet. Only the owner of the app makes series, tags and tokens (`is_app_owner`, D128); invited people reach a series through `series_members` and links (handoff 15). Read `tests/db/share-grid.test.ts` first: it lists every table and function and what each kind of person may do, and fails for a new one until it is decided. Your restrictive policies belong there.
+- Session 17 was a trial only: converting large videos in the browser is a go (D149, D150). It added `mediabunny` and `@mediabunny/aac-encoder` to `package.json`, unused until session 21. Nothing in this handoff touches them.
+- `pnpm check` and `pnpm e2e` pass (315 passed, 7 skipped on purpose). `./scripts/session-setup.sh` brings up Docker and Supabase in about a minute; run it again after the container was paused.
+- Seeded local people: `owner@example.com` (owner of the app) and `second@example.com`; password in `supabase/seed.sql`.
+- First thing to do: read spec 07 and D143 to D148, which the owner decided on 30 December: invite codes only, no email, username by person, Ask off unless the admin switches it on, a disabled account checked by the database on every request.
 
 ## Tasks
 

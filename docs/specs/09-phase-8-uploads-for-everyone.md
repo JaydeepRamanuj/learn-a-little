@@ -15,13 +15,17 @@ Sessions 17 (trial), 21 and 22. The laptop scripts stay as they are. Nobody but 
 
 The container has only Chromium. Safari and phones stay unproven. **Go** if 1 and 2 hold in Chromium. **No go** means session 21 builds the other way: personal tokens for `pnpm ingest` (see below). Write the answer and its numbers in the handoff and as a decision.
 
+**Answer: go** (D149, D150; the numbers are in [handoff 17](../handoffs/17-shrink-trial.md)). Memory stays flat, parts play as one, 10 minutes of 1080p take under 3 minutes on four cores. A browser that can't encode or decode a track gets a file without it unless the app checks.
+
 ## Large videos (session 21, if go)
 
 - A file over the limit is no longer refused with a command. The app offers to make it smaller and says it takes a while and the tab has to stay open.
-- The same rules as the script: at most 720 lines, never enlarged, sound AAC 96 kbit/s, split only when still over the limit. Conversion runs in a worker.
+- Nearly the script's rules: at most 720 lines, never enlarged, sound AAC 96 kbit/s. Browsers can't encode at a constant quality, so the picture gets a fixed 1.5 Mbit/s (D149). Parts are planned from that rate: about 7½ minutes each under 100 MB. A file that fits whole stays one part. Conversion runs in a worker.
+- Each part is its own conversion (`trim`) into a file in the origin private file system (`fastStart: 'reserve'`), which is sent from there and then deleted. Never into memory. (In a private window Chromium keeps that file system in memory, so memory there grows by what is written.)
+- Before starting, check what would be left out (`discardedTracks`, D150). No picture or no sound that the original has: refuse with the laptop command. Load the AAC extension only when the browser has no AAC encoder.
 - Each part gets its own upload ticket just before it is sent. The episode is saved once, with all parts (`create_episode` takes them), after the server confirmed each. Cancelled or closed halfway: no episode, and the daily job removes the files.
 - Progress for converting and sending, and Cancel. Warn before leaving the page.
-- A browser that can't convert gets a plain message and the laptop command, as today.
+- A browser that can't convert gets a plain message and the laptop command, as today. That includes HEVC recordings in a browser that can't read them, such as Chromium on Linux.
 
 **Instead, if no go:** `pnpm ingest --url <app> --token <token>`. A person makes a token in Settings; the server hands out upload tickets and saves episodes for that person only. Tokens are hashed, can be revoked, and reach nothing else.
 

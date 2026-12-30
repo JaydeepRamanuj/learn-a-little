@@ -35,6 +35,8 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Downloads on a real iPhone: how much room Safari gives, when it clears them, and playing from its database | not tried | needs the owner's phone |
 | Joining by a link against the hosted Supabase: whether its admin API and its password rules behave as they do locally | not tried | after deployment |
 | A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
+| Converting a large video in the browser with Mediabunny, parts that play as one | yes, with generated 1080p video (MP4 and MOV), in Chromium on Linux: memory flat, 10 minutes in under 3 | trial, session 17 |
+| Converting in Safari, on phones, in Chrome on Windows or macOS, and with a real recording (a phone's HEVC, rotation, variable frame rate, long talks) | not tried. HEVC can't be read by Chromium here | needs the owner's devices |
 
 ## The cloud container (checked 26 December 2026)
 
@@ -42,7 +44,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - Local Supabase works: about 40 seconds on a first start, including the download. `supabase db reset` takes 6.
 - Seeded people: `owner@example.com` and `second@example.com`, password in `supabase/seed.sql`. Local only.
 - `ffmpeg` 6.1 with libx264 and aac, `psql`, pnpm and Node 22 are installed.
-- Playwright 1.63.0 and its browser are installed. That browser plays H.264 MP4 and AAC.
+- Playwright 1.63.0 and its browser are installed. That browser plays H.264 MP4 and AAC. Through WebCodecs both it and the full one (`channel: 'chromium'`, 159) encode H.264, VP8, VP9 and AV1, but not AAC, and can't decode HEVC.
 - Each session gets a new container. Only what is pushed survives.
 
 ## Repository
@@ -127,3 +129,6 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: On a phone with a slow connection (1.6 Mbit/s, a processor four times slower) the library shows after 1 second on the first visit and 0.3 after that. The first picture of a video took 5 seconds; its poster stands there meanwhile.
 - 2026-12-27: A test that fails once on GitHub and never here may be right. "Closing the page right after a jump" failed there because of a real race on the server; making the first of two requests wait showed it.
 - 2026-12-27: Chrome looks for a new service worker about 2 seconds after a page was loaded, not at once; 3 when the check of the page before comes first. The test for a new version failed once on GitHub with 5 seconds, was never reproduced here, and waits 15 now.
+- 2026-12-30: Playwright's `browser.newPage()` is off the record: the origin private file system is then in memory, and writing 100 MB there costs 100 MB of the browser process. `launchPersistentContext` writes to disk.
+- 2026-12-30: Mediabunny leaves out a track it can't encode or decode and still succeeds: look at `discardedTracks`.
+- 2026-12-30: A browser's AAC frames make each part about 10 ms longer in sound than in picture. Ten minutes in two parts came out 600.02 seconds long.
