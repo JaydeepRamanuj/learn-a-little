@@ -75,7 +75,7 @@ Phase 7 is built: a series can be shared with a person by username, by anyone wh
 | Security review and code review (medium) | No security finding. Code review found two real bugs, fixed with tests (D165, D166) | ✓ |
 | `verify-ui` | Discover, share dialog and its confirm, library "Shared with you", someone else's series page; 390 and 1280, light and dark, 120-character and Devanagari titles; keyboard and Escape; no console errors or sideways scrolling. Found and fixed: focus lost after sharing by keyboard | ✓ |
 
-`pnpm check` (470 unit, 2403 database), `pnpm e2e` (329 passed, 7 skipped), `pnpm test:live` (25 passed, Gemini skipped: no key).
+`pnpm check` (470 unit, 2403 database), `pnpm e2e` (329 passed, 7 skipped), `pnpm test:live` (25 passed, Gemini skipped: no key). The first GitHub run failed: `episodes.test.ts` read every series it could see, and another file's public series was among them (fixed by naming the owner), and `watch.spec.ts:277` failed once (see handoff 21).
 
 **Left out**
 
