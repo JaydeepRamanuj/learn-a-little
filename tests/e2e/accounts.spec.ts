@@ -61,16 +61,17 @@ test('a friend with a code makes an account, signs out and signs in again', asyn
     await expect(friend).toHaveURL(/\/series\/physics-[a-z2-9]{4}$/)
     const address = new URL(friend.url()).pathname
     await friend.getByRole('tabpanel').getByRole('button', { name: 'Add episodes' }).click()
+    const dialog = friend.getByRole('dialog', { name: 'Add episodes' })
+    // The browser reads the file from its folder while it sends it.
     const folder = mkdtempSync(join(tmpdir(), 'first-'))
     try {
       await friend
         .getByLabel('Videos or audio', { exact: true })
         .setInputFiles(makeVideo(folder, { name: '1 - Motion.mp4' }))
+      await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
     } finally {
       rmSync(folder, { recursive: true })
     }
-    const dialog = friend.getByRole('dialog', { name: 'Add episodes' })
-    await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
     await dialog.getByRole('button', { name: 'Close' }).last().click()
     await expect(friend.getByRole('tabpanel').getByRole('link', { name: '1. Motion' })).toBeVisible()
     // The admin runs the app, and sees neither.

@@ -196,7 +196,7 @@ test('a series can be made from the add dialog, before there is any', async ({ p
   await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: 'इतिहास' }).click()
-  await expect(page).toHaveURL(/\/series\/series-[a-z0-9]{8}$/)
+  await expect(page).toHaveURL(/\/series\/series-[a-z2-9]{4}$/)
   await expect(rows(page)).toHaveCount(1)
   expect(must(await admin.from('series').select('title').eq('owner_id', person.id))).toEqual([{ title: 'इतिहास' }])
 })

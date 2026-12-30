@@ -17,7 +17,7 @@ Do the set-up in [Adding a folder of videos](ingest.md) first. Then get a Gemini
 pnpm transcribe --series building-ai-agents
 ```
 
-`building-ai-agents` is the last part of the series' address in the app. Episodes that have a transcript are skipped, so run it again whenever you added some.
+`building-ai-agents` is the last part of the series' address in the app, with or without the four characters newer addresses end in. Episodes that have a transcript are skipped, so run it again whenever you added some.
 
 | Add | To |
 |---|---|

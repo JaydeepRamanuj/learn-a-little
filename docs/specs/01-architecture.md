@@ -150,7 +150,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 - Every table also has the restrictive policy `only while active` (`(select public.is_active())`), so a disabled account gets nothing with a token that is still valid. Every definer's function that signed-in people can call asks `public.is_active()` itself (D152).
 - On personal tables (`progress`, `notes`, `marks`, `attempts`, `review_items`, `watch_log`) the owner is the person who made the record, not the owner of the series.
 - Policies go through `can_view_series(series_id)` and `owns_series(series_id)`, `security definer` SQL functions with `set search_path = ''`. `owns_series` means the owner. `can_view_series` also lets in people who accepted an invitation and weren't removed.
-- Invited people have accounts but no library. What only the owner of the app may do (series, tags, tokens for Claude, storage reports, upload tickets) asks `is_app_owner()`, or `isAppOwner()` on the server. Nobody can change `user_settings.is_owner` through the API.
+- Every active account has a library of its own: series, tags, tokens for Claude and upload tickets need only that (session 19). `is_app_owner()`, or `isAppOwner()` on the server, means the admin, who runs the app: storage reports, invite codes, people, invitations by email, and the laptop commands shown in the app. Nobody can change `user_settings.is_owner` through the API. Series addresses are unique across everyone (D147, D162).
 - On `notes` a person may read their own, and those the owner of the series shows them. Every query for "my notes" therefore names `owner_id`.
 - A child row's policy checks its parent, so nobody can attach a row to someone else's episode.
 

@@ -62,8 +62,9 @@ test('someone goes from the link to watching, with notes of their own and nothin
     // Nothing here changes what belongs to the owner.
     const main = theirs.getByRole('main')
     await expect(main.getByRole('link', { name: 'Play episode 1' })).toBeVisible()
+    // The top bar's Add episodes is for their own library.
     for (const name of ['Add episodes', 'Share', 'Edit', 'Delete', 'Edit tags', 'Change order'])
-      await expect(theirs.getByRole('button', { name, exact: true })).toBeHidden()
+      await expect(main.getByRole('button', { name, exact: true })).toBeHidden()
     await expect(main.getByRole('tab', { name: 'Ask' })).toBeHidden()
     await main.getByRole('button', { name: 'More for Tools' }).click()
     await expect(theirs.getByRole('menuitem')).toHaveText(['Download'])
@@ -94,11 +95,12 @@ test('someone goes from the link to watching, with notes of their own and nothin
     // The storage covers everyone's files, and inviting by email is the admin's.
     await expect(theirs.getByRole('heading', { name: 'Storage' })).toBeHidden()
     await expect(theirs.getByRole('heading', { name: 'People' })).toBeHidden()
-    for (const address of [`/series/${secret.slug}`, `/quiz/${episode}`]) {
-      await theirs.goto(address)
-      await expect(theirs.getByRole('heading', { name: 'Library' })).toBeHidden()
-      await expect(theirs.getByRole('heading', { level: 1 })).toHaveText(/not|n’t|n't/)
-    }
+    await theirs.goto(`/series/${secret.slug}`)
+    await expect(theirs.getByRole('heading', { name: 'Library' })).toBeHidden()
+    await expect(theirs.getByRole('heading', { level: 1 })).toHaveText(/not|n’t|n't/)
+    // Questions are the owner's own, so a shared episode has none for them.
+    await theirs.goto(`/quiz/${episode}`)
+    await expect(theirs.getByRole('heading', { level: 1, name: 'No quiz yet' })).toBeVisible()
 
     // The link is used. Its owner is taken to the series, anyone else learns nothing.
     await theirs.goto(link)
