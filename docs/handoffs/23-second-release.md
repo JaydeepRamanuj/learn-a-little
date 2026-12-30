@@ -9,7 +9,13 @@ The branch is ready for the owner to merge and deploy over the running app, and 
 
 ## State when you arrive
 
-_Written by the session before this one, for someone who has never seen this work._
+- Phases 6 to 9 are built (17 to 22c). Phase 9's check is in `22c-app-polish.md`, Outcome. `pnpm check`, `pnpm e2e` (393 passed, 13 skipped) and `pnpm test:live` (Cloudinary; Gemini's key isn't set) passed at `5c13654`.
+- Migrations since `main` are in `supabase/migrations/` from `20261230…`; 22c added none. Pictures use columns that were there from the start (`series.cover_storage_id`, `episodes.poster_storage_id`).
+- New in 22c that an upgrade touches: an inline script in `src/app/layout.tsx` (`next/script`, `beforeInteractive`) that catches the browser's install offer; `src/server/pictures.ts`; `Button`'s `pending`. Nothing new to configure.
+- The `security-review` skill runs `git diff origin/HEAD...`, which this clone has no `origin/HEAD` for. Run `git remote set-head origin main` first, or review `git diff origin/main...HEAD` by hand.
+- `offline.spec.ts` "a new version of the app takes the place of the old one" flakes under load (about 1 in 3 with 4 workers, 0 in 6 alone). If CI shows it red, run it again alone before suspecting the code.
+- To look at screens yourself: `pnpm start --port 3200` after a build, with `STORAGE_DRIVER=local`. A later `pnpm e2e` rebuilds `.next`, and a server started before it then serves pages without their CSS: restart it.
+- First thing: `start-session`, then the live tests, then specs 07 to 10 against the code.
 
 ## Tasks
 

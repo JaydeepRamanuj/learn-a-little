@@ -21,12 +21,12 @@ Install the app, give series and episodes pictures, and use tidier pages that sa
 
 ## Tasks
 
-- [ ] **1.** Install card and Settings entry.
-- [ ] **2.** Change and remove pictures of one's own series and episodes, with access tests first.
-- [ ] **3.** Series actions in a menu on phones; episode rows line up; no scrollbar under tabs.
-- [ ] **4.** Sign out asks first.
-- [ ] **5.** Spinners on everything that waits.
-- [ ] **6.** Run `phase-check` for phase 9.
+- [x] **1.** Install card and Settings entry.
+- [x] **2.** Change and remove pictures of one's own series and episodes, with access tests first.
+- [x] **3.** Series actions in a menu on phones; episode rows line up; no scrollbar under tabs.
+- [x] **4.** Sign out asks first.
+- [x] **5.** Spinners on everything that waits.
+- [x] **6.** Run `phase-check` for phase 9.
 
 ## Not in this session
 
@@ -45,4 +45,38 @@ Install the app, give series and episodes pictures, and use tidier pages that sa
 
 ## Outcome
 
-_Written by this session as it finishes._
+Done. All six tasks, and phase 9 checked (`phase-check`).
+
+**Built**
+
+- **Install** (D186): `shell/install-offer.ts` runs before React from the root layout and keeps the browser's offer on `window.__installOffer`; `shell/install.tsx` has `useInstallWay()` (`installed`, `offer`, `apple`, `other`, `unknown`), `InstallCard` on the library ("Not now" in `localStorage` key `install-card-dismissed`) and `InstallChoice` in Settings → Install app.
+- **Pictures** (D187, D191): `server/pictures.ts` with `changePicture({ of, id, storageId })` and `removePicture({ of, id })`; `coverUrl` on `SeriesSummary`, `SeriesPage` and Discover's `Found`; `PictureOr` in `library/drawing.tsx`; `usePictureChoice` and `SeriesCover` in `library/picture.tsx`; Change and Remove picture in the episode menu. No migration: the columns, grants, claim and deletion triggers were there.
+- **Tidier pages** (D188): `library/series-actions.tsx` (buttons on laptops, one menu on phones; one dialog each, focus back to whatever opened it); episode rows aligned at the top at every size; no scrollbar under `line` tabs.
+- **Sign out** (D190): always asks, one AlertDialog, the warnings about downloads and unsaved work in it.
+- **Spinners** (D189): `Button` has `pending`; every button that waits uses it (sign in, register, join, reset, saves, share, invite, delete dialogs, Ask, Prepare, Try again, review answers, transcript, tokens, codes, people). shadcn Spinner added.
+
+**Phase 9, behaviour by behaviour**
+
+| Behaviour | Checked how | Result |
+|---|---|---|
+| Full screen in and out, controls come and go, Back and Escape | `full-screen.spec.ts`; walked at 390 px | pass |
+| Double tap skips, hold plays 2×, single tap still plays | `full-screen.spec.ts` | pass |
+| Timeline time above the finger, swipe between tabs | `watch.spec.ts`, `full-screen.spec.ts` | pass |
+| Mark records the press, dialog Save, Skip, Undo, Play that again | `capture.spec.ts`; walked in full screen at 390 px | pass |
+| Note sheet on phones at the time it was opened, draft kept | `phone-writing.spec.ts` | pass |
+| Several lines, Enter and Ctrl+Enter, frame note opens empty | `phone-writing.spec.ts`, `materials.spec.ts` | pass |
+| Box and Save above a keyboard, both ways | `phone-writing.spec.ts`; walked: Save at 286–330 px of a 500 px page | pass, imitated only (memory table) |
+| Install card and Settings, with and without an offer, iPhone, installed | `install-card.spec.ts`, `install.spec.ts`; screenshots | pass, real phone not tried |
+| Picture changed, seen by a viewer, removed; others refused, database too | `tests/db/pictures.test.ts`, `pictures.spec.ts` | pass |
+| Series menu holds every action on phones; laptops keep the buttons | `tidy-pages.spec.ts`; screenshots | pass |
+| Episode rows line up; no scrollbar under tabs | `tidy-pages.spec.ts` (watched failing first) | pass |
+| Sign out asks, Stay stays, warnings in the one dialog | `login.spec.ts`, `offline.spec.ts` | pass |
+| Slow server: spinner, words kept, second press does nothing | `waiting.spec.ts` (held server action) | pass |
+| A page that takes a moment shows something at once | `(app)/loading.tsx`, `watch/[id]/loading.tsx` (already there) | pass |
+| Accessibility of the new card, menus and dialog | `accessibility.spec.ts`, light and dark (the `region` rule is left out only while a menu floats open) | pass |
+
+**Checked**: `pnpm check` and `pnpm e2e` (393 passed, 13 skipped as before) after the last change; `pnpm test:live` (25 passed, Gemini's 2 skipped without a key). `verify-ui` at 390 × 844 and 1280 × 900, light and dark: library with the install card, series page with a picture, a 120-character title and a Devanagari one, both menus, the sign out dialog, Settings → Install app; no console errors, nothing scrolls sideways; found and fixed the picture button's see-through background in dark. Security review by hand (the skill needs `origin/HEAD`, which this clone hasn't): nothing found. `code-review` at medium found focus going to a hidden button after the series dialogs; fixed and tested.
+
+**Watch**: `offline.spec.ts` "a new version of the app takes the place of the old one" failed once in a full run and once in three under load; 6 of 6 alone, with and without the install script. It was timing-sensitive before (22b gave it more time).
+
+**Left out**: cropping pictures (not in this session).
