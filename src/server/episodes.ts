@@ -21,7 +21,12 @@ const newEpisode = z.object({
   seriesId: z.uuid(),
   title,
   kind: z.enum(['video', 'audio']),
-  storageId,
+  /** In order. More than one when the file was made smaller in parts. */
+  storageIds: z
+    .array(storageId)
+    .min(1)
+    .max(100)
+    .refine((ids) => new Set(ids).size === ids.length, 'The same file is in this episode twice.'),
   posterStorageId: storageId.optional(),
   /** The episode to stand in front of. Without it, or when it is gone, the new one goes last. */
   before: z.uuid().optional(),
@@ -56,7 +61,7 @@ export async function saveEpisode(input: z.input<typeof newEpisode>): Promise<Re
   const { data: earlier } = await supabase
     .from('episode_parts')
     .select('episode_id')
-    .eq('storage_id', wanted.data.storageId)
+    .eq('storage_id', wanted.data.storageIds[0]!)
     .eq('owner_id', person.id)
     .maybeSingle()
   if (earlier) {
@@ -64,25 +69,25 @@ export async function saveEpisode(input: z.input<typeof newEpisode>): Promise<Re
     return { ok: true, data: { id: earlier.episode_id } }
   }
 
-  const [asset, poster] = await Promise.all([
-    confirmUpload(person.id, wanted.data.storageId, kind),
+  const [parts, poster] = await Promise.all([
+    Promise.all(wanted.data.storageIds.map((id) => confirmUpload(person.id, id, kind))),
     // An episode without a picture is better than no episode.
     posterStorageId ? confirmUpload(person.id, posterStorageId, 'image').catch(() => null) : null,
   ])
-  if (!asset.ok) return asset
-  if (!asset.data.durationSeconds) return no("This file's length can't be read. It may be damaged.")
+  const refused = parts.find((part) => !part.ok)
+  if (refused) return refused
+  const assets = parts.map((part) => (part.ok ? part.data : null)!)
+  if (assets.some((asset) => !asset.durationSeconds)) return no("This file's length can't be read. It may be damaged.")
 
   const { data: id, error } = await supabase.rpc('create_episode', {
     p_series_id: seriesId,
     p_title: wanted.data.title,
     p_kind: kind,
-    p_parts: [
-      {
-        storage_id: asset.data.storageId,
-        duration_seconds: asset.data.durationSeconds,
-        bytes: asset.data.bytes,
-      },
-    ],
+    p_parts: assets.map((asset) => ({
+      storage_id: asset.storageId,
+      duration_seconds: asset.durationSeconds,
+      bytes: asset.bytes,
+    })),
     p_poster: poster?.ok ? poster.data.storageId : undefined,
   })
   if (error) return error.code === '42501' ? no("This series isn't there any more. Choose another one.") : TRY_AGAIN

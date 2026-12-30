@@ -72,7 +72,7 @@ const isStored = (storageId: string) =>
     },
   )
 const addEpisode = async (seriesId: string, title: string, before?: string) =>
-  (await good(saveEpisode({ seriesId, title, kind: 'video', storageId: await upload(owner), before }))).id
+  (await good(saveEpisode({ seriesId, title, kind: 'video', storageIds: [await upload(owner)], before }))).id
 const titles = async (slug: string) => (await getSeries(slug))!.episodes.map((episode) => episode.title)
 
 describe('series', () => {
@@ -137,7 +137,7 @@ describe('series', () => {
     const { id, slug } = await good(createSeries({ title: 'To delete', description: '' }))
     const storageId = await upload(owner)
     const posterStorageId = await upload(owner, makeImage(folder, 'p.jpg'), 'image', 'image/jpeg')
-    await good(saveEpisode({ seriesId: id, title: 'One', kind: 'video', storageId, posterStorageId }))
+    await good(saveEpisode({ seriesId: id, title: 'One', kind: 'video', storageIds: [storageId], posterStorageId }))
     expect((await getSeries(slug))!.episodes[0]!.posterUrl).toBeTruthy()
     await expect(deleteSeries(id)).rejects.toThrow('redirect /')
     expect(await getSeries(slug)).toBeNull()
@@ -174,7 +174,7 @@ describe('episodes', () => {
 
   test('saving the same upload twice, after a lost answer, gives one episode', async () => {
     const { id, slug } = await good(createSeries({ title: 'Twice', description: '' }))
-    const input = { seriesId: id, title: 'Only one', kind: 'video' as const, storageId: await upload(owner) }
+    const input = { seriesId: id, title: 'Only one', kind: 'video' as const, storageIds: [await upload(owner)] }
     const saved = await good(saveEpisode(input))
     expect(await good(saveEpisode(input))).toEqual(saved)
     expect(await titles(slug)).toEqual(['Only one'])
@@ -188,7 +188,7 @@ describe('episodes', () => {
         seriesId: id,
         title: 'Plain',
         kind: 'video',
-        storageId: await upload(owner),
+        storageIds: [await upload(owner)],
         posterStorageId: never.storageId,
       }),
     )
@@ -197,17 +197,51 @@ describe('episodes', () => {
 
   test('are refused when the file is another kind, someone else’s, or never arrived', async () => {
     const { id, slug } = await good(createSeries({ title: 'Refused', description: '' }))
-    const save = (storageId: string) => saveEpisode({ seriesId: id, title: 'No', kind: 'video', storageId })
+    const save = (storageId: string) =>
+      saveEpisode({ seriesId: id, title: 'No', kind: 'video', storageIds: [storageId] })
     expect(await save(await upload(owner, makeAudio(folder), 'audio', 'audio/mp4'))).toEqual(refused)
     expect(await save(await upload(second))).toEqual(refused)
     expect(await save('made/up')).toEqual(refused)
     expect(await titles(slug)).toEqual([])
   })
 
+  test('made smaller in parts are saved once, with the parts in order and their lengths added up', async () => {
+    const { id, slug } = await good(createSeries({ title: 'In parts', description: '' }))
+    const parts = [await upload(owner), await upload(owner, makeVideo(folder, { name: 'three.mp4', seconds: 3 }))]
+    const input = { seriesId: id, title: 'Long one', kind: 'video' as const, storageIds: parts }
+    const episode = await good(saveEpisode(input))
+    // A lost answer, and the same parts sent again, still give one episode.
+    expect(await good(saveEpisode(input))).toEqual(episode)
+    expect((await getSeries(slug))!.episodes).toMatchObject([{ title: 'Long one', duration: expect.closeTo(5, 1) }])
+    const rows = must(
+      await admin
+        .from('episode_parts')
+        .select('storage_id, start_seconds')
+        .eq('episode_id', episode.id)
+        .order('part_index'),
+    )
+    expect(rows.map((row) => row.storage_id)).toEqual(parts)
+    expect(Number(rows[1]!.start_seconds)).toBeCloseTo(2, 1)
+  })
+
+  test('in parts are refused whole when one part is someone else’s, another kind, or never arrived', async () => {
+    const { id, slug } = await good(createSeries({ title: 'Mixed parts', description: '' }))
+    const mine = await upload(owner)
+    const save = (storageIds: string[]) => saveEpisode({ seriesId: id, title: 'No', kind: 'video', storageIds })
+    expect(await save([mine, await upload(second)])).toEqual(refused)
+    expect(await save([mine, await upload(owner, makeAudio(folder), 'audio', 'audio/mp4')])).toEqual(refused)
+    expect(await save([mine, 'made/up'])).toEqual(refused)
+    expect(await save([mine, mine])).toEqual(refused)
+    expect(await save([])).toEqual(refused)
+    expect(await titles(slug)).toEqual([])
+    // My own part wasn't taken by any of these: it can still become an episode.
+    await good(save([mine]))
+  })
+
   test('can be renamed and deleted, and the file goes too', async () => {
     const { id, slug } = await good(createSeries({ title: 'Changing', description: '' }))
     const storageId = await upload(owner)
-    const episode = await good(saveEpisode({ seriesId: id, title: 'Before', kind: 'video', storageId }))
+    const episode = await good(saveEpisode({ seriesId: id, title: 'Before', kind: 'video', storageIds: [storageId] }))
     await good(renameEpisode({ id: episode.id, title: ' After ' }))
     expect(await titles(slug)).toEqual(['After'])
     expect(await renameEpisode({ id: episode.id, title: ' ' })).toEqual(refused)
@@ -279,7 +313,7 @@ describe('someone else', () => {
         updateSeries({ id, title: 'Taken', description: '' }),
         deleteSeries(id),
         reorderSeries([id]),
-        saveEpisode({ seriesId: id, title: 'Slipped in', kind: 'video', storageId }),
+        saveEpisode({ seriesId: id, title: 'Slipped in', kind: 'video', storageIds: [storageId] }),
         renameEpisode({ id: episodeId, title: 'Taken' }),
         deleteEpisode(episodeId),
         reorderEpisodes({ seriesId: id, ids: [episodeId] }),
