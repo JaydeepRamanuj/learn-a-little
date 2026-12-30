@@ -5,7 +5,7 @@ import { expect, type Page } from '@playwright/test'
 import { admin, createSeries, must, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { addEpisode, test } from './library-person'
-import { button, isPlaying, openPaused, reaches, seconds } from './watching'
+import { button, isPlaying, noteBox, openPaused, reaches, seconds } from './watching'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=document-user-activation-required'] } })
 
@@ -131,11 +131,11 @@ test('a slip or a reload doesn’t lose what was typed, and skipping saves nothi
   await expect(page.getByText(/^Starts in \d$/)).toBeVisible()
 })
 
-test('someone in the middle of a note finishes that first', async ({ page, person }) => {
+test('someone in the middle of a note finishes that first', async ({ page, person }, info) => {
   const [one, two] = await series(person, [short, long])
   await start(page)
   await reaches(page, 0.3)
-  const note = page.getByRole('textbox', { name: 'New note' })
+  const note = await noteBox(page, info)
   await note.fill('Not done')
   await expect(page.getByText('Next episode', { exact: true })).toBeVisible({ timeout: 15_000 })
   // Neither the question nor the next episode comes while typing.

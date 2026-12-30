@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { Draft } from '@/lib/capture/draft'
 import { LONGEST_TEXT, type Note } from '@/lib/capture/items'
 import { Markdown } from './markdown'
+import { isSaveKeys } from './text-box'
 
 const page = () => document.getElementById('main')
 
@@ -124,6 +125,11 @@ function RecapForm({
         value={text}
         maxLength={LONGEST_TEXT}
         className="max-h-[40dvh] min-h-28"
+        onKeyDown={(event) => {
+          if (!isSaveKeys(event)) return
+          event.preventDefault()
+          event.currentTarget.form?.requestSubmit()
+        }}
         onChange={(event) => {
           setText(event.target.value)
           onChange(event.target.value)

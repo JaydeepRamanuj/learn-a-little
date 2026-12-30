@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { LONGEST_TEXT } from '@/lib/capture/items'
+import { cn } from '@/lib/utils'
 
 /** Told when someone starts and stops typing, so that the video can wait for them. */
 export interface Typing {
@@ -10,13 +11,15 @@ export interface Typing {
   left: () => void
 }
 
-/** On a touch keyboard Enter adds a line: there is no Shift+Enter there. */
-export const isEnterToSave = (event: KeyboardEvent) =>
-  event.key === 'Enter' &&
-  !event.shiftKey &&
-  // While a word is being put together, as for Devanagari, Enter only accepts the word.
-  !event.nativeEvent.isComposing &&
-  !window.matchMedia('(pointer: coarse)').matches
+/**
+ * Enter adds a line everywhere, as it must on a touch keyboard. Ctrl or Cmd + Enter saves. While a word is being put
+ * together, as for Devanagari, Enter only accepts the word.
+ */
+export const isSaveKeys = (event: KeyboardEvent) =>
+  event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing
+
+/** At least three lines of text, wherever a note is written. */
+export const THREE_LINES = 'min-h-[calc(3lh+1.125rem)]'
 
 /** Switching to another window also takes the focus away, but the box is still where one was. */
 export const isStillIn = (box: HTMLElement) => document.activeElement === box
@@ -71,7 +74,8 @@ export function TextBox({
       value={value}
       placeholder={placeholder}
       maxLength={LONGEST_TEXT}
-      className="min-h-11 resize-none scroll-mb-24 lg:scroll-mb-2"
+      rows={3}
+      className={cn(THREE_LINES, 'resize-none scroll-mb-24 lg:scroll-mb-2')}
       onChange={(event) => {
         const { value: next } = event.target
         setValue(next)
@@ -79,7 +83,7 @@ export function TextBox({
         if (next.trim() || mayBeEmpty) onChange(next, { later: true })
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'Escape' && !isEnterToSave(event)) return
+        if (event.key !== 'Escape' && !isSaveKeys(event)) return
         event.preventDefault()
         finish('keyboard')
       }}

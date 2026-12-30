@@ -1,7 +1,12 @@
+'use client'
+
+import { useEffect } from 'react'
+
 /**
- * Tells the page how much of it the phone's keyboard covers, as `--keyboard`, and how far the browser has pushed the
- * page up behind the top of the screen, as `--pushed`. Only for Safari: other browsers make the page shorter, and then
- * both are nothing. globals.css and the watch page use them to keep the video and the box in sight.
+ * Tells every page how much of it the phone's keyboard covers, as `--keyboard`, how far the browser has pushed the page
+ * up behind the top of the screen, as `--pushed`, and how much of the screen is left to see, as `--seen`. Android makes
+ * the page shorter instead (`resizes-content` in layout.tsx), and then the first two are nothing. globals.css uses them
+ * to keep dialogs, sheets, the box being written in and the video in sight.
  */
 export function followKeyboard(): () => void {
   const view = window.visualViewport
@@ -10,6 +15,7 @@ export function followKeyboard(): () => void {
   const clear = () => {
     style.removeProperty('--keyboard')
     style.removeProperty('--pushed')
+    style.removeProperty('--seen')
   }
   const measure = () => {
     // Zoomed in with two fingers looks the same, and isn't a keyboard.
@@ -17,7 +23,9 @@ export function followKeyboard(): () => void {
     const pushed = Math.max(0, view.offsetTop)
     style.setProperty('--pushed', `${pushed}px`)
     style.setProperty('--keyboard', `${Math.max(0, window.innerHeight - view.height - pushed)}px`)
+    style.setProperty('--seen', `${view.height}px`)
   }
+  measure()
   view.addEventListener('resize', measure)
   view.addEventListener('scroll', measure)
   return () => {
@@ -25,4 +33,10 @@ export function followKeyboard(): () => void {
     view.removeEventListener('scroll', measure)
     clear()
   }
+}
+
+/** In the root layout, so that a dialog on any page knows where the keyboard is. */
+export function FollowKeyboard() {
+  useEffect(followKeyboard, [])
+  return null
 }

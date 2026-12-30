@@ -6,6 +6,7 @@ import { Materials } from '@/components/materials/materials'
 import type { Adding } from '@/components/transcript/add-transcript'
 import { Transcript, TranscriptLoading, type Lines } from '@/components/transcript/transcript'
 import { Card } from '@/components/ui/card'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Draft } from '@/lib/capture/draft'
 import type { Frames } from '@/lib/capture/frames'
@@ -13,6 +14,7 @@ import type { Note } from '@/lib/capture/items'
 import type { CaptureStore } from '@/lib/capture/store'
 import type { Material } from '@/lib/materials'
 import { formatTime } from '@/lib/timeline'
+import { usePhone } from '@/hooks/use-phone'
 import { Composer } from './composer'
 import { MarkList, NoteList } from './lists'
 import { ShownNotes } from './shown-notes'
@@ -44,6 +46,8 @@ export const Panel = memo(function Panel({
   explaining,
   onExplain,
   pauseWhileTyping,
+  writing,
+  onWriting,
 }: {
   episodeId: string
   seriesId: string
@@ -70,7 +74,11 @@ export const Panel = memo(function Panel({
   explaining: string | undefined
   onExplain: (id: string | undefined) => void
   pauseWhileTyping: boolean
+  /** On a phone: the sheet for a new note is open. */
+  writing: boolean
+  onWriting: (open: boolean) => void
 }) {
+  const phone = usePhone()
   const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   const typing = useTypingPause(session, pauseWhileTyping)
   const pane = useRef<HTMLDivElement>(null)
@@ -82,6 +90,25 @@ export const Panel = memo(function Panel({
     onGo,
     onGone: () => pane.current?.focus({ preventScroll: true }),
   }
+  const addNote = (at: number, body: string) => {
+    const id = crypto.randomUUID()
+    store.put({
+      type: 'note',
+      id,
+      episodeId,
+      kind: 'note',
+      at: Math.round(at * 1000) / 1000,
+      body,
+      frame: null,
+    })
+    if (saved.current) saved.current.textContent = `Note added at ${formatTime(at)}`
+    // The new note may be anywhere in the list, which goes by time.
+    requestAnimationFrame(() => {
+      const row = pane.current?.querySelector(`[data-item="${id}"]`)
+      if (window.matchMedia('(min-width: 64rem)').matches) row?.scrollIntoView({ block: 'nearest' })
+    })
+  }
+
   const unclear = marks.filter((mark) => !mark.cleared).length
   const count = (number: number) =>
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
@@ -101,7 +128,9 @@ export const Panel = memo(function Panel({
               <NoteList notes={notes} pictures={pictures} frames={frames} {...list} />
             ) : (
               <p className="py-4 text-muted-foreground">
-                No notes yet. Write the first one below. It saves with the current time.
+                {phone
+                  ? 'No notes yet. Press Note to write the first one. It saves with the time you press it.'
+                  : 'No notes yet. Write the first one below. It saves with the current time.'}
               </p>
             )}
             <ShownNotes notes={shown} pictures={pictures} onGo={onGo} />
@@ -130,34 +159,30 @@ export const Panel = memo(function Panel({
             </TabsContent>
           )}
         </Tabs>
-        {tab === 'notes' && (
-          <Composer
-            box={box}
-            session={session}
-            draft={draft}
-            typing={typing}
-            onSave={(at, body) => {
-              const id = crypto.randomUUID()
-              store.put({
-                type: 'note',
-                id,
-                episodeId,
-                kind: 'note',
-                at: Math.round(at * 1000) / 1000,
-                body,
-                frame: null,
-              })
-              if (saved.current) saved.current.textContent = `Note added at ${formatTime(at)}`
-              // The new note may be anywhere in the list, which goes by time.
-              requestAnimationFrame(() => {
-                const row = pane.current?.querySelector(`[data-item="${id}"]`)
-                if (window.matchMedia('(min-width: 64rem)').matches) row?.scrollIntoView({ block: 'nearest' })
-              })
-            }}
-          />
+        {!phone && tab === 'notes' && (
+          <Composer box={box} session={session} draft={draft} typing={typing} onSave={addNote} />
         )}
         <p ref={saved} role="status" className="sr-only" />
       </Card>
+      {phone && (
+        <Sheet open={writing} onOpenChange={onWriting}>
+          <SheetContent side="bottom" className="gap-3 rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <SheetTitle className="text-lg font-semibold">New note</SheetTitle>
+            <SheetDescription className="sr-only">Saved with the time it was opened at.</SheetDescription>
+            <Composer
+              box={box}
+              session={session}
+              draft={draft}
+              typing={typing}
+              inSheet
+              onSave={(at, body) => {
+                addNote(at, body)
+                onWriting(false)
+              }}
+            />
+          </SheetContent>
+        </Sheet>
+      )}
     </aside>
   )
 })

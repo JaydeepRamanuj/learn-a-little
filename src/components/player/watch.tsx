@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import { connect, deviceStorage, send } from '@/components/capture/connect'
-import { followKeyboard } from '@/components/capture/keyboard'
 import { LastRecap, RecapDialog } from '@/components/capture/recap'
 import { Panel, type PanelTab } from '@/components/capture/panel'
 import { keepHabits } from '@/components/offline/device'
@@ -16,6 +15,7 @@ import { useDevice } from '@/components/offline/on-device'
 import { OriginButton } from '@/components/library/origin-dialog'
 import type { Lines } from '@/components/transcript/transcript'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { usePhone } from '@/hooks/use-phone'
 import { Draft } from '@/lib/capture/draft'
 import { Frames } from '@/lib/capture/frames'
 import { markNear, type Mark } from '@/lib/capture/items'
@@ -120,6 +120,9 @@ export function Watch({
   const [answered, setAnswered] = useState(false)
   if (answered && !state.over) setAnswered(false)
   const [help, setHelp] = useState(false)
+  /** On a phone the note is written in a sheet. */
+  const [writing, setWriting] = useState(false)
+  const phone = usePhone()
   const [tab, setTab] = useState<PanelTab>('notes')
   /** The unclear moment whose reason is being written. */
   const [explaining, setExplaining] = useState<string>()
@@ -134,7 +137,6 @@ export function Watch({
     const stopKeepingUp = keepUp(device, id, store, session)
     draft.open()
     recapDraft.open()
-    const forgetKeyboard = followKeyboard()
     const ask = (event: BeforeUnloadEvent) => frames.busy && event.preventDefault()
     window.addEventListener('beforeunload', ask)
     // Otherwise reloading would go back to that moment instead of to where one is now.
@@ -142,7 +144,6 @@ export function Watch({
       window.history.replaceState(null, '', window.location.pathname)
     return () => {
       stopKeepingUp()
-      forgetKeyboard()
       window.removeEventListener('beforeunload', ask)
       // "Add why" needs this page. A deleted note can still be brought back from the next one.
       toast.dismiss(asked.current)
@@ -183,10 +184,13 @@ export function Watch({
   )
 
   const write = useCallback(() => {
-    // The box is there only after the tab is.
-    flushSync(() => setTab('notes'))
+    // The box is there only after the tab is, or the sheet.
+    flushSync(() => {
+      setTab('notes')
+      if (phone) setWriting(true)
+    })
     box.current?.focus()
-  }, [])
+  }, [phone])
 
   const mark = useCallback(() => {
     const explain = (one: Mark) => {
@@ -256,7 +260,10 @@ export function Watch({
     // The page's own header makes room for the video on a phone when it sees this.
     <div data-watching="" className="lg:grid lg:grid-cols-[minmax(0,1fr)_25.25rem] lg:items-start lg:gap-7">
       <div className="mx-auto w-full md:max-w-[max(32rem,calc((100dvh-15.5rem)*16/9))]">
-        <div className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:border-0 md:p-0">
+        <div
+          data-player=""
+          className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:border-0 md:p-0"
+        >
           <Stage
             media={media}
             session={session}
@@ -265,18 +272,27 @@ export function Watch({
             asking={!answered}
             goTo={offline?.goTo}
           />
-          <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
-            <Pins store={store} duration={state.duration} onSeek={go} />
-          </Timeline>
-          <Controls session={session} state={state} onMark={mark} onFrame={noFrames ? undefined : frame} />
-          <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
-            {state.failing
-              ? "Your place isn't being saved right now. Trying again."
-              : state.caughtUp === 'place'
-                ? `Moved to ${formatTime(state.seconds)}, where you last watched. Press play to go on.`
-                : state.caughtUp === 'finished' &&
-                  'You have finished this episode somewhere else. Press play to go on here.'}
-          </p>
+          {/* Put away on a phone while someone types, so that the box fits beneath the video. */}
+          <div data-player-tools="">
+            <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
+              <Pins store={store} duration={state.duration} onSeek={go} />
+            </Timeline>
+            <Controls
+              session={session}
+              state={state}
+              onMark={mark}
+              onNote={write}
+              onFrame={noFrames ? undefined : frame}
+            />
+            <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
+              {state.failing
+                ? "Your place isn't being saved right now. Trying again."
+                : state.caughtUp === 'place'
+                  ? `Moved to ${formatTime(state.seconds)}, where you last watched. Press play to go on.`
+                  : state.caughtUp === 'finished' &&
+                    'You have finished this episode somewhere else. Press play to go on here.'}
+            </p>
+          </div>
         </div>
         {episode.lastRecap && <LastRecap {...episode.lastRecap} />}
         {offline ? (
@@ -374,6 +390,8 @@ export function Watch({
         explaining={explaining}
         onExplain={setExplaining}
         pauseWhileTyping={pauseWhileTyping}
+        writing={writing}
+        onWriting={setWriting}
       />
       <RecapDialog
         asking={state.over && !answered}

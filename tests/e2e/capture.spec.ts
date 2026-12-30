@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { admin, createPerson, createSeries, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { addEpisode, signIn, test } from './library-person'
-import { button, isPlaying, pictureAt, reaches, seconds } from './watching'
+import { button, isPlaying, noteBox, pictureAt, reaches, seconds } from './watching'
 
 // These tests are about writing while something plays, so the video may start by itself.
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
@@ -43,7 +43,7 @@ const newNote = (page: Page) => page.getByRole('textbox', { name: 'New note' })
 const tab = (page: Page, name: 'Notes' | 'Unclear' | 'Episodes') => page.getByRole('tab', { name })
 const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
 
-test('a note is written with the keyboard while the video plays on, and keeps the time it was begun', async ({
+test('a note is written with the keyboard while the video plays on, Enter adds a line, Ctrl+Enter saves, and it keeps the time it was begun', async ({
   page,
   person,
 }, info) => {
@@ -59,10 +59,11 @@ test('a note is written with the keyboard while the video plays on, and keeps th
   const begun = await seconds(page)
   await reaches(page, begun + 2)
   await page.keyboard.type('Tools are **functions**, m n < >')
-  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.press('Enter')
   await page.keyboard.type('that a model may call')
   await isPlaying(page)
-  await page.keyboard.press('Enter')
+  await expect(newNote(page)).toHaveValue('Tools are **functions**, m n < >\nthat a model may call')
+  await page.keyboard.press('Control+Enter')
 
   const notes = page.getByRole('tabpanel', { name: 'Notes' })
   await expect(notes.getByRole('listitem')).toHaveCount(1)
@@ -83,43 +84,51 @@ test('a note is written with the keyboard while the video plays on, and keeps th
   await expect.poll(() => seconds(page)).toBeCloseTo(note!.at_seconds, 0)
 })
 
-test('with a finger, Enter adds a line, the button saves, and nothing covers the box or the video', async ({
+test('with a finger, Note opens a sheet with the time it was opened, Enter adds a line, and the button saves', async ({
   page,
   person,
 }, info) => {
-  test.skip(!isPhone(info), 'Only a phone has a keyboard on its screen')
+  test.skip(!isPhone(info), 'Only a phone has the sheet')
   const { ids } = await series(person, { One: [long] })
-  await page.goto(`/watch/${ids[0]}`)
+  await page.goto(`/watch/${ids[0]}?t=10`)
   await isPlaying(page)
-  await newNote(page).tap()
-  // The keyboard takes the lower part of the screen, and the page gets shorter.
-  await page.setViewportSize({ width: 390, height: 508 })
+  await reaches(page, 10.5)
+  // Not on the page: the keyboard would leave no room for it beside the video.
+  await expect(newNote(page)).toHaveCount(0)
+  const opened = await seconds(page)
+  await page.getByRole('main').getByRole('button', { name: 'Note', exact: true }).tap()
+  const sheet = page.getByRole('dialog', { name: 'New note' })
+  await expect(newNote(page)).toBeFocused()
+  // Behind the sheet the timeline is hidden from roles, but goes on.
+  await expect
+    .poll(async () => Number(await page.locator('input[aria-label="Position"]').inputValue()))
+    .toBeGreaterThan(opened + 2)
   await page.keyboard.type('one')
   await page.keyboard.press('Enter')
   await page.keyboard.type('two')
   await expect(newNote(page)).toHaveValue('one\ntwo')
-  await expect(newNote(page)).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
-  const save = page.getByRole('button', { name: 'Save', exact: true })
-  await expect(save).toBeInViewport({ ratio: 1 })
-  const video = (await page.locator('[data-status]').boundingBox())!
-  const box = (await newNote(page).boundingBox())!
-  expect(video.y).toBeGreaterThanOrEqual(-1)
-  expect(box.y).toBeGreaterThan(video.y + video.height)
-  await save.tap()
-  await expect(newNote(page)).not.toBeFocused()
+  // Closed by mistake, the words wait for the next time.
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await page.getByRole('main').getByRole('button', { name: 'Note', exact: true }).tap()
+  await expect(newNote(page)).toHaveValue('one\ntwo')
+  await sheet.getByRole('button', { name: 'Save', exact: true }).tap()
+  await expect(sheet).toBeHidden()
   await isPlaying(page)
   await expect.poll(async () => (await notesOf(person)).map((note) => note.body_md)).toEqual(['one\ntwo'])
+  expect(Math.abs((await notesOf(person))[0]!.at_seconds - opened)).toBeLessThan(0.7)
+  // Several lines are kept, and shown as several lines.
+  await expect(page.getByRole('tabpanel', { name: 'Notes' }).locator('br')).toHaveCount(1)
 })
 
-test('where the keyboard covers the page instead, as in Safari, the box moves above it', async ({
+test('where the keyboard covers the page instead, as in Safari, the sheet moves above it', async ({
   page,
   person,
 }, info) => {
   test.skip(!isPhone(info), 'Only a phone has a keyboard on its screen')
   const { ids } = await series(person, { One: [long] })
   await page.goto(`/watch/${ids[0]}`)
-  await newNote(page).tap()
+  await (await noteBox(page, info)).tap()
   await page.evaluate(() => {
     // The browser shows 500 of the 844 pixels, and has pushed the page up by 40.
     const view = window.visualViewport!
@@ -133,43 +142,46 @@ test('where the keyboard covers the page instead, as in Safari, the box moves ab
       return box.y + box.height
     })
     .toBeLessThanOrEqual(540)
+  await page.keyboard.press('Escape')
   await page.evaluate(() => window.scrollTo(0, 200))
+  // The video stays at the top of what can be seen.
   await expect.poll(async () => (await page.locator('[data-status]').boundingBox())!.y).toBeCloseTo(40, 0)
 })
 
 test('what is being written survives a reload, with its time, which can be changed to now', async ({
   page,
   person,
-}) => {
+}, info) => {
   const { ids } = await series(person, { One: [long], Two: [long] })
   await page.goto(`/watch/${ids[0]}?t=20`)
   await isPlaying(page)
-  await newNote(page).fill('Half a tho')
+  await (await noteBox(page, info)).fill('Half a tho')
   await expect(page.getByText(/^Note at 0:2\d$/)).toBeVisible()
   const time = (await page.getByText(/^Note at 0:2\d$/).textContent())!
   await page.reload()
-  await expect(newNote(page)).toHaveValue('Half a tho')
+  await expect(await noteBox(page, info)).toHaveValue('Half a tho')
   await expect(page.getByText(time, { exact: true })).toBeVisible()
 
   // Each episode has its own.
   await page.goto(`/watch/${ids[1]}`)
-  await expect(newNote(page)).toHaveValue('')
+  await expect(await noteBox(page, info)).toHaveValue('')
 
   await page.goto(`/watch/${ids[0]}?t=40`)
   await isPlaying(page)
+  await noteBox(page, info)
   await page.getByRole('button', { name: /^Change to 0:4\d$/ }).click()
   await expect(page.getByText(/^Note at 0:4\d$/)).toBeVisible()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(async () => (await notesOf(person))[0]?.at_seconds).toBeGreaterThan(39)
   await page.reload()
   await expect(page.getByRole('tabpanel', { name: 'Notes' }).getByText('Half a tho')).toBeVisible()
-  await expect(newNote(page)).toHaveValue('')
+  await expect(await noteBox(page, info)).toHaveValue('')
 })
 
 test('a note that can’t be saved says so, survives a reload, and is saved once the network is back', async ({
   page,
   person,
-}) => {
+}, info) => {
   const { ids } = await series(person, { One: [long] })
   const old = await addNote(person, ids[0]!, 3, 'Old')
   await page.goto(`/watch/${ids[0]}`)
@@ -182,7 +194,7 @@ test('a note that can’t be saved says so, survives a reload, and is saved once
         : real(address, options)
   })
   await page.reload()
-  await newNote(page).fill('Precious')
+  await (await noteBox(page, info)).fill('Precious')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Not saved, retrying')).toBeVisible()
   await page.getByText('Old', { exact: true }).click()
@@ -284,13 +296,14 @@ test('an unclear moment can be taken back, or explained, from the message', asyn
   await expect.poll(async () => (await marksOf(person)).map((mark) => mark.reason)).toEqual(['What is a key?'])
 })
 
-test('marking a moment in the middle of a note leaves the note alone', async ({ page, person }) => {
+test('marking a moment in the middle of a note leaves the note alone', async ({ page, person }, info) => {
   const { ids } = await series(person, { One: [long] })
   await page.goto(`/watch/${ids[0]}?t=30`)
-  await newNote(page).fill('Half a tho')
+  await (await noteBox(page, info)).fill('Half a tho')
+  if (isPhone(info)) await page.keyboard.press('Escape')
   await button(page, "Didn't get this").click()
   await expect(tab(page, 'Unclear')).toContainText('1')
-  await expect(newNote(page)).toHaveValue('Half a tho')
+  await expect(await noteBox(page, info)).toHaveValue('Half a tho')
 })
 
 test('unclear moments open 15 seconds earlier, are cleared, and are found again among the cleared', async ({
@@ -410,7 +423,8 @@ test('the library shows the last note and the latest three moments that are stil
   expect(await seconds(page)).toBeGreaterThanOrEqual(15)
 })
 
-test('the video waits while someone types only if they asked for that', async ({ page, person }) => {
+test('the video waits while someone types only if they asked for that', async ({ page, person }, info) => {
+  test.skip(isPhone(info), 'On a phone the box is in a sheet: the next test')
   const { ids } = await series(person, { One: [long] })
   await page.goto(`/watch/${ids[0]}`)
   await isPlaying(page)
@@ -455,6 +469,28 @@ test('the video waits while someone types only if they asked for that', async ({
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Half a thought, done')).toBeVisible()
   await expect(button(page, 'Play')).toBeVisible()
+})
+
+test('in the sheet on a phone, the video waits while someone types, and goes on when it is closed', async ({
+  page,
+  person,
+}, info) => {
+  test.skip(!isPhone(info), 'Only a phone has the sheet')
+  const { ids } = await series(person, { One: [long] })
+  await person.client.from('user_settings').update({ pause_while_typing: true }).eq('owner_id', person.id)
+  await page.goto(`/watch/${ids[0]}`)
+  await isPlaying(page)
+  const box = await noteBox(page, info)
+  await box.pressSequentially('Waits')
+  // Behind the sheet.
+  await expect(page.locator('[data-status="paused"]')).toBeAttached()
+  await page.getByRole('dialog', { name: 'New note' }).getByRole('button', { name: 'Save', exact: true }).tap()
+  await isPlaying(page)
+  // Closing it without saving, too.
+  await (await noteBox(page, info)).pressSequentially('Half')
+  await expect(page.locator('[data-status="paused"]')).toBeAttached()
+  await page.keyboard.press('Escape')
+  await isPlaying(page)
 })
 
 test('going away in the middle of a word still saves it', async ({ page, person }) => {
