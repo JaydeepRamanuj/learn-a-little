@@ -5,6 +5,9 @@ import { POST as mcp } from '@/app/api/mcp/route'
 import { GET as offline } from '@/app/api/offline/route'
 import { POST as ticket } from '@/app/api/uploads/ticket/route'
 import { newToken } from '@/lib/mcp/token'
+import { discover } from '@/server/discover'
+import { listSeries } from '@/server/library'
+import { addToLibrary, removeFromLibrary } from '@/server/saves'
 import { search } from '@/server/search'
 import { makeToken } from '@/server/tokens'
 import { all, cases, DENIED, makeEverything, tables, untyped, type Made, type Row } from './every-table'
@@ -222,4 +225,62 @@ describe.each(pairs)('%s against %s', (reader, victim) => {
       must(await admin.from('questions').select('id').eq('owner_id', people[reader].id).eq('prompt', 'Mine?')),
     ).toEqual([])
   })
+})
+
+test('a series shared with everyone is found in Discover, and is in a library and its search only once added', async () => {
+  const { seriesId, episodeId } = made.first
+  const share = async (visibility: 'public' | 'private') =>
+    must(await people.first.client.from('series').update({ visibility }).eq('id', seriesId).select('id'))
+  const { username } = must(await admin.from('profiles').select('username').eq('owner_id', people.first.id).single())
+  request.client = people.second.client
+  const library = async () => (await listSeries()).map(({ id }) => id)
+  const found = async () => {
+    const results = await search('mine')
+    return [...results.episodes, ...results.notes, ...results.transcripts].map((item) => item.episodeId)
+  }
+  const discovered = async () => (await discover({ query: username })).series.map(({ id }) => id)
+  const copies = async () =>
+    (await (await offline(new Request(`http://localhost/api/offline?episodes=${episodeId}`))).json()).map(
+      (copy: { id: string }) => copy.id,
+    )
+
+  expect(await discovered()).toEqual([])
+  await share('public')
+  try {
+    expect(await discovered()).toEqual([seriesId])
+    expect(await library()).not.toContain(seriesId)
+    expect(await found()).not.toContain(episodeId)
+    // It can be watched, and kept on the device, without adding it.
+    expect(await copies()).toEqual([episodeId])
+
+    expect(await addToLibrary(seriesId)).toEqual({ ok: true, data: undefined })
+    expect(await library()).toContain(seriesId)
+    expect(await found()).toContain(episodeId)
+    // Their own come first.
+    expect((await library()).at(0)).toBe(made.second.seriesId)
+
+    await share('private')
+    expect(await discovered()).toEqual([])
+    expect(await library()).not.toContain(seriesId)
+    expect(await found()).not.toContain(episodeId)
+    expect(await copies()).toEqual([])
+    // Kept, for when it is public again.
+    await share('public')
+    expect(await library()).toContain(seriesId)
+
+    expect(await removeFromLibrary(seriesId)).toEqual({ ok: true, data: undefined })
+    expect(await library()).not.toContain(seriesId)
+    expect(await discovered()).toEqual([seriesId])
+  } finally {
+    await share('private')
+  }
+})
+
+test('nobody adds their own series, or one they may not see, to their library', async () => {
+  request.client = people.first.client
+  expect(await addToLibrary(made.first.seriesId)).toMatchObject({ ok: false })
+  expect(await addToLibrary(made.second.seriesId)).toMatchObject({ ok: false })
+  expect(must(await admin.from('series_saves').select('series_id').eq('owner_id', people.first.id))).not.toContainEqual(
+    { series_id: made.second.seriesId },
+  )
 })

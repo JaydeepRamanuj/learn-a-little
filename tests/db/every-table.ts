@@ -1,7 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import { afterAll } from 'vitest'
 import { hashOf } from '@/lib/token-hash'
-import { admin, createEpisode, createSeries, invite, must, pendingUpload, sql, type Person } from './helpers'
+import {
+  admin,
+  createEpisode,
+  createGuest,
+  createSeries,
+  invite,
+  must,
+  pendingUpload,
+  removePerson,
+  sql,
+  type Person,
+} from './helpers'
 
 /**
  * Reads the list of tables from the database, so a new table is tested as soon as it exists.
@@ -40,8 +52,21 @@ export const cases: Record<string, Case> = {
   series: {
     row: async () => {},
     another: async (owner_id) => ({ owner_id, title: 'Another', slug: `s-${randomUUID()}` }),
-    change: { title: 'Taken' },
+    change: { title: 'Taken', visibility: 'public' },
     standsAlone: true,
+  },
+  series_saves: {
+    // Nobody saves their own series, so this is one of someone else's, shared with everyone.
+    row: async (owner) =>
+      must(
+        await owner.client
+          .from('series_saves')
+          .insert({ series_id: await somePublicSeries() })
+          .select(),
+      ),
+    another: async (owner_id, made) => ({ owner_id, series_id: made.seriesId }),
+    // There is nothing to change in a save: it is there or it isn't.
+    change: {},
   },
   episodes: {
     row: async () => {},
@@ -329,6 +354,21 @@ const token = (name: string) => ({
   name,
   token_hash: hashOf(randomUUID()),
   last_four: 'abcd',
+})
+
+let publisher: Promise<{ person: Person; seriesId: string }> | undefined
+/** A series of someone else's that everyone with an account may watch and add. One for each test file. */
+export async function somePublicSeries() {
+  publisher ??= (async () => {
+    const person = await createGuest('publisher')
+    const series = await createSeries(person, `Public ${randomUUID()}`)
+    must(await person.client.from('series').update({ visibility: 'public' }).eq('id', series.id).select('id'))
+    return { person, seriesId: series.id }
+  })()
+  return (await publisher).seriesId
+}
+afterAll(async () => {
+  if (publisher) await removePerson((await publisher).person)
 })
 
 export const DENIED = '42501' // the database's own code for "not allowed", from a missing grant or a policy
