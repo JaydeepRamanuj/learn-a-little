@@ -23,6 +23,9 @@ export async function signIn(form: FormData): Promise<Result<{ next: string }>> 
   // One message for a wrong password and an unknown address, so nobody can find out who has an account.
   if (error.code === 'invalid_credentials' || error.code === 'validation_failed')
     return { ok: false, message: "That email and password don't match. Check both and try again." }
+  // Only who knows the password learns this.
+  if (error.code === 'user_banned')
+    return { ok: false, message: 'This account is turned off. Ask the admin if you think it shouldn’t be.' }
   if (error.status === 429)
     return { ok: false, message: 'Too many tries in a short time. Wait a few minutes, then try again.' }
   if (isAuthRetryableFetchError(error))

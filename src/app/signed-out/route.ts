@@ -7,6 +7,7 @@ import { isActive } from '@/server/person'
  * those, so a link here does nothing to anyone else.
  */
 export async function GET(request: Request) {
+  // Signed in and active: nothing to do. A banned account may no longer count as signed in at all.
   if (await isActive()) return NextResponse.redirect(new URL('/', request.url))
   const supabase = await createClient()
   await supabase.auth.signOut({ scope: 'local' })

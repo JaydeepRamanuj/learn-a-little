@@ -94,3 +94,13 @@ export const currentSettings = cache(async (): Promise<Settings> => {
     weeklyGoalMinutes: data?.weekly_goal_minutes ?? USUAL_GOAL,
   }
 })
+
+/** The signed-in person's own username. */
+export const currentUsername = cache(async (): Promise<string> => {
+  const person = await currentPerson()
+  if (!person) return ''
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('profiles').select('username').eq('owner_id', person.id).maybeSingle()
+  if (error) throw error
+  return data?.username ?? ''
+})

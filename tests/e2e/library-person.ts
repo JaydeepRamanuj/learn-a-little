@@ -62,7 +62,11 @@ export async function signIn(page: Page, person: Person) {
   await page.getByLabel('Password').fill(person.password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await page.getByRole('heading', { level: 1, name: 'Library' }).waitFor()
-  // Signing in loads the whole page. It can be seen before React has taken it over, and a press in between is lost.
+  await takenOver(page)
+}
+
+/** A page that was just loaded can be seen before React has taken it over, and a press in between is lost. */
+export async function takenOver(page: Page) {
   await page.waitForFunction(() => {
     const key = Object.keys(document).find((one) => one.startsWith('__reactContainer$'))
     if (!key) return false

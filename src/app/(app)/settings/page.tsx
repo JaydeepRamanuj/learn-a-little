@@ -2,6 +2,8 @@ import { differenceInCalendarDays } from 'date-fns'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
+import Link from 'next/link'
+import { PasswordChange, UsernameChoice } from '@/components/settings/account'
 import { ClaudeAccess } from '@/components/settings/claude-access'
 import { GoalChoice } from '@/components/settings/goal-choice'
 import { NotSaved, OfflineEpisodes } from '@/components/settings/offline-episodes'
@@ -9,10 +11,12 @@ import { StorageMeter, StorageMeterWaiting } from '@/components/settings/storage
 import { ThemeChoice } from '@/components/settings/theme-choice'
 import { TimeZoneChoice } from '@/components/settings/time-zone-choice'
 import { TypingChoice } from '@/components/settings/typing-choice'
+import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { dayIn } from '@/lib/progress/day'
 import { listSeries } from '@/server/library'
-import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
+import { currentSettings, currentUsername, isAppOwner, requirePerson } from '@/server/person'
 import { storageReport } from '@/server/storage-usage'
 import { workingTokens } from '@/server/token-rows'
 
@@ -20,15 +24,30 @@ export const metadata: Metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
   await requirePerson()
-  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes }, isOwner] = await Promise.all([
+  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes }, isOwner, username] = await Promise.all([
     currentSettings(),
     isAppOwner(),
+    currentUsername(),
   ])
   return (
     <div className="max-w-190">
       <h1 className="mb-6">Settings</h1>
       <div className="flex flex-col gap-4">
         <NotSaved />
+        <Section id="account" title="Account">
+          <div className="flex flex-col gap-6">
+            <UsernameChoice current={username} />
+            <PasswordChange />
+          </div>
+        </Section>
+        {isOwner && (
+          <Section id="people" title="People">
+            <p className="mb-3.5 text-muted-foreground">Invite codes, and the accounts made with them.</p>
+            <Link href="/people" className={cn(buttonVariants({ variant: 'outline' }))}>
+              Manage people
+            </Link>
+          </Section>
+        )}
         {isOwner && (
           <Section id="storage" title="Storage">
             {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
