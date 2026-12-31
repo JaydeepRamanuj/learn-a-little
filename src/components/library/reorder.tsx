@@ -164,9 +164,7 @@ function SortableRow({ item, number }: { item: Item; number: number }) {
         aria-label={`Move ${item.title}`}
       >
         <GripVertical />
-        <span aria-hidden="true" className="icon-label">
-          Move
-        </span>
+        <span aria-hidden="true" className="icon-label" data-label="Move" />
       </Button>
       <span className="min-w-6 text-right text-muted-foreground tabular-nums">{number}.</span>
       <span className="min-w-0 py-2 pl-1.5 leading-snug font-medium wrap-anywhere">{item.title}</span>

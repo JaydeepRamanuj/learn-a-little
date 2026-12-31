@@ -54,9 +54,7 @@ export function OfflineEpisodes() {
                   }}
                 >
                   <Trash2 />
-                  <span aria-hidden="true" className="icon-label">
-                    Remove
-                  </span>
+                  <span aria-hidden="true" className="icon-label" data-label="Remove" />
                 </Button>
               </li>
             ))}

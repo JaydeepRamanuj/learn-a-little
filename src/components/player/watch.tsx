@@ -323,9 +323,7 @@ export function Watch({
               onClick={() => setHelp(true)}
             >
               <Keyboard />
-              <span aria-hidden="true" className="icon-label">
-                Keys
-              </span>
+              <span aria-hidden="true" className="icon-label" data-label="Keys" />
             </Button>
             {!offline && isOwn && <OriginButton episode={episode} alone={episode.count === 1} />}
           </div>

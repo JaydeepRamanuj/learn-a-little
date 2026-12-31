@@ -66,9 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                     </Link>
                     <SidebarTrigger size="icon" className="-ml-2 max-md:hidden" aria-label="Show or hide the menu">
                       <PanelLeft />
-                      <span aria-hidden="true" className="icon-label">
-                        Menu
-                      </span>
+                      <span aria-hidden="true" className="icon-label" data-label="Menu" />
                     </SidebarTrigger>
                     <Crumbs
                       series={series.map(({ slug, title, episodes }) => ({

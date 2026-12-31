@@ -17,9 +17,7 @@ export function ThemeSwitch() {
       {/* The server doesn't know the theme, so CSS picks the icon. */}
       <Moon className="dark:hidden" />
       <Sun className="hidden dark:block" />
-      <span aria-hidden="true" className="icon-label">
-        Theme
-      </span>
+      <span aria-hidden="true" className="icon-label" data-label="Theme" />
     </Button>
   )
 }

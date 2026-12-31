@@ -40,9 +40,11 @@ export function Controls({
             {SKIP_SECONDS}
           </span>
         </span>
-        <span aria-hidden="true" className="icon-label">
-          {direction > 0 ? 'Ahead' : 'Back'} {SKIP_SECONDS}s
-        </span>
+        <span
+          aria-hidden="true"
+          className="icon-label"
+          data-label={`${direction > 0 ? 'Ahead' : 'Back'} ${SKIP_SECONDS}s`}
+        />
       </Button>
     )
   }
@@ -55,9 +57,7 @@ export function Controls({
         onClick={session.toggle}
       >
         {playing ? <Pause className="size-5.5 fill-current" /> : <Play className="ml-0.5 size-5.5 fill-current" />}
-        <span aria-hidden="true" className="icon-label">
-          {playing ? 'Pause' : 'Play'}
-        </span>
+        <span aria-hidden="true" className="icon-label" data-label={playing ? 'Pause' : 'Play'} />
       </Button>
       {skipButton(-1)}
       {skipButton(1)}
@@ -95,9 +95,7 @@ export function Controls({
           >
             <Camera />
             <span className="max-md:hidden">Save frame</span>
-            <span aria-hidden="true" className="icon-label md:hidden!">
-              Frame
-            </span>
+            <span aria-hidden="true" className="icon-label md:hidden!" data-label="Frame" />
           </Button>
         )}
         <Button variant="mark" className="max-md:flex-1" onClick={onMark}>

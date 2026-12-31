@@ -105,6 +105,9 @@ test('captions can be turned on at the video, show what is said, and are remembe
   await expect(caption).toHaveCount(0)
   await button.click()
   await expect(caption).toHaveText('Said in the video')
+  await expect
+    .poll(async () => must(await admin.from('user_settings').select('captions').eq('owner_id', person.id))[0]?.captions)
+    .toBe(true)
   await page.reload()
   await takenOver(page)
   await expect(caption).toHaveText('Said in the video')

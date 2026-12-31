@@ -140,9 +140,7 @@ export const NoteRow = memo(function NoteRow({
           }
         >
           <Ellipsis />
-          <span aria-hidden="true" className="icon-label">
-            More
-          </span>
+          <span aria-hidden="true" className="icon-label" data-label="More" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" finalFocus={() => !toBox.current}>
           <DropdownMenuItem onClick={edit}>

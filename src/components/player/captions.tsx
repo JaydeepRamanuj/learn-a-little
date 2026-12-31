@@ -56,9 +56,7 @@ function Toggle({ lines, on, onToggle }: { lines: Lines; on: boolean; onToggle: 
       onClick={onToggle}
     >
       {on && !none ? <CaptionsIcon /> : <CaptionsOff />}
-      <span aria-hidden="true" className="icon-label">
-        {on && !none ? 'Captions on' : 'Captions off'}
-      </span>
+      <span aria-hidden="true" className="icon-label" data-label={on && !none ? 'Captions on' : 'Captions off'} />
     </Button>
   )
 }

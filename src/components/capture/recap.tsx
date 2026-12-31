@@ -166,9 +166,7 @@ export function LastRecap({ title, body }: { title: string; body: string }) {
         }}
       >
         <X />
-        <span aria-hidden="true" className="icon-label">
-          Hide
-        </span>
+        <span aria-hidden="true" className="icon-label" data-label="Hide" />
       </Button>
     </Card>
   )

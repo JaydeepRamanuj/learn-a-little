@@ -63,9 +63,7 @@ function DialogContent({
           >
             <XIcon />
             <span className="sr-only">Close</span>
-            <span aria-hidden="true" className="icon-label">
-              Close
-            </span>
+            <span aria-hidden="true" className="icon-label" data-label="Close" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

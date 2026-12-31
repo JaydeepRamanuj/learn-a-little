@@ -71,9 +71,7 @@ export function EpisodeMenu({
           }
         >
           <Ellipsis />
-          <span aria-hidden="true" className="icon-label">
-            More
-          </span>
+          <span aria-hidden="true" className="icon-label" data-label="More" />
         </DropdownMenuTrigger>
         {/* The box for tags takes the focus itself. */}
         <DropdownMenuContent align="end" finalFocus={dialog === 'tags' ? false : undefined}>

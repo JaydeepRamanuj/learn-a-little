@@ -300,6 +300,10 @@ html[data-simple] .simple-hide {
 html[data-labels] .icon-label {
   display: inline;
 }
+/* Drawn, not written: a hidden word would still count as part of the page's text. */
+.icon-label::after {
+  content: attr(data-label);
+}
 /* A button that was as wide as its icon makes room for the word. */
 html[data-labels] :is(button, a):has(.icon-label) {
   width: auto;
