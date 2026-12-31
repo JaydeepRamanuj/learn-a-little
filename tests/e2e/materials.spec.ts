@@ -110,6 +110,13 @@ test('what is written in a saved frame’s note is kept with the picture, on sev
   await expect(words).toBeHidden()
   await expect.poll(async () => (await notesOf(person)).map((note) => note.body_md)).toEqual(['A loop\nof tools'])
   await expect.poll(async () => (await notesOf(person))[0]?.frame_storage_id).toBeTruthy()
+
+  // Back from another tab, the note shows its words, and its box doesn't open again empty.
+  await tab(page, 'Materials').click()
+  await tab(page, 'Notes').click()
+  const row = page.getByRole('tabpanel', { name: 'Notes' }).getByRole('listitem')
+  await expect(row).toContainText('A loop')
+  await expect(words).toBeHidden()
 })
 
 test('a frame saved while jumping is never the old picture with the new time', async ({ page, person }, info) => {

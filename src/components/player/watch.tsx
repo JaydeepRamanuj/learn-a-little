@@ -136,6 +136,8 @@ export function Watch({
   if (!full && controlsShown) setControlsShown(false)
   const portal = full ? screenView : undefined
   const [tab, setTab] = useState<PanelTab>('notes')
+  // The box opens at once only right after the frame: back from another tab, the note shows what was written.
+  if (tab !== 'notes' && opening) setOpening(undefined)
   /** The unclear moment whose reason is being written. */
   const [explaining, setExplaining] = useState<string>()
   const media = useRef<HTMLDivElement>(null)
