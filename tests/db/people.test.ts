@@ -320,6 +320,24 @@ describe('a reset link', () => {
     expect(await resetPassword({ token, password: 'yet another password' })).toEqual(NO_LINK)
   })
 
+  test('lets out whoever had the old password, also when signing in here fails', async () => {
+    const person = await createGuest('forgot')
+    made.push(person)
+    expect((await person.client.auth.refreshSession()).error).toBeNull()
+    const { token } = await good(makeResetLink(person.id))
+    const here = signedOut()
+    vi.spyOn(here.auth, 'signInWithPassword').mockResolvedValue({
+      data: { user: null, session: null },
+      error: new Error('Request rate limit reached'),
+    } as never)
+    as(here)
+    expect(await resetPassword({ token, password: 'a new long password' })).toMatchObject({
+      ok: false,
+      message: /Your password is changed/,
+    })
+    expect((await person.client.auth.refreshSession()).error).not.toBeNull()
+  })
+
   test('says the same when it is expired, replaced or made up', async () => {
     const person = await createGuest('forgot')
     made.push(person)
