@@ -20,12 +20,12 @@ The branch is ready for the owner to merge and deploy over the running app, and 
 
 ## Tasks
 
-- [ ] **1.** Live tests if keys are set.
-- [ ] **2.** Specs 07 to 10 against the code; close gaps or list them.
-- [ ] **3.** `security-review` and `code-review` on everything since `main`. Fix what is real.
-- [ ] **4.** Walk through from an empty database, and once over a database with data from `main`, to check the upgrade.
-- [ ] **5.** `docs/guides/deploy.md`: a section for upgrading, in order, with how to roll back. `README.md`.
-- [ ] **6.** **Stop.** No pull request unless the owner asks, no merge, no deploy. Report to the coordinator.
+- [x] **1.** Live tests if keys are set.
+- [x] **2.** Specs 07 to 10 against the code; close gaps or list them.
+- [x] **3.** `security-review` and `code-review` on everything since `main`. Fix what is real.
+- [x] **4.** Walk through from an empty database, and once over a database with data from `main`, to check the upgrade.
+- [x] **5.** `docs/guides/deploy.md`: a section for upgrading, in order, with how to roll back. `README.md`.
+- [x] **6.** **Stop.** No pull request unless the owner asks, no merge, no deploy. Report to the coordinator.
 
 ## Not in this session
 
@@ -44,4 +44,29 @@ The branch is ready for the owner to merge and deploy over the running app, and 
 
 ## Outcome
 
-_Written by this session as it finishes._
+Done. The branch is ready for the owner to merge and deploy over the running app, through [pull request 2](https://github.com/JaydeepRamanuj/learn-a-little/pull/2), which was already open. Nothing was merged or deployed, and no session was started.
+
+**What was done**
+
+- **Live tests.** Cloudinary: 25 passed. Gemini: 2 skipped, there is still no key. Unchanged from 22c.
+- **Specs 07 to 10 against the code.** Each phase had its full check in 19, 20, 22 and 22c (`phase-check`). Here every line of "Tests this phase must have" of 07 to 09 was looked up again by name (codes, the last use twice, no account without a code, a taken username, `can_ask`, reset links used, expired and replaced, a disabled person's valid session, no email for username shares, only the admin invites by email, Leave and share again, private again, subtitles good, broken, huge and someone else's, Ask and Transcribe refused before Google). All there. 10's table is in 22c's Outcome. No gap.
+- **Security review,** by hand (the skill would start subagents): all six new migrations, the grants of every function (none for `anon`; the definer's functions that signed-in people call ask `is_active()`), the transcribe route, pictures, resets, and the first lines of every new server action (each asks who is asking first, except `register` and `resetPassword`, which go by a code or a token). Nothing found.
+- **Code review** (`code-review`, medium, `origin/main...HEAD`). Six findings:
+
+| Finding | Verdict |
+|---|---|
+| A saved frame's note opened again, empty, after going to another tab and back; typing then replaced what was written | Real. Fixed (`watch.tsx` forgets `opening` once another tab is chosen); `materials.spec.ts` watched it fail |
+| Deleting warned only about others' notes, not their unclear moments | Real. `20261231000000_marks_are_kept_too.sql`, the dialogs say "notes and unclear moments" (D193) |
+| A person can choose a short series address through the API | Not harmful (D192) |
+| `unique (slug)` fails the push if two accounts share an address | Can't happen with real data: before phase 5 only the owner had an account. The guide says what to do if it does |
+| A reset whose sign-in fails leaves the old sessions | Not so: Supabase Auth ends them when the password is set. A test now shows it (D194) |
+| Reset and invitation links take their host from request headers | Would need the admin's own request forged. Not real |
+
+- **Upgrade, tried locally.** `main`'s migrations, then data like the owner's (two series, parts, notes, a frame, an unclear moment, an invited viewer with a note and a place, a transcript, Ask's pieces, a tag, a token, a question), then this branch's migrations. **Found:** the backfill in `20261230130000_people.sql` gives existing accounts a name from 8 characters of their id and skips one whose 8 are taken, so that account had no profile (the seeded ids clash; real ones almost never will). Fixed by `20261231010000_every_account_has_a_profile.sql`, with `profile-backfill.test.ts`, watched failing. After that every count was the same before and after, and the new app showed everything to the admin and the viewer ("Shared with you by …", their note at 0:40, their place at 0:41). Then `main`'s own app on the upgraded database: it reads, saves a note and makes a series. So going back in Vercel alone is safe.
+- **From an empty database:** `pnpm e2e` does it on every run (`accounts.spec.ts`: from a code to a first uploaded episode, at phone size, and the rest). No screens changed beyond a sentence in two dialogs, so `verify-ui` wasn't run again.
+- **A flaky test mended:** `library.spec.ts` "an order that can't be saved goes back" ended while its second reorder was still being saved, and deleting its person deadlocked with it. It now waits for the saved order.
+- **`docs/guides/deploy.md`:** a section "Upgrading a running app": what changes, a copy of the database, `db push` from the pull request's branch, merge, what to check (with a query that every account has a profile), and going back. Lines that were no longer true are corrected (password resets, "New series", inviting), and section 8 has the new things to try on a phone and with a key. **`README.md`** describes the second release.
+
+**Checked:** `pnpm check` and `pnpm e2e` (393 passed, 13 skipped) after the last code change; `pnpm test:live` (25 passed, 2 skipped). GitHub Actions: see the status table's commit.
+
+**Left out:** nothing of the tasks. Still unproven, and in `docs/memory.md`: everything on a real phone, Gemini (no key), the hosted Supabase's admin API, a claude.ai connector, the daily job started by Vercel.

@@ -54,7 +54,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 
 ## Repository
 
-- Phases 1 to 5 were built on `claude/cool-fermat-4pidmx` and are merged into `main`. Phases 6 to 8 are on `claude/gallant-meitner-xdq93h`.
+- Phases 1 to 5 were built on `claude/cool-fermat-4pidmx` and are merged into `main`. Phases 6 to 9 are on `claude/gallant-meitner-xdq93h`, in pull request 2 into `main`, ready since session 23.
 - `main` exists since 26 December 2026, made from the first commit, `3c34d41`, with the owner's permission. Sessions never push to it. GitHub's default branch is still `claude/cool-fermat-4pidmx`, so the pull request of session 16 names `main` as its base.
 
 ## Things learned
@@ -168,3 +168,5 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-30: A hidden file input opened from a menu item still fires Playwright's `filechooser` (`pictures.spec.ts`). A browser's install offer can be made up as a plain `Event('beforeinstallprompt')` with a `prompt` method.
 - 2026-12-30: Base UI's tab list scrolls its chosen tab into view when it first counts its tabs, a moment after React has taken the page over. Until then every tab has `tabindex="-1"`. A test that presses a tab sticking out past the edge (Ask on a phone) waits for one tab with `tabindex="0"` first (`openTab` in `ask.spec.ts`).
 - 2026-12-30: Right after a load, React's streamed part of a page can stand twice for a moment: in place, and in a hidden `<div id="S:0">` outside `main`. `getByText` then fails at once on strict mode instead of waiting. Look inside `getByRole('main')`.
+- 2026-12-31: To try an upgrade locally: put `main`'s migrations in `supabase/migrations` (`git archive origin/main supabase/migrations | tar -x`), `db reset`, load data with `psql`, then `git checkout supabase/migrations` and `supabase migration up`. Rows made by hand need storage ids of the local driver's form (`local/<uuid>.mp4`), each with a pending row in `storage_deletions`, and ids that are real version-4 UUIDs, or pages refuse them as not found. A `git worktree` of `origin/main` with its own `.env.local` runs the old app on the same database.
+- 2026-12-31: A test that ends while a write it started is still running can deadlock with deleting its person in the cleanup ("Database error deleting user"). Wait for what was written, in the database, before the end.
