@@ -7,6 +7,7 @@ import { makeAudio, makeVideo } from '../helpers/media'
 import { inFront } from '../helpers/player-page'
 import { addEpisode, signIn, test } from './library-person'
 import { button, isPlaying, openPaused, pictureAt, reaches, seconds, skipRecap, timeline } from './watching'
+import { smallest } from './sizes'
 
 // As strict as a phone: nothing plays until the page has been tapped.
 test.use({ launchOptions: { args: ['--autoplay-policy=document-user-activation-required'] } })
@@ -437,7 +438,9 @@ test('the page fits its screen, with every control large enough for a thumb', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   for (const control of await page.getByRole('main').locator('a:visible, button:visible').all()) {
     const box = (await control.boundingBox())!
-    expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(44)
+    expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(
+      smallest(test.info().project.name),
+    )
   }
 })
 

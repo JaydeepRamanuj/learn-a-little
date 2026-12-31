@@ -28,7 +28,7 @@ export default async function QuizPage({ params }: PageProps<'/quiz/[id]'>) {
     <>
       <Link
         href={episode}
-        className="-mt-3.5 mb-3 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground"
+        className="-mt-3.5 mb-3 -ml-1 inline-flex min-h-(--control) items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-5" aria-hidden="true" />
         Back to the episode

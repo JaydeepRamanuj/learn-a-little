@@ -9,6 +9,7 @@ import { makeVideo } from '../helpers/media'
 import { readyForQuestions } from '../helpers/ready'
 import { addEpisode, test } from './library-person'
 import { seconds } from './watching'
+import { smallest } from './sizes'
 
 let folder: string
 let video: string
@@ -219,16 +220,15 @@ test('long and Devanagari questions and answers fit the screen, and every contro
   }
   await expect(moments(page)).toHaveCount(4)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const least = smallest(test.info().project.name)
   const small = await pane(page)
     .locator('a, button, input')
     .evaluateAll((all) =>
-      all
-        .map((one) => {
-          const { offsetWidth, offsetHeight } = one as HTMLElement
-          return Math.min(offsetWidth, offsetHeight)
-        })
-        .filter((size) => size > 0 && size < 44),
+      all.map((one) => {
+        const { offsetWidth, offsetHeight } = one as HTMLElement
+        return Math.min(offsetWidth, offsetHeight)
+      }),
     )
-  expect(small).toEqual([])
+  expect(small.filter((size) => size > 0 && size < least)).toEqual([])
   expect(problems).toEqual([])
 })

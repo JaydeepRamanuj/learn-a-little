@@ -50,3 +50,17 @@ test('stronger contrast darkens the lines', async ({ page, person }) => {
   await page.reload()
   await expect.poll(() => lineColour(page)).not.toBe(usual)
 })
+
+const height = async (page: Page) =>
+  (await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).boundingBox())!.height
+
+test('buttons are smaller than before, and grow when asked', async ({ page, person }, info) => {
+  const phone = info.project.name === 'phone'
+  expect(await height(page)).toBeCloseTo(phone ? 36 : 32, 0)
+  await set(person, { control_size: 'l' })
+  await page.reload()
+  await expect.poll(() => height(page)).toBeCloseTo(phone ? 44 : 40, 0)
+  await set(person, { control_size: 'xl' })
+  await page.reload()
+  await expect.poll(() => height(page)).toBeCloseTo(phone ? 52 : 48, 0)
+})

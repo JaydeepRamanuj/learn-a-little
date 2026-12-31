@@ -206,7 +206,7 @@ export function SearchButton() {
       onClick={open}
       aria-label="Search notes and episodes"
       aria-keyshortcuts="/"
-      className="bg-card font-normal text-muted-foreground max-lg:w-11 max-lg:px-0 max-md:hidden lg:w-[min(18.75rem,30vw)] lg:justify-start lg:px-3"
+      className="bg-card font-normal text-muted-foreground max-lg:w-(--control) max-lg:px-0 max-md:hidden lg:w-[min(18.75rem,30vw)] lg:justify-start lg:px-3"
     >
       <SearchIcon />
       <span className="truncate max-lg:hidden">Search notes and episodes</span>

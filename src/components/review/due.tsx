@@ -29,7 +29,7 @@ export function DueForReview({
     <section aria-labelledby="due-for-review">
       <Card className="h-full text-base [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(4.5)]">
         <CardContent>
-          <div className="mb-1.5 flex min-h-11 items-center justify-between gap-4">
+          <div className="mb-1.5 flex min-h-(--control) items-center justify-between gap-4">
             <h2 id="due-for-review">Due for review</h2>
             {questions.length > 0 && (
               <Link href="/review" className={cn(buttonVariants({ variant: 'outline' }))}>

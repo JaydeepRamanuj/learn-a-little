@@ -243,7 +243,7 @@ const Line = memo(function Line({
         data-line={index}
         tabIndex={isStop ? 0 : -1}
         aria-current={isNow || undefined}
-        className="grid h-auto min-h-11 w-full grid-cols-[auto_minmax(0,1fr)] items-baseline justify-start gap-3 rounded-lg px-2.5 py-2.25 text-left font-normal whitespace-normal text-muted-foreground aria-[current]:bg-brand-soft aria-[current]:text-foreground"
+        className="grid h-auto min-h-(--control) w-full grid-cols-[auto_minmax(0,1fr)] items-baseline justify-start gap-3 rounded-lg px-2.5 py-2.25 text-left font-normal whitespace-normal text-muted-foreground aria-[current]:bg-brand-soft aria-[current]:text-foreground"
         // Keeps the focus off the line, so that Space goes on pausing the video after a click here.
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onGo(index)}

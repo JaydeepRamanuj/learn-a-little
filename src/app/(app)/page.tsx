@@ -40,7 +40,7 @@ export default async function LibraryPage() {
       trigger={
         <Button
           variant={series.length ? 'outline' : 'default'}
-          className={cn(series.length && 'max-sm:w-11 max-sm:px-0 max-sm:has-data-[icon=inline-start]:pl-0')}
+          className={cn(series.length && 'max-sm:w-(--control) max-sm:px-0 max-sm:has-data-[icon=inline-start]:pl-0')}
         >
           <Plus data-icon="inline-start" />
           <span className={cn(series.length && 'max-sm:sr-only')}>New series</span>
@@ -102,7 +102,7 @@ function StillUnclear({ moments }: { moments: UnclearMoment[] }) {
     <section aria-labelledby="still-unclear">
       <Card className="h-full text-base [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(4.5)]">
         <CardContent>
-          <div className="mb-1.5 flex min-h-11 items-center">
+          <div className="mb-1.5 flex min-h-(--control) items-center">
             <h2 id="still-unclear">Still unclear</h2>
           </div>
           {moments.length ? (

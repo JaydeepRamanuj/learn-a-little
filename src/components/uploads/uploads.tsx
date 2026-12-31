@@ -97,7 +97,7 @@ export function AddEpisodesButton({
       variant={variant}
       onClick={open}
       aria-label={busy ? `Add episodes, ${label}` : undefined}
-      className={cn(inTopBar && 'max-md:min-w-11 max-md:px-2.5')}
+      className={cn(inTopBar && 'max-md:min-w-(--control) max-md:px-2.5')}
     >
       {busy ? <Upload data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
       {busy && (

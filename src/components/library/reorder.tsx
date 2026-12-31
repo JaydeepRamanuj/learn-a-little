@@ -51,7 +51,7 @@ export function Reorderable({
   const canOrder = items.length > 1
   return (
     <>
-      <div className="mb-3 flex min-h-11 items-center justify-between gap-x-2 not-has-[h2,button]:hidden">
+      <div className="mb-3 flex min-h-(--control) items-center justify-between gap-x-2 not-has-[h2,button]:hidden">
         {heading}
         <div className="ml-auto flex gap-2 empty:hidden">
           {canOrder && (

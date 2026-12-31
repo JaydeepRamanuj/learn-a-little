@@ -5,6 +5,7 @@ import { expect, type Page } from '@playwright/test'
 import { admin, createSeries, must, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { filesOf, test } from './library-person'
+import { smallest } from './sizes'
 
 /** What the storage provider said last, for this person. */
 const report = async (person: Person, creditsUsed: number, hoursAgo = 0) =>
@@ -53,7 +54,9 @@ test('settings show how much storage is used, and fit the screen', async ({ page
   const controls = 'a:visible, button:visible, input:not([type=range]):visible, [data-slot=slider]:visible'
   for (const control of await page.getByRole('main').locator(controls).all()) {
     const box = (await control.boundingBox())!
-    expect(Math.min(box.width, box.height), await control.evaluate((one) => one.outerHTML)).toBeGreaterThanOrEqual(43)
+    expect(Math.min(box.width, box.height), await control.evaluate((one) => one.outerHTML)).toBeGreaterThanOrEqual(
+      smallest(test.info().project.name),
+    )
   }
   expect(problems).toEqual([])
 })

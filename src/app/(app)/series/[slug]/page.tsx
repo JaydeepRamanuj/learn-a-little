@@ -54,7 +54,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
     <>
       <Link
         href="/"
-        className="-mt-3.5 mb-2 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground"
+        className="-mt-3.5 mb-2 -ml-1 inline-flex min-h-(--control) items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-5" aria-hidden="true" />
         Library

@@ -44,7 +44,7 @@ const sendPicture = (picture: Blob) =>
   sendFile(picture, { kind: 'image', contentType: picture.type }, { signal: AbortSignal.timeout(60_000) })
 
 const BACK =
-  'mt-1 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-base font-medium text-muted-foreground hover:text-foreground md:mt-3.5'
+  'mt-1 -ml-1 inline-flex min-h-(--control) items-center gap-1.5 rounded-lg px-1.5 text-base font-medium text-muted-foreground hover:text-foreground md:mt-3.5'
 
 /** The watch page. Give it the episode's id as `key`: one of these is one visit. */
 export function Watch({

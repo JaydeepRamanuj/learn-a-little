@@ -50,7 +50,7 @@ export function TopNavigation({ due, isOwner }: { due: number; isOwner: boolean 
           href={screen.href}
           aria-current={isCurrent(path, screen) ? 'page' : undefined}
           className={cn(
-            'flex min-h-11 items-center gap-2 rounded-lg px-3.5 font-medium text-muted-foreground transition-colors',
+            'flex min-h-(--control) items-center gap-2 rounded-lg px-3.5 font-medium text-muted-foreground transition-colors',
             'hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground',
           )}
         >

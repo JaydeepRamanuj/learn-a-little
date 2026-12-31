@@ -34,7 +34,7 @@ export function Time({ item, onGo }: Pick<RowProps<Item>, 'item' | 'onGo'>) {
   const time = formatTime(item.at)
   const props = {
     className: cn(
-      '-ml-2 min-w-11 justify-start px-2 tabular-nums',
+      '-ml-2 min-w-(--control) justify-start px-2 tabular-nums',
       item.type === 'mark' ? 'text-mark-ink hover:text-mark-ink' : 'text-brand-text hover:text-brand-text',
     ),
     'aria-label': item.type === 'mark' ? `Go to 15 seconds before ${time}` : `Go to ${time}`,
@@ -202,7 +202,7 @@ export const MarkRow = memo(function MarkRow({
           <Button
             ref={words}
             variant="ghost"
-            className="block h-auto min-h-11 w-full cursor-text px-0 py-2.25 text-left font-normal wrap-anywhere whitespace-pre-line select-text hover:bg-transparent dark:hover:bg-transparent"
+            className="block h-auto min-h-(--control) w-full cursor-text px-0 py-2.25 text-left font-normal wrap-anywhere whitespace-pre-line select-text hover:bg-transparent dark:hover:bg-transparent"
             onClick={() => onExplain(mark.id)}
           >
             <span className="sr-only">{mark.reason ? 'Change why: ' : 'Add why: '}</span>

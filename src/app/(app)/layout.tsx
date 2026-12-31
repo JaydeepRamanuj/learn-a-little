@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <Link
                   href="/"
                   aria-label="Learn-a-little, go to library"
-                  className="flex min-h-11 items-center rounded-lg"
+                  className="flex min-h-(--control) items-center rounded-lg"
                 >
                   <Logo />
                 </Link>

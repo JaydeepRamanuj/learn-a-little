@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './people'
+import { smallest } from './sizes'
 
 test('an empty library says so, and the shell fits the screen', async ({ page }, info) => {
   const problems: string[] = []
@@ -25,7 +26,9 @@ test('every control can be hit with a thumb', async ({ page }) => {
   for (const control of await page.locator('a:visible, button:visible').all()) {
     if ((await control.textContent()) === 'Skip to content') continue
     const box = (await control.boundingBox())!
-    expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(44)
+    expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(
+      smallest(test.info().project.name),
+    )
   }
 })
 

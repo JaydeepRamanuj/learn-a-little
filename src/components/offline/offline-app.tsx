@@ -34,7 +34,11 @@ export function OfflineApp() {
     <>
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md max-md:has-[~main_[data-watching]]:hidden">
         <div className="mx-auto flex min-h-14.5 max-w-310 items-center gap-1.5 px-4 md:min-h-16 md:px-6">
-          <a href="/offline" aria-label="Learn-a-little, go to downloads" className="flex min-h-11 items-center">
+          <a
+            href="/offline"
+            aria-label="Learn-a-little, go to downloads"
+            className="flex min-h-(--control) items-center"
+          >
             <Logo />
           </a>
           <div className="ml-auto flex items-center gap-1.5">

@@ -52,7 +52,7 @@ export function Composer({
       }}
     >
       {at !== null && (
-        <div className="-mt-1 flex min-h-11 items-center justify-between gap-2 pl-1 text-sm">
+        <div className="-mt-1 flex min-h-(--control) items-center justify-between gap-2 pl-1 text-sm">
           <span className="font-semibold text-brand-text tabular-nums">Note at {formatTime(at)}</span>
           {Math.floor(at) !== now && (
             <Button
@@ -75,7 +75,7 @@ export function Composer({
           value={text}
           maxLength={LONGEST_TEXT}
           placeholder={at === null ? `Note at ${formatTime(now)}` : 'Write a note'}
-          className="max-h-36 min-h-11 resize-none"
+          className="max-h-36 min-h-(--control) resize-none"
           onFocus={() => at === null && draft.set({ text, at: here() })}
           onChange={(event) => {
             typing.typed()

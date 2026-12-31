@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test'
 import { newToken } from '@/lib/mcp/token'
 import { admin, createEpisode, createSeries, must, type Person } from '../db/helpers'
 import { test } from './library-person'
+import { smallest } from './sizes'
 
 // Wherever it is noon now, so that no test runs into midnight. The server's clock can't be stopped: signing in needs it.
 // Rules about dates have tests with a fixed clock in tests/unit/review.test.ts and tests/db/review.test.ts.
@@ -264,7 +265,7 @@ test('long and Devanagari questions fit the screen, twelve of them, and every co
       .evaluateAll((all) =>
         all.map((one) => Math.min((one as HTMLElement).offsetWidth, (one as HTMLElement).offsetHeight)),
       )
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(43)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(smallest(test.info().project.name))
   }
   await fits()
   await press(page, 'It stops')

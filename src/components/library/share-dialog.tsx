@@ -148,7 +148,7 @@ function Person({
           </div>
         </div>
       )}
-      <div className="mt-1 flex min-h-11 items-center justify-between gap-4">
+      <div className="mt-1 flex min-h-(--control) items-center justify-between gap-4">
         <span id={label}>Show them my notes</span>
         <Switch
           aria-labelledby={label}

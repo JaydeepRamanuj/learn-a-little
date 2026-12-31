@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test'
 import { newToken } from '@/lib/mcp/token'
 import { admin, createEpisode, createSeries, must, type Person } from '../db/helpers'
 import { test } from './library-person'
+import { smallest } from './sizes'
 
 const openSettings = async (page: Page) => {
   await page.goto('/settings')
@@ -108,7 +109,7 @@ test('several tokens and a long name fit the screen, and a failure is explained'
     .evaluateAll((all) =>
       all.map((one) => Math.min((one as HTMLElement).offsetWidth, (one as HTMLElement).offsetHeight)),
     )
-  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(43)
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(smallest(test.info().project.name))
 
   await page.route('**/settings', (route) => (route.request().method() === 'POST' ? route.abort() : route.fallback()))
   await claude.getByRole('textbox', { name: 'Name of the token' }).fill('Phone')

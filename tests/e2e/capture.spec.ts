@@ -6,6 +6,7 @@ import { admin, createPerson, createSeries, must, removePerson, type Person } fr
 import { makeVideo } from '../helpers/media'
 import { addEpisode, signIn, test } from './library-person'
 import { button, isPlaying, pictureAt, reaches, seconds } from './watching'
+import { smallest } from './sizes'
 
 // These tests are about writing while something plays, so the video may start by itself.
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
@@ -478,16 +479,19 @@ test('everything about notes fits the screen and a thumb, whatever is written', 
     await expect(shown).toBeVisible()
     await expect.poll(() => page.getByRole('tabpanel').count()).toBeLessThanOrEqual(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    const least = smallest(test.info().project.name)
     const small = await page
       .getByRole('main')
       .locator('a:visible:not(p a), button:visible:not([data-pin])')
-      .evaluateAll((controls) =>
-        controls
-          .filter((control) => {
-            const { width, height } = control.getBoundingClientRect()
-            return Math.min(width, height) < 44
-          })
-          .map((control) => control.outerHTML),
+      .evaluateAll(
+        (controls, least) =>
+          controls
+            .filter((control) => {
+              const { width, height } = control.getBoundingClientRect()
+              return Math.min(width, height) < least
+            })
+            .map((control) => control.outerHTML),
+        least,
       )
     expect(small).toEqual([])
   }

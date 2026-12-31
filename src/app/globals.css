@@ -260,6 +260,14 @@ html[data-controls='xl'] {
   }
 }
 
+/* Switches and the timeline's handle grow with the buttons. */
+html[data-controls='l'] :is([data-slot='switch'], [data-slot='slider-thumb']) {
+  zoom: 1.25;
+}
+html[data-controls='xl'] :is([data-slot='switch'], [data-slot='slider-thumb']) {
+  zoom: 1.5;
+}
+
 html[data-contrast] {
   --border: #5d7779;
   --input: #5d7779;
