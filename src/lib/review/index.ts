@@ -1,3 +1,4 @@
+import { translate, type T } from '@/lib/i18n'
 export type Step = 1 | 7 | 30
 export const STEPS = [1, 7, 30] as const satisfies Step[]
 
@@ -30,29 +31,35 @@ export function nextReview(current: ReviewState | null, correct: boolean, today:
 }
 
 /** "tomorrow", "in 7 days". */
-export function fromToday(day: string, today: string): string {
+export function fromToday(day: string, today: string, t: T = english): string {
   const days = daysBetween(today, day)
-  return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
+  return days <= 0 ? t('today') : days === 1 ? t('tomorrow') : t('in {days} days', { days })
 }
 
 /** What is said at the end of a round: when the questions that were in it return. */
-export function whenTheyReturn(states: (ReviewState | null)[], today: string): string {
+export function whenTheyReturn(states: (ReviewState | null)[], today: string, t: T = english): string {
   const days = states.flatMap((state) => (state && !state.finished ? [state.dueOn] : [])).toSorted()
-  if (!days.length) return states.length === 1 ? 'It doesn’t need to come back.' : 'None of them needs to come back.'
+  if (!days.length)
+    return states.length === 1 ? t('It doesn’t need to come back.') : t('None of them needs to come back.')
   // By the words, not by the day: everything overdue is "today".
-  const times = days.map((day) => fromToday(day, today))
+  const times = days.map((day) => fromToday(day, today, t))
   const groups = [...new Set(times)].map((when) => ({ when, count: times.filter((one) => one === when).length }))
   const all = days.length === states.length
   if (groups.length === 1) {
     const { count, when } = groups[0]!
-    if (all) return count === 1 ? `It comes back ${when}.` : `They come back ${when}.`
-    return `${count} ${count === 1 ? 'comes' : 'come'} back ${when}.`
+    if (all) return count === 1 ? t('It comes back {when}.', { when }) : t('They come back {when}.', { when })
   }
-  const texts = groups.map(({ count, when }, index) =>
-    index ? `${count} ${when}` : `${count} ${count === 1 ? 'comes' : 'come'} back ${when}`,
-  )
-  return `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}.`
+  const said = groups.map(({ count, when }, index) => {
+    if (index) return t('{count} {when}', { count, when })
+    return count === 1
+      ? t('{count} comes back {when}', { count, when })
+      : t('{count} come back {when}', { count, when })
+  })
+  if (said.length === 1) return `${said[0]}.`
+  return t('{first} and {last}.', { first: said.slice(0, -1).join(', '), last: said.at(-1)! })
 }
+
+const english: T = (phrase, values) => translate('en', phrase, values)
 
 /** Which questions a visit to a quiz asks. One that was left halfway goes on with those never answered. */
 export function leftToAsk<Q extends { lastCorrect: boolean | null }>(questions: Q[]): Q[] {

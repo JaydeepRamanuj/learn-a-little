@@ -1,3 +1,4 @@
+import type { T } from '@/lib/i18n'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -9,17 +10,20 @@ import { cn } from '@/lib/utils'
 const SHOWN = 3
 
 /** What to say when nothing is due. */
-export const nothingDue = (nextDueOn: string | null, today: string) =>
+export const nothingDue = (t: T, nextDueOn: string | null, today: string) =>
   nextDueOn
-    ? `Nothing due today. The next question comes back ${fromToday(nextDueOn, today)}.`
-    : 'Nothing to review. A question you miss in a quiz comes back here the next day.'
+    ? t('Nothing due today. The next question comes back {when}.', { when: fromToday(nextDueOn, today, t) })
+    : t('Nothing to review. A question you miss in a quiz comes back here the next day.')
 
 /** On the library page: the questions that came back. */
 export function DueForReview({
+  t,
   questions,
   nextDueOn,
   today,
 }: {
+  t: T
+
   questions: AskedQuestion[]
   nextDueOn: string | null
   today: string
@@ -30,10 +34,10 @@ export function DueForReview({
       <Card className="h-full text-base [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(4.5)]">
         <CardContent>
           <div className="mb-1.5 flex min-h-(--control) items-center justify-between gap-4">
-            <h2 id="due-for-review">Due for review</h2>
+            <h2 id="due-for-review">{t('Due for review')}</h2>
             {questions.length > 0 && (
               <Link href="/review" className={cn(buttonVariants({ variant: 'outline' }))}>
-                Start review
+                {t('Start review')}
               </Link>
             )}
           </div>
@@ -47,10 +51,12 @@ export function DueForReview({
                   </li>
                 ))}
               </ul>
-              {more > 0 && <p className="border-t pt-3 text-sm text-muted-foreground">And {more} more</p>}
+              {more > 0 && (
+                <p className="border-t pt-3 text-sm text-muted-foreground">{t('And {count} more', { count: more })}</p>
+              )}
             </>
           ) : (
-            <p className="py-2.5 text-muted-foreground">{nothingDue(nextDueOn, today)}</p>
+            <p className="py-2.5 text-muted-foreground">{nothingDue(t, nextDueOn, today)}</p>
           )}
         </CardContent>
       </Card>

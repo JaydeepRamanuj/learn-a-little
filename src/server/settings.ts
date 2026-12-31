@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { isTimeZone } from '@/lib/progress/day'
 import { GOAL } from '@/lib/progress/week'
-import { encodePrefs, LANGUAGES, PREFS_COOKIE, SIZES, type Prefs } from '@/lib/prefs'
+import { LANGUAGES, PREFS_COOKIE, SIZES, type Prefs } from '@/lib/prefs'
 import { PHOTO } from '@/lib/shrink-photo'
 import { createClient } from '@/lib/supabase/server'
 import { currentPerson, currentSettings } from './person'
@@ -148,8 +148,9 @@ export async function savePrefs(change: Partial<Prefs>): Promise<Result> {
     .eq('owner_id', person.id)
   if (error) return TRY_AGAIN
   const all = await currentSettings()
+  // Not encoded here: setting a cookie encodes it.
   // Readable by the page's own script, which applies it before the first paint. It holds nothing private.
-  ;(await cookies()).set(PREFS_COOKIE, encodePrefs(all.prefs), { path: '/', maxAge: 31_536_000, sameSite: 'lax' })
+  ;(await cookies()).set(PREFS_COOKIE, JSON.stringify(all.prefs), { path: '/', maxAge: 31_536_000, sameSite: 'lax' })
   revalidatePath('/', 'layout')
   return { ok: true, data: undefined }
 }

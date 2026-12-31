@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { beforeEnd } from '@/lib/progress/rules'
 import { LocateFixed, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -40,6 +41,7 @@ export function Transcript({
   /** Makes a transcript for this episode. Left out for who can't. */
   command: string | undefined
 }) {
+  const t = useT()
   const result = use(lines)
   const router = useRouter()
   const [trying, startTrying] = useTransition()
@@ -53,18 +55,18 @@ export function Transcript({
           disabled={trying}
           onClick={() => startTrying(() => router.refresh())}
         >
-          Try again
+          {t('Try again')}
         </Button>
       </div>
     )
   if (!result.data.length)
     return !command ? (
-      <p className="py-4 text-muted-foreground">No transcript yet.</p>
+      <p className="py-4 text-muted-foreground">{t('No transcript yet.')}</p>
     ) : (
       <div className="space-y-3 py-4">
-        <p className="text-muted-foreground">No transcript yet. This makes one, on your laptop:</p>
+        <p className="text-muted-foreground">{t('No transcript yet. This makes one, on your laptop:')}</p>
         <code className="block rounded-lg bg-muted p-3 text-sm wrap-anywhere">{command}</code>
-        <CopyButton text={command} label="Copy command" />
+        <CopyButton text={command} label={t('Copy command')} />
       </div>
     )
   return <LineList lines={result.data} session={session} />
@@ -81,6 +83,7 @@ export const TranscriptLoading = () => (
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function LineList({ lines, session }: { lines: Segment[]; session: WatchSession }) {
+  const t = useT()
   // Changes only from one line to the next, so nothing is drawn in between.
   const now = () => lineAt(lines, session.getState().seconds)
   const current = useSyncExternalStore(session.subscribe, now, now)
@@ -148,8 +151,8 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
         </InputGroupAddon>
         <InputGroupInput
           ref={filter}
-          aria-label="Search in this transcript"
-          placeholder="Search in this transcript"
+          aria-label={t('Search in this transcript')}
+          placeholder={t('Search in this transcript')}
           enterKeyHint="search"
           maxLength={200}
           value={typed}
@@ -163,21 +166,23 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
             variant="ghost"
             size="icon"
             className="text-muted-foreground"
-            aria-label="Clear the search"
+            aria-label={t('Clear the search')}
             onClick={() => {
               setTyped('')
               filter.current?.focus()
             }}
           >
             <X />
-            <span aria-hidden="true" className="icon-label" data-label="Clear" />
+            <span aria-hidden="true" className="icon-label" data-label={t('Clear')} />
           </Button>
         )}
       </InputGroup>
       <p role="status" className={cn('text-muted-foreground', shown.length ? 'sr-only' : 'py-1 wrap-anywhere')}>
         {!shown.length
-          ? `No line has “${query}”. Try a shorter word.`
-          : query && `${shown.length} ${shown.length === 1 ? 'line' : 'lines'}`}
+          ? t('No line has “{query}”. Try a shorter word.', { query })
+          : query && shown.length === 1
+            ? t('1 line')
+            : t('{count} lines', { count: shown.length })}
       </p>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
@@ -189,7 +194,7 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
           onPointerDown={(event) => event.target === event.currentTarget && letGo()}
           onKeyDown={move}
         >
-          <ul aria-label="Transcript">
+          <ul aria-label={t('Transcript')}>
             {shown.map(({ line, index }) => (
               <Line
                 key={index}
@@ -214,7 +219,7 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
             }}
           >
             <LocateFixed data-icon="inline-start" />
-            Back to now
+            {t('Back to now')}
           </Button>
         )}
       </div>

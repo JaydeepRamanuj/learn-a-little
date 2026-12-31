@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { memo, Suspense, useRef, useSyncExternalStore, type RefObject } from 'react'
 import type { WatchSession } from '@/components/player/session'
 import { Materials } from '@/components/materials/materials'
@@ -71,6 +72,7 @@ export const Panel = memo(function Panel({
   onExplain: (id: string | undefined) => void
   pauseWhileTyping: boolean
 }) {
+  const t = useT()
   const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   const typing = useTypingPause(session, pauseWhileTyping)
   const pane = useRef<HTMLDivElement>(null)
@@ -88,15 +90,21 @@ export const Panel = memo(function Panel({
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
 
   return (
-    <aside aria-label="Notes and materials" className="mt-6 xl:sticky xl:top-21 xl:mt-0">
+    <aside aria-label={t('Notes and materials')} className="mt-6 xl:sticky xl:top-21 xl:mt-0">
       <Card className="gap-0 overflow-visible py-0 text-base max-xl:rounded-none max-xl:bg-transparent max-xl:ring-0 xl:h-[calc(100dvh-6.75rem)] xl:min-h-115 xl:overflow-hidden">
         <Tabs value={tab} onValueChange={(next) => onTab(next as PanelTab)} className="min-h-0 flex-1 gap-0">
           <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 xl:px-2">
-            <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
-            <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
-            {!simpleView && <TabsTrigger value="transcript">Transcript</TabsTrigger>}
+            <TabsTrigger value="notes">
+              {t('Notes')} {count(notes.length)}
+            </TabsTrigger>
+            <TabsTrigger value="unclear">
+              {t('Unclear')} {count(unclear)}
+            </TabsTrigger>
+            {!simpleView && <TabsTrigger value="transcript">{t('Transcript')}</TabsTrigger>}
             {materials && !simpleView && (
-              <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
+              <TabsTrigger value="materials">
+                {t('Materials')} {count(materials.length)}
+              </TabsTrigger>
             )}
           </TabsList>
           <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
@@ -104,7 +112,7 @@ export const Panel = memo(function Panel({
               <NoteList notes={notes} pictures={pictures} frames={frames} {...list} />
             ) : (
               <p className="py-4 text-muted-foreground">
-                No notes yet. Write the first one below. It saves with the current time.
+                {t('No notes yet. Write the first one below. It saves with the current time.')}
               </p>
             )}
             <ShownNotes notes={shown} pictures={pictures} onGo={onGo} />
@@ -112,7 +120,7 @@ export const Panel = memo(function Panel({
           <TabsContent ref={tab === 'unclear' ? pane : undefined} value="unclear" className={PANE}>
             <MarkList
               marks={marks}
-              empty="Nothing marked in this episode."
+              empty={t('Nothing marked in this episode.')}
               explaining={explaining}
               onExplain={onExplain}
               {...list}
@@ -150,7 +158,7 @@ export const Panel = memo(function Panel({
                 body,
                 frame: null,
               })
-              if (saved.current) saved.current.textContent = `Note added at ${formatTime(at)}`
+              if (saved.current) saved.current.textContent = t('Note added at {time}', { time: formatTime(at) })
               // The new note may be anywhere in the list, which goes by time.
               requestAnimationFrame(() => {
                 const row = pane.current?.querySelector(`[data-item="${id}"]`)

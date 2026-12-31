@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isElsewhere } from '@/components/player/shortcuts'
@@ -38,6 +39,7 @@ export function RecapDialog({
   onSave: (body: string) => void
   onDone: () => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   if (open && !asking) setOpen(false)
 
@@ -69,7 +71,7 @@ export function RecapDialog({
     >
       {/* Afterwards the keys belong to the page. The button that finished the episode is gone. */}
       <DialogContent finalFocus={page}>
-        <DialogTitle>What did you learn?</DialogTitle>
+        <DialogTitle>{t('What did you learn?')}</DialogTitle>
         <RecapForm
           isLast={isLast}
           before={recap?.body ?? ''}
@@ -105,6 +107,7 @@ function RecapForm({
   onSkip: () => void
   onSave: (text: string) => void
 }) {
+  const t = useT()
   const [text, setText] = useState(unsent || before)
   return (
     <form
@@ -115,11 +118,12 @@ function RecapForm({
       }}
     >
       <DialogDescription>
-        Two or three lines in your own words.{!isLast && ' You’ll see this before the next episode.'}
+        {t('Two or three lines in your own words.')}
+        {!isLast && ' You’ll see this before the next episode.'}
       </DialogDescription>
       <Textarea
         autoFocus
-        aria-label="What you learned"
+        aria-label={t('What you learned')}
         rows={4}
         value={text}
         maxLength={LONGEST_TEXT}
@@ -131,9 +135,9 @@ function RecapForm({
       />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onSkip}>
-          Skip
+          {t('Skip')}
         </Button>
-        <Button type="submit">Save and continue</Button>
+        <Button type="submit">{t('Save and continue')}</Button>
       </DialogFooter>
     </form>
   )
@@ -141,16 +145,19 @@ function RecapForm({
 
 /** What someone wrote at the end of the episode before this one. */
 export function LastRecap({ title, body }: { title: string; body: string }) {
+  const t = useT()
   const [shown, setShown] = useState(true)
   if (!shown) return null
   return (
     <Card
       role="region"
-      aria-label="Your last recap"
+      aria-label={t('Your last recap')}
       className="mt-3 flex-row items-start gap-1 py-2 pr-2 pl-4 text-base"
     >
       <div className="min-w-0 flex-1 py-2">
-        <p className="mb-1 text-sm wrap-anywhere text-muted-foreground">What you learned in “{title}”</p>
+        <p className="mb-1 text-sm wrap-anywhere text-muted-foreground">
+          {t('What you learned in “{title}”', { title })}
+        </p>
         <div className="max-h-48 overflow-y-auto">
           <Markdown>{body}</Markdown>
         </div>
@@ -159,14 +166,14 @@ export function LastRecap({ title, body }: { title: string; body: string }) {
         variant="ghost"
         size="icon"
         className="text-muted-foreground"
-        aria-label="Hide your last recap"
+        aria-label={t('Hide your last recap')}
         onClick={() => {
           setShown(false)
           page()?.focus({ preventScroll: true })
         }}
       >
         <X />
-        <span aria-hidden="true" className="icon-label" data-label="Hide" />
+        <span aria-hidden="true" className="icon-label" data-label={t('Hide')} />
       </Button>
     </Card>
   )

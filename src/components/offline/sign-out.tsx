@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useState, type RefObject } from 'react'
 import { toast } from 'sonner'
 import {
@@ -24,6 +25,7 @@ const LONGEST_WAIT = 4000
  * the page. `from` gets the focus back when the person stays.
  */
 export function useSignOut(from: RefObject<HTMLElement | null>) {
+  const t = useT()
   const device = useDevice()
   const [busy, setBusy] = useState(false)
   const [losing, setLosing] = useState<ReturnType<typeof wouldLose>>()
@@ -53,15 +55,19 @@ export function useSignOut(from: RefObject<HTMLElement | null>) {
     <AlertDialog open={!!losing} onOpenChange={(open) => !open && setLosing(undefined)}>
       <AlertDialogContent finalFocus={from}>
         <AlertDialogHeader>
-          <AlertDialogTitle>Sign out on this device?</AlertDialogTitle>
+          <AlertDialogTitle>{t('Sign out on this device?')}</AlertDialogTitle>
           <AlertDialogDescription>
             {[
               losing?.downloads &&
                 (losing.downloads === 1
-                  ? 'The downloaded episode is removed from it.'
-                  : `The ${losing.downloads} downloaded episodes are removed from it.`),
+                  ? t('The downloaded episode is removed from it.')
+                  : t('The {count} downloaded episodes are removed from it.', { count: losing.downloads })),
               losing?.unsent &&
-                `${losing.unsent === 1 ? 'One thing' : `${losing.unsent} things`} you wrote or watched here ${losing.unsent === 1 ? 'isn’t' : 'aren’t'} saved yet, and would be lost.`,
+                (losing.unsent === 1
+                  ? t('One thing you wrote or watched here isn’t saved yet, and would be lost.')
+                  : t('{count} things you wrote or watched here aren’t saved yet, and would be lost.', {
+                      count: losing.unsent,
+                    })),
               losing?.others &&
                 'Someone else who used this device wrote or watched things that aren’t saved yet. Those would be lost too.',
             ]
@@ -70,9 +76,9 @@ export function useSignOut(from: RefObject<HTMLElement | null>) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Stay signed in</AlertDialogCancel>
+          <AlertDialogCancel>{t('Stay signed in')}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={busy} onClick={leave}>
-            {busy ? 'Signing out…' : 'Sign out'}
+            {busy ? t('Signing out…') : t('Sign out')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

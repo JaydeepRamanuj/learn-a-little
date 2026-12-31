@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { CircleHelp, History, MonitorPlay, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -17,10 +18,10 @@ import { cn } from '@/lib/utils'
 
 /** Only screens that exist. */
 const SCREENS = [
-  { href: '/', label: 'Library', icon: MonitorPlay, inside: ['/series', '/watch', '/quiz'] },
-  { href: '/review', label: 'Review', icon: History, inside: [] as string[] },
-  { href: '/settings', label: 'Settings', icon: Settings, inside: [] as string[] },
-  { href: '/how-to', label: 'How to use', short: 'Help', icon: CircleHelp, inside: [] as string[] },
+  { href: '/', label: 'Library' as const, icon: MonitorPlay, inside: ['/series', '/watch', '/quiz'] },
+  { href: '/review', label: 'Review' as const, icon: History, inside: [] as string[] },
+  { href: '/settings', label: 'Settings' as const, icon: Settings, inside: [] as string[] },
+  { href: '/how-to', label: 'How to use' as const, short: 'Help' as const, icon: CircleHelp, inside: [] as string[] },
 ]
 
 const isCurrent = (path: string, screen: (typeof SCREENS)[number]) =>
@@ -31,6 +32,7 @@ const screensFor = (isOwner: boolean) => SCREENS.filter(({ href }) => isOwner ||
 
 /** How many questions came back. */
 function Due({ count, className }: { count: number; className?: string }) {
+  const t = useT()
   if (!count) return null
   return (
     <>
@@ -43,7 +45,7 @@ function Due({ count, className }: { count: number; className?: string }) {
       >
         {count > 99 ? '99+' : count}
       </span>
-      <span className="sr-only">, {count} due</span>
+      <span className="sr-only">, {t('{count} due', { count })}</span>
     </>
   )
 }
@@ -58,22 +60,23 @@ export function SideNavigation({
   isOwner: boolean
   series: { slug: string; title: string }[]
 }) {
+  const t = useT()
   const path = usePathname()
   return (
     <>
       <SidebarGroup>
         <SidebarGroupContent>
-          <nav aria-label="Main">
+          <nav aria-label={t('Main')}>
             <SidebarMenu className="gap-1">
               {screensFor(isOwner).map((screen) => (
                 <SidebarMenuItem key={screen.href}>
                   <SidebarMenuButton
                     isActive={isCurrent(path, screen)}
-                    tooltip={screen.label}
+                    tooltip={t(screen.label)}
                     render={<Link href={screen.href} aria-current={isCurrent(path, screen) ? 'page' : undefined} />}
                   >
                     <screen.icon aria-hidden="true" />
-                    <span className="truncate group-data-[collapsible=icon]:sr-only">{screen.label}</span>
+                    <span className="truncate group-data-[collapsible=icon]:sr-only">{t(screen.label)}</span>
                     {screen.href === '/review' && (
                       <Due count={due} className="ml-auto group-data-[collapsible=icon]:hidden" />
                     )}
@@ -86,7 +89,7 @@ export function SideNavigation({
       </SidebarGroup>
       {series.length > 0 && (
         <SidebarGroup className="simple-hide group-data-[collapsible=icon]:hidden">
-          <SidebarGroupLabel className="text-xs">Series</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-xs">{t('Series')}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {series.map(({ slug, title }) => (
@@ -113,10 +116,11 @@ const IN_DOCK =
 
 /** Along the bottom of a phone, within reach of a thumb. */
 export function Dock({ due, isOwner }: { due: number; isOwner: boolean }) {
+  const t = useT()
   const path = usePathname()
   return (
     <nav
-      aria-label="Main"
+      aria-label={t('Main')}
       data-dock=""
       className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t bg-card px-1.5 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden"
     >
@@ -125,7 +129,7 @@ export function Dock({ due, isOwner }: { due: number; isOwner: boolean }) {
           {screen.href === '/settings' && <DockSearch className={cn(IN_DOCK, 'h-auto px-0')} />}
           <Link href={screen.href} aria-current={isCurrent(path, screen) ? 'page' : undefined} className={IN_DOCK}>
             <screen.icon className="size-5" aria-hidden="true" />
-            {screen.short ?? screen.label}
+            {t('short' in screen ? screen.short! : screen.label)}
             {screen.href === '/review' && (
               <Due
                 count={due}

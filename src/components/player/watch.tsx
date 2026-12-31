@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Check, ChevronLeft, Keyboard, ListChecks, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -76,6 +77,7 @@ export function Watch({
     goTo: (episodeId: string | null) => void
   }
 }) {
+  const t = useT()
   const router = useRouter()
   const device = useDevice()
   const isOffline = !!offline
@@ -209,33 +211,33 @@ export function Watch({
     // Someone in the middle of a note stays there.
     if (!draft.getState().text) setTab('unclear')
     asked.current = made.id
-    toast(`Saved ${formatTime(at)} to come back to`, {
+    toast(t('Saved {time} to come back to', { time: formatTime(at) }), {
       id: made.id,
       duration: 8000,
-      action: { label: 'Add why', onClick: () => explain(made) },
-      cancel: { label: 'Undo', onClick: () => store.remove(made) },
+      action: { label: t('Add why'), onClick: () => explain(made) },
+      cancel: { label: t('Undo'), onClick: () => store.remove(made) },
     })
-  }, [session, store, draft, id])
+  }, [session, store, draft, id, t])
 
   // A picture can't wait on the device, only words can. And it would use the storage of the owner.
   const noFrames = audio || isOffline || !isOwn
   const frame = useCallback(async () => {
     if (noFrames) return
     const taken = session.frame()
-    if (!taken) return void toast('The picture is still loading. Try again in a moment.')
+    if (!taken) return void toast(t('The picture is still loading. Try again in a moment.'))
     const { at } = taken
     try {
       const picture = await taken.picture
       frames.add(
-        { type: 'note', id: crypto.randomUUID(), episodeId: id, kind: 'note', at, body: 'Saved frame', frame: null },
+        { type: 'note', id: crypto.randomUUID(), episodeId: id, kind: 'note', at, body: t('Saved frame'), frame: null },
         picture,
       )
       setTab('notes')
-      toast(`Frame at ${formatTime(at)} added to your notes`)
+      toast(t('Frame at {time} added to your notes', { time: formatTime(at) }))
     } catch {
-      toast.error('This picture couldn’t be taken. Reload the page, then try again.')
+      toast.error(t('This picture couldn’t be taken. Reload the page, then try again.'))
     }
-  }, [session, frames, id, noFrames])
+  }, [session, frames, id, noFrames, t])
 
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
@@ -286,18 +288,20 @@ export function Watch({
           />
           <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
             {state.failing
-              ? "Your place isn't being saved right now. Trying again."
+              ? t("Your place isn't being saved right now. Trying again.")
               : state.caughtUp === 'place'
-                ? `Moved to ${formatTime(state.seconds)}, where you last watched. Press play to go on.`
+                ? t('Moved to {time}, where you last watched. Press play to go on.', {
+                    time: formatTime(state.seconds),
+                  })
                 : state.caughtUp === 'finished' &&
-                  'You have finished this episode somewhere else. Press play to go on here.'}
+                  t('You have finished this episode somewhere else. Press play to go on here.')}
           </p>
         </div>
         {episode.lastRecap && <LastRecap {...episode.lastRecap} />}
         {offline ? (
           <Button variant="ghost" className={cn(BACK, 'justify-start')} onClick={() => offline.goTo(null)}>
             <ChevronLeft className="size-5 shrink-0" aria-hidden="true" />
-            Downloads
+            {t('Downloads')}
           </Button>
         ) : (
           <Link href={`/series/${series.slug}`} className={BACK}>
@@ -310,8 +314,8 @@ export function Watch({
             <h1 className="mb-1.25 text-[clamp(1.5625rem,3vw,2.0625rem)] wrap-anywhere">{title}</h1>
             {offline && <p className="wrap-anywhere text-muted-foreground">{series.title}</p>}
             <p className="text-muted-foreground">
-              Episode {episode.number} of {episode.count}
-              {state.finished && ', finished'}
+              {t('Episode {number} of {count}', { number: episode.number, count: episode.count })}
+              {state.finished && t(', finished')}
             </p>
           </div>
           <div className="flex">
@@ -319,11 +323,11 @@ export function Watch({
               variant="ghost"
               size="icon"
               className="text-muted-foreground max-md:hidden"
-              aria-label="Keyboard shortcuts"
+              aria-label={t('Keyboard shortcuts')}
               onClick={() => setHelp(true)}
             >
               <Keyboard />
-              <span aria-hidden="true" className="icon-label" data-label="Keys" />
+              <span aria-hidden="true" className="icon-label" data-label={t('Keys')} />
             </Button>
             {!offline && isOwn && <OriginButton episode={episode} alone={episode.count === 1} />}
           </div>
@@ -332,12 +336,12 @@ export function Watch({
           {state.finished ? (
             <Button variant="outline" onClick={session.unfinish}>
               <RotateCcw data-icon="inline-start" />
-              Mark as not finished
+              {t('Mark as not finished')}
             </Button>
           ) : (
             <Button variant="outline" onClick={session.finish}>
               <Check data-icon="inline-start" />
-              Finish episode
+              {t('Finish episode')}
             </Button>
           )}
           {quiz && (
@@ -345,17 +349,19 @@ export function Watch({
               <Link href={`/quiz/${id}`} className={cn(buttonVariants({ variant: 'outline' }), 'simple-hide')}>
                 <ListChecks data-icon="inline-start" />
                 {!quiz.answered
-                  ? 'Take the quiz'
+                  ? t('Take the quiz')
                   : quiz.answered < quiz.questions
-                    ? 'Go on with the quiz'
-                    : 'Take the quiz again'}
+                    ? t('Go on with the quiz')
+                    : t('Take the quiz again')}
               </Link>
               <span className="simple-hide text-sm text-muted-foreground">
                 {!quiz.answered
-                  ? `${quiz.questions} ${quiz.questions === 1 ? 'question' : 'questions'}`
+                  ? quiz.questions === 1
+                    ? t('1 question')
+                    : t('{count} questions', { count: quiz.questions })
                   : quiz.answered < quiz.questions
-                    ? `${quiz.answered} of ${quiz.questions} answered`
-                    : `${quiz.right} of ${quiz.questions} right last time`}
+                    ? t('{answered} of {count} answered', { answered: quiz.answered, count: quiz.questions })
+                    : t('{right} of {count} right last time', { right: quiz.right, count: quiz.questions })}
               </span>
             </>
           )}
@@ -402,7 +408,7 @@ export function Watch({
                   frame: null,
                 },
           )
-          toast('Recap added to your notes')
+          toast(t('Recap added to your notes'))
         }}
         onDone={() => setAnswered(true)}
       />

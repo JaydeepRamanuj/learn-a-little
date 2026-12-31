@@ -1,12 +1,17 @@
+import { useT } from '@/components/shell/words'
 import { fromToday, STEPS, type ReviewState } from '@/lib/review'
 import { cn } from '@/lib/utils'
 
 /** Where a question stands on its way from 1 to 7 to 30 days, and when it returns. */
 export function Ladder({ review, today }: { review: ReviewState; today: string }) {
+  const t = useT()
   const { step, dueOn, finished } = review
   return (
     <div>
-      <ol aria-label="Days between reviews" className="mt-4.5 flex max-w-90 items-center text-sm text-muted-foreground">
+      <ol
+        aria-label={t('Days between reviews')}
+        className="mt-4.5 flex max-w-90 items-center text-sm text-muted-foreground"
+      >
         {STEPS.map((days) => {
           const here = !finished && days === step
           return (
@@ -29,7 +34,9 @@ export function Ladder({ review, today }: { review: ReviewState; today: string }
         })}
       </ol>
       <p className="mt-2.5 text-sm text-muted-foreground">
-        {finished ? 'You know this one. It won’t come back.' : `Comes back ${fromToday(dueOn, today)}.`}
+        {finished
+          ? t('You know this one. It won’t come back.')
+          : t('Comes back {when}.', { when: fromToday(dueOn, today, t) })}
       </p>
     </div>
   )

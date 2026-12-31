@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ export function EndCard({
   waits: boolean
   goTo?: (episodeId: string | null) => void
 }) {
+  const t = useT()
   const router = useRouter()
   const [left, setLeft] = useState(COUNTDOWN)
   const [stopped, setStopped] = useState(false)
@@ -37,14 +39,14 @@ export function EndCard({
 
   const go = (
     <Button className="bg-white text-stage hover:bg-white/85" onClick={goOn}>
-      {next ? 'Play now' : goTo ? 'Back to downloads' : 'Back to the series'}
+      {next ? t('Play now') : goTo ? t('Back to downloads') : t('Back to the series')}
     </Button>
   )
   return (
     <div className="absolute inset-0 grid content-end gap-3 bg-stage/90 p-4 text-white md:p-7">
       {/* Read out once. The seconds that follow are only for the eye. */}
       <div role="status">
-        <p className="text-white/80">{next ? 'Next episode' : 'That was the last episode of'}</p>
+        <p className="text-white/80">{next ? t('Next episode') : 'That was the last episode of'}</p>
         <p className="line-clamp-2 text-xl leading-tight font-semibold wrap-anywhere md:text-3xl">
           {next?.title ?? series.title}
         </p>
@@ -58,10 +60,10 @@ export function EndCard({
               className="text-white hover:bg-white/15 hover:text-white dark:hover:bg-white/15"
               onClick={() => setStopped(true)}
             >
-              Cancel
+              {t('Cancel')}
             </Button>
             <span className="text-white/80 tabular-nums" aria-hidden="true">
-              Starts in {left}
+              {t('Starts in {seconds}', { seconds: left })}
             </span>
           </>
         )}

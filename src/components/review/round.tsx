@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Check, Play, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -40,6 +41,7 @@ export function Round({
   /** When there is nothing to ask. */
   empty: ReactNode
 }) {
+  const t = useT()
   const begin = (from: AskedQuestion[], again = false) => {
     const all = from.slice(0, MOST_AT_ONCE)
     const asked = again ? all : leftToAsk(all)
@@ -75,21 +77,22 @@ export function Round({
       <div className="mx-auto max-w-170">
         <Segments place={all.length} count={all.length} />
         <h1 ref={heading} tabIndex={-1} className="mt-2 mb-4 outline-none">
-          {more.length ? 'This round is done' : doneTitle}
+          {more.length ? t('This round is done') : doneTitle}
         </h1>
         <p className="mb-5.5 text-muted-foreground">
-          You got {right} of {all.length} right. {whenTheyReturn(states, answers.at(-1)?.today ?? today)}
+          {t('You got {right} of {count} right.', { right, count: all.length })}{' '}
+          {whenTheyReturn(states, answers.at(-1)?.today ?? today, t)}
         </p>
         <div className="flex flex-wrap gap-2.5">
           {more.length > 0 ? (
-            <Button onClick={() => go(begin(more))}>Go on with {more.length} more</Button>
+            <Button onClick={() => go(begin(more))}>{t('Go on with {count} more', { count: more.length })}</Button>
           ) : (
             <Link href={back.href} className={buttonVariants()}>
               {back.label}
             </Link>
           )}
           <Button variant="outline" onClick={() => go(begin(askAgain(all), true))}>
-            Go through them again
+            {t('Go through them again')}
           </Button>
         </div>
       </div>
@@ -109,7 +112,7 @@ export function Round({
       >
         {question.prompt}
       </h1>
-      <ListenButton text={question.prompt} what="the question" className="mb-4" />
+      <ListenButton text={question.prompt} what={t('the question')} className="mb-4" />
       <Question
         key={question.attemptId}
         question={question}
@@ -148,6 +151,7 @@ function Question({
   onAnswered: (answer: Answered) => void
   onNext: () => void
 }) {
+  const t = useT()
   const { save, pending, message } = useSave()
   /** The option that is on its way. */
   const [chosen, setChosen] = useState<string>()
@@ -186,8 +190,8 @@ function Question({
                   <span className="min-w-0 flex-1 wrap-anywhere">{text}</span>
                   {right && <Check className="text-good" aria-hidden="true" />}
                   {wrong && <X className="text-destructive" aria-hidden="true" />}
-                  {right && <span className="sr-only">, the right answer</span>}
-                  {wrong && <span className="sr-only">, your answer</span>}
+                  {right && <span className="sr-only">{t(', the right answer')}</span>}
+                  {wrong && <span className="sr-only">{t(', your answer')}</span>}
                 </Button>
               </li>
             )
@@ -204,23 +208,25 @@ function Question({
         {answered && (
           <Card className="mt-5.5 text-base [--card-spacing:--spacing(5)]">
             <CardContent>
-              <h2 className="mb-1.5 text-lg">{answered.correct ? 'Right' : 'Not this time'}</h2>
+              <h2 className="mb-1.5 text-lg">{answered.correct ? t('Right') : t('Not this time')}</h2>
               <p className="wrap-anywhere whitespace-pre-line">{question.explanation}</p>
               {answered.review ? (
                 <Ladder review={answered.review} today={answered.today} />
               ) : (
-                <p className="mt-4 text-sm text-muted-foreground">You knew it, so it won’t come back for review.</p>
+                <p className="mt-4 text-sm text-muted-foreground">
+                  {t('You knew it, so it won’t come back for review.')}
+                </p>
               )}
               <div className="mt-4.5 flex flex-wrap gap-2.5">
                 <Button ref={next} onClick={onNext}>
-                  {isLast ? 'Finish' : 'Next question'}
+                  {isLast ? t('Finish') : t('Next question')}
                 </Button>
                 <Link
                   href={`/watch/${question.episode.id}?t=${question.at}`}
                   className={cn(buttonVariants({ variant: 'outline' }), 'tabular-nums')}
                 >
                   <Play data-icon="inline-start" className="fill-current" />
-                  Watch {formatTime(question.at)}
+                  {t('Watch {time} again', { time: formatTime(question.at) })}
                 </Link>
               </div>
             </CardContent>
@@ -243,6 +249,7 @@ function InWords({
   pending: boolean
   onJudged: (written: string, hadIt: boolean) => void
 }) {
+  const t = useT()
   const [text, setText] = useState('')
   const [shown, setShown] = useState(false)
   const model = useRef<HTMLHeadingElement>(null)
@@ -258,8 +265,8 @@ function InWords({
         }}
       >
         <Textarea
-          aria-label="Your answer"
-          placeholder="Write it in your own words"
+          aria-label={t('Your answer')}
+          placeholder={t('Write it in your own words')}
           rows={4}
           maxLength={10_000}
           value={text}
@@ -267,7 +274,7 @@ function InWords({
           className="max-h-[50dvh] min-h-28 bg-card"
         />
         <Button type="submit" className="mt-3.5">
-          Show a good answer
+          {t('Show a good answer')}
         </Button>
       </form>
     )
@@ -276,14 +283,14 @@ function InWords({
     <>
       {written && (
         <div className="mb-4">
-          <h2 className="mb-1 text-base">Your answer</h2>
+          <h2 className="mb-1 text-base">{t('Your answer')}</h2>
           <p className="wrap-anywhere whitespace-pre-line text-muted-foreground">{written}</p>
         </div>
       )}
       <Card className="text-base [--card-spacing:--spacing(5)]">
         <CardContent>
           <h2 ref={model} tabIndex={-1} className="mb-1.5 text-lg outline-none">
-            A good answer
+            {t('A good answer')}
           </h2>
           <p className="wrap-anywhere whitespace-pre-line">{answer}</p>
         </CardContent>
@@ -291,14 +298,14 @@ function InWords({
       {!answered && (
         <div role="group" aria-labelledby="had-it">
           <p id="had-it" className="mt-5 mb-2.5 font-semibold">
-            Did you have it?
+            {t('Did you have it?')}
           </p>
           <div className="flex flex-wrap gap-2.5">
             <Button variant="outline" disabled={pending} focusableWhenDisabled onClick={() => onJudged(written, false)}>
-              Not quite
+              {t('Not quite')}
             </Button>
             <Button disabled={pending} focusableWhenDisabled onClick={() => onJudged(written, true)}>
-              I had it
+              {t('I had it')}
             </Button>
           </div>
         </div>

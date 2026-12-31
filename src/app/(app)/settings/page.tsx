@@ -1,3 +1,4 @@
+import { getT } from '@/server/words'
 import { differenceInCalendarDays } from 'date-fns'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
@@ -21,6 +22,7 @@ import { workingTokens } from '@/server/token-rows'
 export const metadata: Metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
+  const t = await getT()
   const person = await requirePerson()
   const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes, speed, displayName, avatar }, isOwner] = await Promise.all([
     currentSettings(),
@@ -28,20 +30,20 @@ export default async function SettingsPage() {
   ])
   return (
     <div className="max-w-190 xl:max-w-240">
-      <h1 className="mb-6">Settings</h1>
+      <h1 className="mb-6">{t('Settings')}</h1>
       <div className="xl:grid xl:grid-cols-[12rem_minmax(0,1fr)] xl:items-start xl:gap-8">
-        <nav aria-label="Parts of Settings" className="sticky top-21 max-xl:hidden">
+        <nav aria-label={t('Parts of Settings')} className="sticky top-21 max-xl:hidden">
           <ul className="flex flex-col gap-1">
             {[
-              ['profile', 'Your profile'],
-              ['display', 'Display and ease'],
-              ...(isOwner ? [['storage', 'Storage']] : []),
-              ['offline', 'Offline episodes'],
-              ['theme', 'Theme'],
-              ['typing', 'Pause while typing'],
-              ['goal', 'Weekly goal'],
-              ['time-zone', 'Time zone'],
-              ...(isOwner ? [['claude', 'Claude']] : []),
+              ['profile', t('Your profile')],
+              ['display', t('Display and ease')],
+              ...(isOwner ? [['storage', t('Storage')]] : []),
+              ['offline', t('Offline episodes')],
+              ['theme', t('Theme')],
+              ['typing', t('Pause while typing')],
+              ['goal', t('Weekly goal')],
+              ['time-zone', t('Time zone')],
+              ...(isOwner ? [['claude', t('Claude')]] : []),
             ].map(([id, title]) => (
               <li key={id}>
                 <a
@@ -56,44 +58,45 @@ export default async function SettingsPage() {
         </nav>
         <div className="flex flex-col gap-4">
           <NotSaved />
-          <Section id="profile" title="Your profile">
+          <Section id="profile" title={t('Your profile')}>
             <Profile name={displayName} email={person.email} avatar={avatar} />
           </Section>
-          <Section id="display" title="Display and ease of use">
+          <Section id="display" title={t('Display and ease of use')}>
             <DisplayChoice speed={speed} />
           </Section>
           {isOwner && (
-            <Section id="storage" title="Storage">
+            <Section id="storage" title={t('Storage')}>
               {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
               <Suspense fallback={<StorageMeterWaiting />}>
                 <Storage />
               </Suspense>
             </Section>
           )}
-          <Section id="offline" title="Offline episodes">
+          <Section id="offline" title={t('Offline episodes')}>
             <OfflineEpisodes />
           </Section>
-          <Section id="theme" title="Theme">
-            <p className="mb-3.5 text-muted-foreground">Dark is easier on the eyes at night</p>
+          <Section id="theme" title={t('Theme')}>
+            <p className="mb-3.5 text-muted-foreground">{t('Dark is easier on the eyes at night')}</p>
             <ThemeChoice />
           </Section>
-          <Section id="typing" title="Pause while typing">
+          <Section id="typing" title={t('Pause while typing')}>
             <TypingChoice current={pauseWhileTyping} />
           </Section>
-          <Section id="goal" title="Weekly goal">
+          <Section id="goal" title={t('Weekly goal')}>
             <GoalChoice current={weeklyGoalMinutes} />
           </Section>
-          <Section id="time-zone" title="Time zone">
+          <Section id="time-zone" title={t('Time zone')}>
             <p id="time-zone-about" className="mb-3.5 text-muted-foreground">
-              Decides which day your watching counts for
+              {t('Decides which day your watching counts for')}
             </p>
             <TimeZoneChoice current={timeZone} />
           </Section>
           {isOwner && (
-            <Section id="claude" title="Claude">
+            <Section id="claude" title={t('Claude')}>
               <p className="mb-3.5 text-muted-foreground">
-                Claude can read your notes and transcripts, and write quizzes. It can&rsquo;t change your videos or
-                notes. A token lets it in.
+                {t(
+                  'Claude can read your notes and transcripts, and write quizzes. It can’t change your videos or notes. A token lets it in.',
+                )}
               </p>
               <Claude timeZone={timeZone} />
             </Section>
@@ -110,12 +113,14 @@ async function Storage() {
 }
 
 async function Claude({ timeZone }: { timeZone: string | null }) {
+  const t = await getT()
   const [tokens, prompt, asked] = await Promise.all([workingTokens(), quizPrompt(), headers()])
   const today = dayIn(timeZone, new Date())
   const lastUse = (at: string | null) => {
-    if (!at) return 'Never used'
+    if (!at) return t('Never used')
     const days = differenceInCalendarDays(today, dayIn(timeZone, new Date(at)))
-    return `Last used ${days < 1 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}`
+    if (days < 1) return t('Last used today')
+    return days === 1 ? t('Last used yesterday') : t('Last used {days} days ago', { days })
   }
   const host = asked.get('x-forwarded-host') ?? asked.get('host')
   return (

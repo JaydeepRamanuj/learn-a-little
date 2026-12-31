@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Captions as CaptionsIcon, CaptionsOff } from 'lucide-react'
 import { Component, Suspense, use, type ReactNode } from 'react'
 import type { Lines } from '@/components/transcript/transcript'
@@ -43,6 +44,7 @@ export function CaptionButton({ lines, on, onToggle }: { lines: Lines; on: boole
 }
 
 function Toggle({ lines, on, onToggle }: { lines: Lines; on: boolean; onToggle: () => void }) {
+  const t = useT()
   const read = use(lines)
   const none = !read.ok || read.data.length === 0
   return (
@@ -50,13 +52,13 @@ function Toggle({ lines, on, onToggle }: { lines: Lines; on: boolean; onToggle: 
       variant="ghost"
       size="icon"
       disabled={none}
-      aria-label={none ? 'No captions for this video' : 'Captions'}
+      aria-label={none ? t('No captions for this video') : t('Captions')}
       aria-pressed={none ? undefined : on}
       className={on && !none ? 'bg-brand-soft text-brand-text' : undefined}
       onClick={onToggle}
     >
       {on && !none ? <CaptionsIcon /> : <CaptionsOff />}
-      <span aria-hidden="true" className="icon-label" data-label={on && !none ? 'Captions on' : 'Captions off'} />
+      <span aria-hidden="true" className="icon-label" data-label={on && !none ? t('Captions on') : t('Captions off')} />
     </Button>
   )
 }

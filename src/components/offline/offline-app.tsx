@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Drawing } from '@/components/library/drawing'
@@ -27,6 +28,7 @@ const hearAddress = (listener: () => void) => {
 
 /** The app without a connection: what is on this device. The server knows nothing of who is looking. */
 export function OfflineApp() {
+  const t = useT()
   // Undefined until the browser has taken over.
   const personId = useSyncExternalStore(never, lastPerson, () => undefined)
   const online = useOnline()
@@ -36,7 +38,7 @@ export function OfflineApp() {
         <div className="mx-auto flex min-h-14.5 max-w-310 items-center gap-1.5 px-4 md:min-h-16 md:px-6">
           <a
             href="/offline"
-            aria-label="Learn-a-little, go to downloads"
+            aria-label={t('Learn-a-little, go to downloads')}
             className="flex min-h-(--control) items-center"
           >
             <Logo />
@@ -47,7 +49,7 @@ export function OfflineApp() {
               // A plain link: the rest of the app comes from the server.
               // eslint-disable-next-line @next/next/no-html-link-for-pages
               <a href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
-                Library
+                {t('Library')}
               </a>
             )}
           </div>
@@ -83,14 +85,15 @@ const Loading = () => (
 )
 
 function Nothing() {
+  const t = useT()
   return (
     <>
-      <h1 className="mb-6">Downloads</h1>
+      <h1 className="mb-6">{t('Downloads')}</h1>
       <Empty className="rounded-xl border border-dashed bg-card py-16">
         <EmptyHeader>
-          <EmptyTitle className="text-xl font-semibold">Nothing is on this device</EmptyTitle>
+          <EmptyTitle className="text-xl font-semibold">{t('Nothing is on this device')}</EmptyTitle>
           <EmptyDescription className="text-base">
-            With a connection, choose Download in the menu of an episode. Then it plays here without one.
+            {t('With a connection, choose Download in the menu of an episode. Then it plays here without one.')}
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -100,6 +103,7 @@ function Nothing() {
 
 /** The list, or the episode that the address names after "#". */
 function Downloaded() {
+  const t = useT()
   const { shelf } = useDevice()
   const downloads = useDownloads()
   const open = useSyncExternalStore(
@@ -141,9 +145,9 @@ function Downloaded() {
   if (!playable.length && !broken.length) return <Nothing />
   return (
     <div className="max-w-190">
-      <h1 className="mb-1">Downloads</h1>
+      <h1 className="mb-1">{t('Downloads')}</h1>
       <p className="mb-4 text-muted-foreground">
-        These play without a connection. Your notes are sent when you are online again.
+        {t('These play without a connection. Your notes are sent when you are online again.')}
       </p>
       <ul className="divide-y">
         {playable.map(({ id, title, series, duration, position, finished }) => (
@@ -159,7 +163,7 @@ function Downloaded() {
                 <span className="block text-sm wrap-anywhere text-muted-foreground">{series.title}</span>
                 <span className="block text-sm text-muted-foreground tabular-nums">
                   {finished
-                    ? 'Finished'
+                    ? t('Finished')
                     : position > 0
                       ? `${formatTime(duration - position)} left`
                       : formatTime(duration)}
@@ -247,6 +251,7 @@ const LIST = ''
 const goTo = (episodeId: string | null) => void (window.location.hash = episodeId ?? LIST)
 
 function Episode({ episode, next }: { episode: Kept; next: Kept | null }) {
+  const t = useT()
   const device = useDevice()
   // As it was when it was opened. What changes meanwhile comes from the page itself.
   const [first] = useState({ episode, next })
@@ -267,11 +272,11 @@ function Episode({ episode, next }: { episode: Kept; next: Kept | null }) {
   if (!ready)
     return (
       <div role="alert" className="py-6">
-        <p className="text-lg font-semibold">This download can’t be opened</p>
+        <p className="text-lg font-semibold">{t('This download can’t be opened')}</p>
         <p className="mt-1 mb-4 text-muted-foreground">
-          The browser may have removed a part of it. Download it again when you are online.
+          {t('The browser may have removed a part of it. Download it again when you are online.')}
         </p>
-        <Button onClick={() => goTo(null)}>Back to downloads</Button>
+        <Button onClick={() => goTo(null)}>{t('Back to downloads')}</Button>
       </div>
     )
   return (

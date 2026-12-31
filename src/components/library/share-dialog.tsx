@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { UserPlus } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { CopyButton } from '@/components/copy-button'
@@ -16,13 +17,14 @@ import { invite, removeMember, renewInvitation, showMyNotes } from '@/server/sha
 
 /** Who can watch a series, and a way to invite more people. */
 export function ShareDialog({ series, members }: { series: { id: string; title: string }; members: Member[] }) {
+  const t = useT()
   return (
     <Dialog>
       <DialogTrigger
         render={
           <Button variant="outline">
             <UserPlus data-icon="inline-start" />
-            Share
+            {t('Share')}
           </Button>
         }
       />
@@ -126,6 +128,7 @@ function Person({
   /** The button that had the focus is gone with its row. */
   onGone: () => void
 }) {
+  const t = useT()
   const { id, email, state } = member
   const watching = state === 'watching'
   const label = useId()
@@ -184,11 +187,11 @@ function Person({
         <DeleteDialog
           trigger={
             <Button variant="outline" aria-label={`Remove ${email}`}>
-              Remove
+              {t('Remove')}
             </Button>
           }
           title={watching ? `Remove ${email}?` : `Take back the invitation for ${email}?`}
-          action={watching ? 'Remove' : 'Take it back'}
+          action={watching ? t('Remove') : 'Take it back'}
           busy="Removing…"
           onDelete={() => removeMember(id)}
           onDeleted={onGone}

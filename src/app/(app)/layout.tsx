@@ -1,3 +1,4 @@
+import { getT } from '@/server/words'
 import { PanelLeft } from 'lucide-react'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
@@ -20,6 +21,7 @@ import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
 import { dueCount, today } from '@/server/questions'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const t = await getT()
   const person = await requirePerson()
   const [series, { timeZone, prefs, displayName, avatar }, due, day, isOwner, jar] = await Promise.all([
     listSeries(),
@@ -51,7 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 href="#main"
                 className="sr-only z-50 rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
               >
-                Skip to content
+                {t('Skip to content')}
               </a>
               <AppSidebar due={due} isOwner={isOwner} series={series.map(({ slug, title }) => ({ slug, title }))} />
               <div className="flex min-w-0 flex-1 flex-col">
@@ -59,14 +61,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <div className="flex min-h-14 items-center gap-2 px-4 py-1.5 md:px-6">
                     <Link
                       href="/"
-                      aria-label="Learn-a-little, go to library"
+                      aria-label={t('Learn-a-little, go to library')}
                       className="flex min-h-(--control) min-w-0 items-center rounded-lg md:hidden"
                     >
                       <Logo />
                     </Link>
-                    <SidebarTrigger size="icon" className="-ml-2 max-md:hidden" aria-label="Show or hide the menu">
+                    <SidebarTrigger size="icon" className="-ml-2 max-md:hidden" aria-label={t('Show or hide the menu')}>
                       <PanelLeft />
-                      <span aria-hidden="true" className="icon-label" data-label="Menu" />
+                      <span aria-hidden="true" className="icon-label" data-label={t('Menu')} />
                     </SidebarTrigger>
                     <Crumbs
                       series={series.map(({ slug, title, episodes }) => ({

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Play, SendHorizontal } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
@@ -48,6 +49,7 @@ export function Ask({
   episodes: { id: string; title: string }[]
   askable: Askable
 }) {
+  const t = useT()
   const [store] = useState(() => new AskedBefore(personId, series.id, deviceStorage()))
   const all = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   useEffect(() => store.open(), [store])
@@ -120,7 +122,7 @@ export function Ask({
             {/* Not disabled while waiting: that would take the focus away from it. */}
             <Button type="submit" aria-disabled={!!waitingFor || !question.trim()} className="aria-disabled:opacity-50">
               <SendHorizontal data-icon="inline-start" />
-              Ask
+              {t('Ask')}
             </Button>
           </div>
           <FormMessage>{message}</FormMessage>
@@ -213,6 +215,7 @@ function Answered({ asked, episodes }: { asked: Asked; episodes: { id: string; t
 
 /** What has to be done before someone can ask, or before every episode is part of the answers. */
 function Missing({ askable: { hasKey, episodes, transcribed, ready }, slug }: { askable: Askable; slug: string }) {
+  const t = useT()
   if (!episodes) return <p className="py-4 text-muted-foreground">Add episodes first. Then you can ask about them.</p>
   // Transcripts first, because they are made ready in the same go.
   const [why, command] =
@@ -242,7 +245,7 @@ function Missing({ askable: { hasKey, episodes, transcribed, ready }, slug }: { 
         <div className="space-y-3 pt-4">
           <p className="text-muted-foreground">{why} This changes that, on your laptop:</p>
           <code className="block rounded-lg bg-muted p-3 text-sm wrap-anywhere">{command}</code>
-          <CopyButton text={command} label="Copy command" />
+          <CopyButton text={command} label={t('Copy command')} />
         </div>
       )}
     </>

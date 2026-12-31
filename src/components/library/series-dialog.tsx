@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactElement } from 'react'
 import { FormMessage } from '@/components/form-message'
@@ -19,6 +20,7 @@ export function SeriesDialog({
   series?: { id: string; title: string; description: string }
   trigger: ReactElement
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const { save, pending, message, clear } = useSave()
   const router = useRouter()
@@ -52,13 +54,13 @@ export function SeriesDialog({
     >
       <DialogTrigger render={trigger} />
       <DialogContent>
-        <DialogTitle>{series ? 'Edit series' : 'New series'}</DialogTitle>
+        <DialogTitle>{series ? 'Edit series' : t('New series')}</DialogTitle>
         <form onSubmit={submit}>
           <FieldGroup>
             <FormMessage>{message}</FormMessage>
             <Field>
               <FieldLabel htmlFor="series-title" className="text-base font-semibold">
-                Title
+                {t('Title')}
               </FieldLabel>
               <Input id="series-title" name="title" defaultValue={series?.title} maxLength={300} required />
             </Field>
@@ -75,9 +77,9 @@ export function SeriesDialog({
               />
             </Field>
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+              <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
               <Button type="submit" disabled={pending}>
-                {pending ? 'Saving…' : series ? 'Save' : 'Create series'}
+                {pending ? t('Saving…') : series ? t('Save') : 'Create series'}
               </Button>
             </DialogFooter>
           </FieldGroup>

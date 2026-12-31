@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Volume2 } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { usePrefs } from '@/components/shell/prefs'
@@ -11,6 +12,7 @@ const canSpeak = () => 'speechSynthesis' in window
 
 /** Reads a text out in the browser's own voice. Only for those who asked for it, and only where the browser can. */
 export function ListenButton({ text, what, className }: { text: string; what: string; className?: string }) {
+  const t = useT()
   const { readAloud } = usePrefs()
   const able = useSyncExternalStore(never, canSpeak, () => false)
   if (!readAloud || !able || !text.trim()) return null
@@ -18,7 +20,7 @@ export function ListenButton({ text, what, className }: { text: string; what: st
     <Button
       variant="outline"
       className={className}
-      aria-label={`Listen to ${what}`}
+      aria-label={t('Listen to {what}', { what })}
       onClick={() => {
         // Not over the video.
         document.querySelectorAll<HTMLMediaElement>('video, audio').forEach((playing) => playing.pause())
@@ -29,7 +31,7 @@ export function ListenButton({ text, what, className }: { text: string; what: st
       }}
     >
       <Volume2 />
-      Listen
+      {t('Listen')}
     </Button>
   )
 }

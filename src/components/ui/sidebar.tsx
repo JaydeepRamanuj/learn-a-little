@@ -211,7 +211,6 @@ function SidebarTrigger({ className, onClick, children, ...props }: React.Compon
       {...props}
     >
       {children ?? <PanelLeftIcon />}
-      <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )
 }

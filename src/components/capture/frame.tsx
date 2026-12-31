@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useRef, useState } from 'react'
 import { ImageViewer } from '@/components/materials/image-viewer'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ export function Frame({
   state?: FrameState
   onRetry?: () => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   return (
@@ -26,22 +28,28 @@ export function Frame({
         ref={button}
         variant="ghost"
         className="block h-auto w-full max-w-80 overflow-hidden rounded-lg bg-stage p-0"
-        aria-label={`Open the picture at ${time}`}
+        aria-label={t('Open the picture at {time}', { time })}
         onClick={() => setOpen(true)}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- straight from storage, not through our own server */}
         <img src={url} alt="" loading="lazy" className="aspect-video size-full object-contain" />
       </Button>
       <p role="status" className="text-sm text-muted-foreground not-empty:pt-1">
-        {state?.status === 'sending' && 'Saving the picture…'}
+        {state?.status === 'sending' && t('Saving the picture…')}
         {state?.status === 'failed' && (state.message ?? 'The picture wasn’t saved.')}
       </p>
       {state?.status === 'failed' && (
         <Button variant="outline" className="mt-1" onClick={onRetry}>
-          Try again
+          {t('Try again')}
         </Button>
       )}
-      <ImageViewer title={`Picture at ${time}`} url={url} open={open} onOpenChange={setOpen} returnFocusTo={button} />
+      <ImageViewer
+        title={t('Picture at {time}', { time })}
+        url={url}
+        open={open}
+        onOpenChange={setOpen}
+        returnFocusTo={button}
+      />
     </div>
   )
 }

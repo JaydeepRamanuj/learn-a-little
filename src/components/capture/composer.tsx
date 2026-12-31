@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useSyncExternalStore, type RefObject } from 'react'
 import type { WatchSession } from '@/components/player/session'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ export function Composer({
   typing: Typing
   onSave: (at: number, body: string) => void
 }) {
+  const t = useT()
   const { text, at } = useSyncExternalStore(draft.subscribe, draft.getState, draft.getState)
   // To the second, so that this is drawn once a second and not with every picture.
   const now = useSyncExternalStore(
@@ -53,7 +55,9 @@ export function Composer({
     >
       {at !== null && (
         <div className="-mt-1 flex min-h-(--control) items-center justify-between gap-2 pl-1 text-sm">
-          <span className="font-semibold text-brand-text tabular-nums">Note at {formatTime(at)}</span>
+          <span className="font-semibold text-brand-text tabular-nums">
+            {t('Note at {time}', { time: formatTime(at) })}
+          </span>
           {Math.floor(at) !== now && (
             <Button
               variant="ghost"
@@ -62,7 +66,7 @@ export function Composer({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => draft.set({ text, at: here() })}
             >
-              Change to {formatTime(now)}
+              {t('Change to {time}', { time: formatTime(now) })}
             </Button>
           )}
         </div>
@@ -70,11 +74,11 @@ export function Composer({
       <div className="flex items-end gap-2">
         <Textarea
           ref={box}
-          aria-label="New note"
+          aria-label={t('New note')}
           rows={1}
           value={text}
           maxLength={LONGEST_TEXT}
-          placeholder={at === null ? `Note at ${formatTime(now)}` : 'Write a note'}
+          placeholder={at === null ? t('Note at {time}', { time: formatTime(now) }) : t('Write a note')}
           className="max-h-36 min-h-(--control) resize-none"
           onFocus={() => at === null && draft.set({ text, at: here() })}
           onChange={(event) => {
@@ -95,7 +99,7 @@ export function Composer({
           }}
         />
         <Button type="submit" className="px-3.5" onMouseDown={(event) => event.preventDefault()}>
-          Save
+          {t('Save')}
         </Button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useState } from 'react'
 import { FormMessage } from '@/components/form-message'
 import { Slider } from '@/components/ui/slider'
@@ -8,6 +9,7 @@ import { GOAL } from '@/lib/progress/week'
 import { saveWeeklyGoal } from '@/server/settings'
 
 export function GoalChoice({ current }: { current: number }) {
+  const t = useT()
   const [goal, setGoal] = useState(current)
   const [saved, setSaved] = useState(current)
   const { save, message } = useSave()
@@ -15,10 +17,10 @@ export function GoalChoice({ current }: { current: number }) {
     <>
       <div className="flex items-baseline justify-between gap-4">
         <p id="goal-about" className="text-muted-foreground">
-          How much you&rsquo;d like to watch
+          {t('How much you’d like to watch')}
         </p>
         <span aria-hidden="true" className="text-xl font-semibold whitespace-nowrap tabular-nums">
-          {goal} min
+          {goal} {t('min')}
         </span>
       </div>
       <Slider
@@ -45,7 +47,7 @@ export function GoalChoice({ current }: { current: number }) {
         thumbProps={{
           'aria-labelledby': 'goal',
           'aria-describedby': 'goal-about',
-          getAriaValueText: (_, value) => `${value} minutes`,
+          getAriaValueText: (_, value) => t('{value} minutes', { value }),
         }}
       />
       <FormMessage>{message}</FormMessage>

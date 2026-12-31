@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Camera } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { FormMessage } from '@/components/form-message'
@@ -14,6 +15,7 @@ import { no } from '@/server/result'
 import { saveProfile } from '@/server/settings'
 
 export function Profile({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
+  const t = useT()
   const [typed, setTyped] = useState(name)
   const saved = useRef(name)
   const file = useRef<HTMLInputElement>(null)
@@ -34,17 +36,17 @@ export function Profile({ name, email, avatar }: { name: string; email: string; 
       try {
         return await saveProfile({ avatar: await shrinkPhoto(chosen) })
       } catch (error) {
-        if (error instanceof NotAPicture) return no('This picture can’t be used. Choose a JPEG or PNG photo.')
+        if (error instanceof NotAPicture) return no(t('This picture can’t be used. Choose a JPEG or PNG photo.'))
         throw error
       }
     })
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground">Your name and photo, shown at the top</p>
+      <p className="text-muted-foreground">{t('Your name and photo, shown at the top')}</p>
       <div className="flex flex-wrap items-center gap-3">
         <Avatar className="size-18">
-          {avatar && <AvatarImage src={avatar} alt="Your photo" />}
+          {avatar && <AvatarImage src={avatar} alt={t('Your photo')} />}
           <AvatarFallback className="bg-brand-soft text-2xl font-semibold text-brand-text">
             {initials(name, email)}
           </AvatarFallback>
@@ -54,7 +56,7 @@ export function Profile({ name, email, avatar }: { name: string; email: string; 
           type="file"
           accept="image/*"
           hidden
-          aria-label="Photo file"
+          aria-label={t('Photo file')}
           onChange={(event) => {
             const chosen = event.target.files?.[0]
             if (chosen) keepPhoto(chosen)
@@ -64,11 +66,11 @@ export function Profile({ name, email, avatar }: { name: string; email: string; 
         />
         <Button variant="outline" disabled={pending} onClick={() => file.current?.click()}>
           <Camera data-icon="inline-start" />
-          {avatar ? 'Change photo' : 'Add photo'}
+          {avatar ? t('Change photo') : t('Add photo')}
         </Button>
         {avatar && (
           <Button variant="ghost" disabled={pending} onClick={() => save(() => saveProfile({ avatar: null }))}>
-            Remove photo
+            {t('Remove photo')}
           </Button>
         )}
       </div>
@@ -79,7 +81,7 @@ export function Profile({ name, email, avatar }: { name: string; email: string; 
         }}
       >
         <Field>
-          <FieldLabel htmlFor="display-name">Name</FieldLabel>
+          <FieldLabel htmlFor="display-name">{t('Name')}</FieldLabel>
           <Input
             id="display-name"
             value={typed}

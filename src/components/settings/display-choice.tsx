@@ -1,5 +1,7 @@
 'use client'
 
+import type { Phrase } from '@/lib/i18n'
+import { useT } from '@/components/shell/words'
 import { useOptimistic } from 'react'
 import { FormMessage } from '@/components/form-message'
 import { Button } from '@/components/ui/button'
@@ -7,14 +9,14 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { usePrefs } from '@/components/shell/prefs'
 import { useSave } from '@/hooks/use-save'
-import { isEasy, SIZES, withEasy, type Prefs, type Size } from '@/lib/prefs'
+import { isEasy, SIZES, withEasy, type Prefs, type Language, type Size } from '@/lib/prefs'
 import { savePrefs, saveSpeed } from '@/server/settings'
 
-const SIZE_NAMES: Record<Size, string> = { m: 'Standard', l: 'Large', xl: 'Largest' }
+const SIZE_NAMES: Record<Size, Phrase> = { m: 'Standard', l: 'Large', xl: 'Largest' }
 const SPEEDS = ['0.75', '1', '1.25', '1.5']
 
 type Flag = 'iconLabels' | 'highContrast' | 'simpleView' | 'captions' | 'readAloud' | 'keepScreenOn' | 'lessMotion'
-const FLAGS: { key: Flag; name: string; about: string }[] = [
+const FLAGS: { key: Flag; name: Phrase; about: Phrase }[] = [
   { key: 'iconLabels', name: 'Words on buttons', about: 'Show a name beside every icon' },
   { key: 'highContrast', name: 'Stronger contrast', about: 'Darker lines and grey text' },
   { key: 'simpleView', name: 'Simple view', about: 'Only what you need to watch, take notes and review' },
@@ -26,6 +28,7 @@ const FLAGS: { key: Flag; name: string; about: string }[] = [
 
 /** How the app looks and behaves for this person, on every device. Each choice applies at once. */
 export function DisplayChoice({ speed }: { speed: number }) {
+  const t = useT()
   // The settings as the server has them, and what was just chosen while it is being saved. A failed save goes back.
   const [prefs, choose] = useOptimistic(usePrefs(), (now: Prefs, change: Partial<Prefs>) => ({ ...now, ...change }))
   const [rate, chooseRate] = useOptimistic(speed)
@@ -39,40 +42,58 @@ export function DisplayChoice({ speed }: { speed: number }) {
 
   return (
     <div className="flex flex-col">
-      <p className="mb-3 text-muted-foreground">Kept for you, on every device you sign in on</p>
+      <p className="mb-3 text-muted-foreground">{t('Kept for you, on every device you sign in on')}</p>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-soft p-3">
         <p className="min-w-52 flex-1">
-          <span className="block font-semibold">Easy mode</span>
-          <span className="text-sm">Large text and buttons, words on icons, captions, read aloud, simple view</span>
+          <span className="block font-semibold">{t('Easy mode')}</span>
+          <span className="text-sm">
+            {t('Large text and buttons, words on icons, captions, read aloud, simple view')}
+          </span>
         </p>
-        <Button onClick={() => keep(withEasy(prefs, !easy))} aria-label={`Turn ${easy ? 'off' : 'on'} easy mode`}>
-          {easy ? 'Turn off' : 'Turn on'}
+        <Button
+          onClick={() => keep(withEasy(prefs, !easy))}
+          aria-label={t(easy ? 'Turn off easy mode' : 'Turn on easy mode')}
+        >
+          {easy ? t('Turn off') : t('Turn on')}
         </Button>
       </div>
-      <Row name="Text size" about="All words in the app">
+      <Row name={t('Language')} about={t('The words on buttons and screens')}>
+        {/* Each language by its own name, whichever one is showing. */}
         <Choice
-          label="Text size"
+          label={t('Language')}
+          value={prefs.language}
+          options={[
+            ['en', 'English'],
+            ['hi', 'हिन्दी'],
+            ['gu', 'ગુજરાતી'],
+          ]}
+          onChoose={(language) => keep({ language: language as Language })}
+        />
+      </Row>
+      <Row name={t('Text size')} about={t('All words in the app')}>
+        <Choice
+          label={t('Text size')}
           value={prefs.textSize}
-          options={SIZES.map((size) => [size, SIZE_NAMES[size]])}
+          options={SIZES.map((size) => [size, t(SIZE_NAMES[size])])}
           onChoose={(textSize) => keep({ textSize: textSize as Size })}
         />
       </Row>
-      <Row name="Button size" about="Buttons, switches and the video timeline">
+      <Row name={t('Button size')} about={t('Buttons, switches and the video timeline')}>
         <Choice
-          label="Button size"
+          label={t('Button size')}
           value={prefs.controlSize}
-          options={SIZES.map((size) => [size, SIZE_NAMES[size]])}
+          options={SIZES.map((size) => [size, t(SIZE_NAMES[size])])}
           onChoose={(controlSize) => keep({ controlSize: controlSize as Size })}
         />
       </Row>
       {FLAGS.map(({ key, name, about }) => (
-        <Row key={key} name={name} about={about}>
-          <Switch aria-label={name} checked={prefs[key]} onCheckedChange={(on) => keep({ [key]: on })} />
+        <Row key={key} name={t(name)} about={t(about)}>
+          <Switch aria-label={t(name)} checked={prefs[key]} onCheckedChange={(on) => keep({ [key]: on })} />
         </Row>
       ))}
-      <Row name="Video speed" about="How fast every episode starts">
+      <Row name={t('Video speed')} about={t('How fast every episode starts')}>
         <Choice
-          label="Video speed"
+          label={t('Video speed')}
           value={String(rate)}
           options={SPEEDS.map((one) => [one, `${one}×`])}
           onChoose={(wanted) =>

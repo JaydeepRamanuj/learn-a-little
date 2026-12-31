@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { FormMessage } from '@/components/form-message'
@@ -45,6 +46,7 @@ export function EditTagsDialog({
 }
 
 function TagRow({ tag, onGone }: { tag: UsedTag; onGone: () => void }) {
+  const t = useT()
   const [renaming, setRenaming] = useState(false)
   const pencil = useRef<HTMLButtonElement>(null)
   const { save, pending, message, clear } = useSave()
@@ -80,10 +82,10 @@ function TagRow({ tag, onGone }: { tag: UsedTag; onGone: () => void }) {
             className="flex-1 max-sm:basis-full"
           />
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving…' : 'Save'}
+            {pending ? t('Saving…') : t('Save')}
           </Button>
           <Button type="button" variant="outline" onClick={close}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </form>
         <div className="not-empty:pt-2">
@@ -106,13 +108,13 @@ function TagRow({ tag, onGone }: { tag: UsedTag; onGone: () => void }) {
         onClick={() => setRenaming(true)}
       >
         <Pencil />
-        <span aria-hidden="true" className="icon-label" data-label="Rename" />
+        <span aria-hidden="true" className="icon-label" data-label={t('Rename')} />
       </Button>
       <DeleteDialog
         trigger={
           <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label={`Delete ${tag.name}`}>
             <Trash2 />
-            <span aria-hidden="true" className="icon-label" data-label="Delete" />
+            <span aria-hidden="true" className="icon-label" data-label={t('Delete')} />
           </Button>
         }
         title={`Delete “${tag.name}”?`}
@@ -123,7 +125,7 @@ function TagRow({ tag, onGone }: { tag: UsedTag; onGone: () => void }) {
         {tag.episodes === 0
           ? 'No episode uses it.'
           : `${tag.episodes === 1 ? '1 episode uses it and loses' : `${tag.episodes} episodes use it and lose`} the tag. The ${tag.episodes === 1 ? 'episode itself stays' : 'episodes themselves stay'}.`}{' '}
-        This can&apos;t be undone.
+        {t("This can't be undone.")}
       </DeleteDialog>
     </li>
   )

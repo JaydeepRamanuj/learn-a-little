@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { format, parseISO } from 'date-fns'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -20,6 +21,7 @@ export function DatePicker({
   value: string
   onChange: (value: string) => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const popup = useRef<HTMLDivElement>(null)
   const day = value ? parseISO(value) : undefined
@@ -60,7 +62,7 @@ export function DatePicker({
         />
         {value && (
           <Button type="button" variant="ghost" onClick={() => choose('')}>
-            Clear the day
+            {t('Clear the day')}
           </Button>
         )}
       </PopoverContent>

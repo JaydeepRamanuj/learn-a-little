@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Camera, CircleHelp, ChevronDown, LogOut, Settings, SunMoon } from 'lucide-react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
@@ -20,6 +21,7 @@ import { initials } from '@/lib/prefs'
 
 /** Who is signed in, and what is theirs to do. */
 export function UserMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
+  const t = useT()
   const { resolvedTheme, setTheme } = useTheme()
   const trigger = useRef<HTMLButtonElement>(null)
   const { press, busy, dialog } = useSignOut(trigger)
@@ -32,7 +34,7 @@ export function UserMenu({ name, email, avatar }: { name: string; email: string;
               ref={trigger}
               variant="ghost"
               className="max-md:w-(--control) max-md:px-0"
-              aria-label="Your account"
+              aria-label={t('Your account')}
             />
           }
         >
@@ -55,24 +57,24 @@ export function UserMenu({ name, email, avatar }: { name: string; email: string;
           <DropdownMenuSeparator />
           <DropdownMenuItem render={<Link href="/settings#profile" />}>
             <Camera aria-hidden="true" />
-            {avatar ? 'Change photo' : 'Add photo'}
+            {avatar ? t('Change photo') : t('Add photo')}
           </DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/settings" />}>
             <Settings aria-hidden="true" />
-            Settings
+            {t('Settings')}
           </DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/how-to" />}>
             <CircleHelp aria-hidden="true" />
-            How to use
+            {t('How to use')}
           </DropdownMenuItem>
           {/* On a laptop the switch has a button of its own. */}
           <DropdownMenuItem className="md:hidden" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
             <SunMoon aria-hidden="true" />
-            Switch light or dark theme
+            {t('Switch light or dark theme')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={busy} onClick={press}>
             <LogOut aria-hidden="true" />
-            Sign out
+            {t('Sign out')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

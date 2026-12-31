@@ -1,12 +1,14 @@
 'use client'
 
+import type { T } from '@/lib/i18n'
+import { useT } from '@/components/shell/words'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { SKIP_SECONDS } from './shortcuts'
 
-const LIST: [keys: string[], does: string][] = [
+const list = (t: T): [keys: string[], does: string][] => [
   [['Space'], 'Play or pause'],
-  [['←', '→'], `Back or forward ${SKIP_SECONDS} seconds`],
+  [['←', '→'], t('Back or forward {seconds} seconds', { seconds: SKIP_SECONDS })],
   [['<', '>'], 'Slower or faster'],
   [['N'], 'Write a note'],
   [['F'], 'Save this picture to your notes'],
@@ -25,23 +27,26 @@ export function ShortcutsDialog({
   /** There is no picture to save then. */
   audio: boolean
 }) {
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DialogTitle>Keyboard shortcuts</DialogTitle>
+        <DialogTitle>{t('Keyboard shortcuts')}</DialogTitle>
         <dl className="divide-y">
-          {LIST.filter(([keys]) => !audio || keys[0] !== 'F').map(([keys, does]) => (
-            <div key={does} className="flex min-h-12 items-center justify-between gap-4">
-              <dt>{does}</dt>
-              <dd className="flex gap-1.5">
-                {keys.map((key) => (
-                  <Kbd key={key} className="h-8 min-w-8 rounded-md px-2 text-base text-foreground">
-                    {key}
-                  </Kbd>
-                ))}
-              </dd>
-            </div>
-          ))}
+          {list(t)
+            .filter(([keys]) => !audio || keys[0] !== 'F')
+            .map(([keys, does]) => (
+              <div key={does} className="flex min-h-12 items-center justify-between gap-4">
+                <dt>{does}</dt>
+                <dd className="flex gap-1.5">
+                  {keys.map((key) => (
+                    <Kbd key={key} className="h-8 min-w-8 rounded-md px-2 text-base text-foreground">
+                      {key}
+                    </Kbd>
+                  ))}
+                </dd>
+              </div>
+            ))}
         </dl>
       </DialogContent>
     </Dialog>

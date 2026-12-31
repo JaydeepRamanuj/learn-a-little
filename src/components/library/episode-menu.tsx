@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { CircleX, Download, Ellipsis, Info, Pencil, Tags, Trash2 } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import { toast } from 'sonner'
@@ -46,6 +47,7 @@ export function EpisodeMenu({
   /** People who were invited may have notes in it. */
   othersToo: boolean
 }) {
+  const t = useT()
   const { downloads } = useDevice()
   const download = useDownload(episode.id)
   const [dialog, setDialog] = useState<'download' | 'rename' | 'tags' | 'origin' | 'delete'>()
@@ -66,36 +68,36 @@ export function EpisodeMenu({
               variant="ghost"
               size="icon"
               className="text-muted-foreground"
-              aria-label={`More for ${episode.title}`}
+              aria-label={t('More for {title}', { title: episode.title })}
             />
           }
         >
           <Ellipsis />
-          <span aria-hidden="true" className="icon-label" data-label="More" />
+          <span aria-hidden="true" className="icon-label" data-label={t('More')} />
         </DropdownMenuTrigger>
         {/* The box for tags takes the focus itself. */}
         <DropdownMenuContent align="end" finalFocus={dialog === 'tags' ? false : undefined}>
           {!download || download.status === 'failed' || download.status === 'lost' ? (
             <DropdownMenuItem onClick={() => setDialog('download')}>
               <Download />
-              Download
+              {t('Download')}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem
               onClick={async () => {
                 await downloads.remove(episode.id)
-                toast('Download removed')
+                toast(t('Download removed'))
               }}
             >
               <CircleX />
-              Remove download
+              {t('Remove download')}
             </DropdownMenuItem>
           )}
           {mayChange && (
             <>
               <DropdownMenuItem onClick={() => setDialog('rename')}>
                 <Pencil />
-                Rename
+                {t('Rename')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
@@ -104,15 +106,15 @@ export function EpisodeMenu({
                 }}
               >
                 <Tags />
-                Tags
+                {t('Tags')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setDialog('origin')}>
                 <Info />
-                Where this came from
+                {t('Where this came from')}
               </DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onClick={() => setDialog('delete')}>
                 <Trash2 />
-                Delete
+                {t('Delete')}
               </DropdownMenuItem>
             </>
           )}
@@ -145,8 +147,10 @@ export function EpisodeMenu({
               document.getElementById('main')?.focus()
             }}
           >
-            Its file, its materials, your progress, your notes and where it came from are deleted too.
-            {othersToo && ' So are the notes of the people you invited.'} This can&apos;t be undone.
+            {t(
+              'Its episode is deleted too, with the file, its materials, your progress, your notes and where it came from.',
+            )}
+            {othersToo && ` ${t('So are the notes of the people you invited.')}`} {t("This can't be undone.")}
           </DeleteDialog>
         </>
       )}
@@ -155,6 +159,7 @@ export function EpisodeMenu({
 }
 
 function RenameDialog({ episode, open, onOpenChange, returnFocusTo }: DialogProps) {
+  const t = useT()
   const { save, pending, message, clear } = useSave()
   return (
     <Dialog
@@ -165,7 +170,7 @@ function RenameDialog({ episode, open, onOpenChange, returnFocusTo }: DialogProp
       }}
     >
       <DialogContent finalFocus={returnFocusTo}>
-        <DialogTitle>Rename episode</DialogTitle>
+        <DialogTitle>{t('Rename episode')}</DialogTitle>
         <form
           onSubmit={(event) => {
             event.preventDefault()
@@ -180,14 +185,14 @@ function RenameDialog({ episode, open, onOpenChange, returnFocusTo }: DialogProp
             <FormMessage>{message}</FormMessage>
             <Field>
               <FieldLabel htmlFor="episode-title" className="text-base font-semibold">
-                Title
+                {t('Title')}
               </FieldLabel>
               <Input id="episode-title" name="title" defaultValue={episode.title} maxLength={300} required />
             </Field>
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+              <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
               <Button type="submit" disabled={pending}>
-                {pending ? 'Saving…' : 'Save'}
+                {pending ? t('Saving…') : t('Save')}
               </Button>
             </DialogFooter>
           </FieldGroup>

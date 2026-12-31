@@ -1,3 +1,4 @@
+import type { T } from '@/lib/i18n'
 import { Play } from 'lucide-react'
 import Link from 'next/link'
 import { Drawing } from '@/components/library/drawing'
@@ -10,11 +11,14 @@ import type { SeriesSummary } from '@/server/library'
 
 /** The one thing to do next, in one tap. */
 export function ContinueWatching({
+  t,
   series,
   episode,
   number,
   captured,
 }: {
+  t: T
+
   series: SeriesSummary
   episode: SeriesSummary['episodes'][number]
   number: number
@@ -51,7 +55,7 @@ export function ContinueWatching({
       </Link>
       <div className="min-w-0 self-center p-4 md:p-6">
         <p className="wrap-anywhere text-muted-foreground">
-          {series.title}, episode {number}
+          {t('{series}, episode {number}', { series: series.title, number })}
         </p>
         <h2 id="continue" className="mt-2 mb-3.5 text-[clamp(1.875rem,5vw,2.75rem)] wrap-anywhere">
           {title}
@@ -62,16 +66,16 @@ export function ContinueWatching({
         </p>
         {lastNote && (
           <p className="mt-4.5 line-clamp-3 wrap-anywhere">
-            <span className="text-muted-foreground">Your last note:</span> {plainText(lastNote.body)}
+            <span className="text-muted-foreground">{t('Your last note:')}</span> {plainText(lastNote.body)}
           </p>
         )}
         <div className="mt-5 flex flex-wrap gap-2.5">
           <Link href={address} className={buttonVariants({ size: 'lg' })}>
             <Play data-icon="inline-start" className="fill-current" />
-            {started ? 'Resume' : 'Start'}
+            {started ? t('Resume') : t('Start')}
           </Link>
           <Link href={`/series/${series.slug}`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
-            All episodes
+            {t('All episodes')}
           </Link>
         </div>
       </div>

@@ -1,5 +1,7 @@
 'use client'
 
+import type { Phrase, T } from '@/lib/i18n'
+import { useT } from '@/components/shell/words'
 import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -11,7 +13,7 @@ export interface CrumbSeries {
   episodes: string[]
 }
 
-const SCREENS: Record<string, string> = {
+const SCREENS: Record<string, Phrase> = {
   '/': 'Library',
   '/review': 'Review',
   '/settings': 'Settings',
@@ -19,25 +21,30 @@ const SCREENS: Record<string, string> = {
 }
 
 /** Where this page is, from the library down. The last part is this page. */
-function crumbsFor(path: string, series: CrumbSeries[]): { label: string; href?: string }[] {
-  if (SCREENS[path]) return [{ label: SCREENS[path] }]
+function crumbsFor(t: T, path: string, series: CrumbSeries[]): { label: string; href?: string }[] {
+  if (SCREENS[path]) return [{ label: t(SCREENS[path]) }]
   const [, kind, id] = path.split('/')
   const inside =
     kind === 'series' ? series.find((one) => one.slug === id) : series.find((one) => one.episodes.includes(id!))
   if (!inside) return []
-  const library = { label: 'Library', href: '/' }
+  const library = { label: t('Library'), href: '/' }
   if (kind === 'series') return [library, { label: inside.title }]
   return [
     library,
     { label: inside.title, href: `/series/${inside.slug}` },
-    { label: `${kind === 'quiz' ? 'Quiz, episode' : 'Episode'} ${inside.episodes.indexOf(id!) + 1}` },
+    {
+      label: t(kind === 'quiz' ? 'Quiz, episode {number}' : 'Episode {number}', {
+        number: inside.episodes.indexOf(id!) + 1,
+      }),
+    },
   ]
 }
 
 export function Crumbs({ series }: { series: CrumbSeries[] }) {
-  const crumbs = crumbsFor(usePathname(), series)
+  const t = useT()
+  const crumbs = crumbsFor(t, usePathname(), series)
   return (
-    <nav aria-label="Breadcrumb" className="min-w-0 max-md:hidden">
+    <nav aria-label={t('Breadcrumb')} className="min-w-0 max-md:hidden">
       <ol className="flex items-center gap-1.5 text-muted-foreground">
         {crumbs.map(({ label, href }, index) => (
           <Fragment key={index}>

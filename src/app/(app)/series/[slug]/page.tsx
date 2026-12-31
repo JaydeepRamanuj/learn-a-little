@@ -1,3 +1,5 @@
+import type { T } from '@/lib/i18n'
+import { getT } from '@/server/words'
 import { ChevronLeft, Download, Pencil, Play, Trash2 } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -34,6 +36,7 @@ export async function generateMetadata({ params }: PageProps<'/series/[slug]'>):
 }
 
 export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>) {
+  const t = await getT()
   const person = await requirePerson()
   const [series, tags] = await Promise.all([params.then(({ slug }) => seriesFor(slug)), listTags()])
   if (!series) notFound()
@@ -45,11 +48,16 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
   const what =
     episodes.length === 0
       ? series.materials.length
-        ? 'It has no episodes yet. Its materials are deleted too.'
-        : 'It has no episodes yet.'
+        ? t('It has no episodes yet. Its materials are deleted too.')
+        : t('It has no episodes yet.')
       : episodes.length === 1
-        ? 'Its episode is deleted too, with the file, its materials, your progress, your notes and where it came from.'
-        : `Its ${episodes.length} episodes are deleted too, with their files, the materials, your progress, your notes and where they came from.`
+        ? t(
+            'Its episode is deleted too, with the file, its materials, your progress, your notes and where it came from.',
+          )
+        : t(
+            'Its {count} episodes are deleted too, with their files, the materials, your progress, your notes and where they came from.',
+            { count: episodes.length },
+          )
   return (
     <>
       <Link
@@ -57,7 +65,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
         className="-mt-3.5 mb-2 -ml-1 inline-flex min-h-(--control) items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-5" aria-hidden="true" />
-        Library
+        {t('Library')}
       </Link>
       <div className="mb-6 grid items-center gap-4.5 md:mb-8 md:grid-cols-[18.75rem_minmax(0,1fr)] md:gap-8">
         <div className="aspect-16/8 overflow-hidden rounded-2xl md:aspect-16/10">
@@ -75,7 +83,9 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
               <>
                 <Link href={`/watch/${next.id}`} className={buttonVariants()}>
                   <Play data-icon="inline-start" className="fill-current" />
-                  {next.position > 0 && !next.finished ? 'Resume' : 'Play'} episode {episodes.indexOf(next) + 1}
+                  {t(next.position > 0 && !next.finished ? 'Resume episode {number}' : 'Play episode {number}', {
+                    number: episodes.indexOf(next) + 1,
+                  })}
                 </Link>
                 {isOwn && <AddEpisodesButton variant="outline" />}
               </>
@@ -91,7 +101,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
               className={cn(buttonVariants({ variant: 'outline' }), 'simple-hide')}
             >
               <Download data-icon="inline-start" />
-              Export notes
+              {t('Export notes')}
             </a>
             {isOwn && (
               <>
@@ -100,7 +110,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                   trigger={
                     <Button variant="outline">
                       <Pencil data-icon="inline-start" className="max-sm:hidden" />
-                      Edit
+                      {t('Edit')}
                     </Button>
                   }
                 />
@@ -108,15 +118,15 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                   trigger={
                     <Button variant="outline">
                       <Trash2 data-icon="inline-start" className="max-sm:hidden" />
-                      Delete
+                      {t('Delete')}
                     </Button>
                   }
-                  title={`Delete “${series.title}”?`}
-                  action="Delete series"
+                  title={t('Delete “{title}”?', { title: series.title })}
+                  action={t('Delete series')}
                   onDelete={deleteSeries.bind(null, series.id)}
                 >
                   {what}
-                  {othersToo && ' So are the notes of the people you invited.'} This can&apos;t be undone.
+                  {othersToo && ` ${t('So are the notes of the people you invited.')}`} {t("This can't be undone.")}
                 </DeleteDialog>
               </>
             )}
@@ -137,11 +147,11 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
         {episodes.length === 0 ? (
           <Empty className="py-12">
             <EmptyHeader>
-              <EmptyTitle className="text-xl font-semibold">No episodes yet</EmptyTitle>
+              <EmptyTitle className="text-xl font-semibold">{t('No episodes yet')}</EmptyTitle>
               <EmptyDescription className="text-base">
                 {isOwn
-                  ? 'Add videos or audio from this device. Several at once is fine.'
-                  : 'They will be here when the owner adds them.'}
+                  ? t('Add videos or audio from this device. Several at once is fine.')
+                  : t('They will be here when the owner adds them.')}
               </EmptyDescription>
             </EmptyHeader>
             {isOwn && (
@@ -163,6 +173,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
               <ol className="divide-y rounded-xl border bg-card px-3 md:px-4">
                 {episodes.map((episode, index) => (
                   <EpisodeRow
+                    t={t}
                     key={episode.id}
                     episode={episode}
                     number={index + 1}
@@ -182,6 +193,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
 }
 
 function EpisodeRow({
+  t,
   episode,
   number,
   alone,
@@ -189,6 +201,8 @@ function EpisodeRow({
   mayChange,
   othersToo,
 }: {
+  t: T
+
   episode: EpisodeSummary
   number: number
   alone: boolean
@@ -228,7 +242,11 @@ function EpisodeRow({
           {number}. {title}
         </Link>
         <p className="-mt-2 text-sm text-muted-foreground tabular-nums">
-          {finished ? 'Finished' : position > 0 ? `${formatTime(duration - position)} left` : formatTime(duration)}
+          {finished
+            ? t('Finished')
+            : position > 0
+              ? t('{time} left', { time: formatTime(duration - position) })
+              : formatTime(duration)}
         </p>
         <TagList tags={tags} />
         <DownloadStatus id={id} />

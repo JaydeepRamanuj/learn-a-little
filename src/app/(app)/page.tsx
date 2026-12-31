@@ -1,3 +1,5 @@
+import type { T } from '@/lib/i18n'
+import { getT } from '@/server/words'
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { rewatchFrom } from '@/lib/capture/items'
@@ -23,6 +25,7 @@ import { reorderSeries } from '@/server/series'
 import { secondsThisWeek } from '@/server/week'
 
 export default async function LibraryPage() {
+  const t = await getT()
   const person = await requirePerson()
   const [series, isOwner] = await Promise.all([listSeries(), isAppOwner()])
   const next = continueWatching(series)
@@ -44,7 +47,7 @@ export default async function LibraryPage() {
           className={cn(series.length && 'max-sm:w-(--control) max-sm:px-0 max-sm:has-data-[icon=inline-start]:pl-0')}
         >
           <Plus data-icon="inline-start" />
-          <span className={cn(series.length && 'max-sm:sr-only')}>New series</span>
+          <span className={cn(series.length && 'max-sm:sr-only')}>{t('New series')}</span>
         </Button>
       }
     />
@@ -53,10 +56,11 @@ export default async function LibraryPage() {
   return (
     <>
       {/* What to continue with says enough to the eye. */}
-      <h1 className={next ? 'sr-only' : 'mb-6'}>Library</h1>
-      {next && <ContinueWatching {...next} captured={captured} />}
+      <h1 className={next ? 'sr-only' : 'mb-6'}>{t('Library')}</h1>
+      {next && <ContinueWatching t={t} {...next} captured={captured} />}
       {episodes.length > 0 && (
         <Numbers
+          t={t}
           due={isOwner ? due.length : null}
           unclear={unclearTotal}
           seconds={week}
@@ -67,8 +71,8 @@ export default async function LibraryPage() {
       )}
       {episodes.length > 0 && (
         <div className={cn('mb-9 grid gap-3.5 md:mb-13 md:gap-5', isOwner && 'md:grid-cols-2')}>
-          {isOwner && <DueForReview questions={due} nextDueOn={dueNext} today={day} />}
-          <StillUnclear moments={unclear} />
+          {isOwner && <DueForReview t={t} questions={due} nextDueOn={dueNext} today={day} />}
+          <StillUnclear t={t} moments={unclear} />
         </div>
       )}
       {series.length === 0 ? (
@@ -77,11 +81,13 @@ export default async function LibraryPage() {
             <EmptyMedia>
               <LogoMark className="h-12 w-16" />
             </EmptyMedia>
-            <EmptyTitle className="text-xl font-semibold">Your library is empty</EmptyTitle>
+            <EmptyTitle className="text-xl font-semibold">{t('Your library is empty')}</EmptyTitle>
             <EmptyDescription className="text-base">
               {isOwner
-                ? 'Make a series, then add its episodes. They will be here, ready to continue where you stopped.'
-                : 'Nothing is shared with you right now. When someone invites you to a series, open the link they send.'}
+                ? t('Make a series, then add its episodes. They will be here, ready to continue where you stopped.')
+                : t(
+                    'Nothing is shared with you right now. When someone invites you to a series, open the link they send.',
+                  )}
             </EmptyDescription>
           </EmptyHeader>
           {newSeries && <EmptyContent>{newSeries}</EmptyContent>}
@@ -89,7 +95,7 @@ export default async function LibraryPage() {
       ) : (
         <section aria-labelledby="your-series">
           <Reorderable
-            heading={<h2 id="your-series">{isOwner ? 'Your series' : 'Shared with you'}</h2>}
+            heading={<h2 id="your-series">{isOwner ? t('Your series') : t('Shared with you')}</h2>}
             action={newSeries}
             items={series.filter(({ isOwn }) => isOwn).map(({ id, title }) => ({ id, title }))}
             save={reorderSeries}
@@ -97,7 +103,7 @@ export default async function LibraryPage() {
             <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">
               {series.map((one) => (
                 <li key={one.id}>
-                  <SeriesCard series={one} />
+                  <SeriesCard t={t} series={one} />
                 </li>
               ))}
             </ul>
@@ -108,13 +114,13 @@ export default async function LibraryPage() {
   )
 }
 
-function StillUnclear({ moments }: { moments: UnclearMoment[] }) {
+function StillUnclear({ t, moments }: { t: T; moments: UnclearMoment[] }) {
   return (
     <section aria-labelledby="still-unclear">
       <Card className="h-full text-base [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(4.5)]">
         <CardContent>
           <div className="mb-1.5 flex min-h-(--control) items-center">
-            <h2 id="still-unclear">Still unclear</h2>
+            <h2 id="still-unclear">{t('Still unclear')}</h2>
           </div>
           {moments.length ? (
             <ul className="divide-y">
@@ -129,7 +135,7 @@ function StillUnclear({ moments }: { moments: UnclearMoment[] }) {
                     </span>
                     <span className="min-w-0 wrap-anywhere">
                       <span className="line-clamp-2 leading-snug font-medium group-hover:text-brand-text">
-                        {reason || 'No reason added'}
+                        {reason || t('No reason added')}
                       </span>
                       <span className="line-clamp-2 text-sm text-muted-foreground">{episodeTitle}</span>
                     </span>
@@ -139,7 +145,7 @@ function StillUnclear({ moments }: { moments: UnclearMoment[] }) {
             </ul>
           ) : (
             <p className="py-2.5 text-muted-foreground">
-              Nothing marked. Tap “Didn&apos;t get this” while watching to save a moment.
+              {t("Nothing marked. Tap “Didn't get this” while watching to save a moment.")}
             </p>
           )}
         </CardContent>
@@ -148,15 +154,17 @@ function StillUnclear({ moments }: { moments: UnclearMoment[] }) {
   )
 }
 
-function countOf({ episodes, onlyAudio }: SeriesSummary) {
+function countOf(t: T, { episodes, onlyAudio }: SeriesSummary) {
   const count = episodes.length
-  if (!count) return 'No episodes yet'
+  if (!count) return t('No episodes yet')
   const finished = episodes.filter((episode) => episode.finished).length
-  const what = onlyAudio ? (count === 1 ? 'audio part' : 'audio parts') : count === 1 ? 'episode' : 'episodes'
-  return `${count} ${what}${finished ? `, ${finished} finished` : ''}`
+  const one = onlyAudio ? t('1 audio part') : t('1 episode')
+  const many = onlyAudio ? t('{count} audio parts', { count }) : t('{count} episodes', { count })
+  const what = count === 1 ? one : many
+  return finished ? t('{what}, {count} finished', { what, count: finished }) : what
 }
 
-function SeriesCard({ series }: { series: SeriesSummary }) {
+function SeriesCard({ t, series }: { t: T; series: SeriesSummary }) {
   const progress = seriesProgress(series.episodes)
   return (
     <Link
@@ -168,9 +176,13 @@ function SeriesCard({ series }: { series: SeriesSummary }) {
       </div>
       <div className="md:p-4">
         <h3 className="mb-0.75 line-clamp-3 text-xl wrap-anywhere">{series.title}</h3>
-        <p className="text-sm text-muted-foreground">{countOf(series)}</p>
+        <p className="text-sm text-muted-foreground">{countOf(t, series)}</p>
         {progress !== null && (
-          <Progress value={Math.round(progress * 100)} aria-label={`Progress in ${series.title}`} className="mt-2.75" />
+          <Progress
+            value={Math.round(progress * 100)}
+            aria-label={t('Progress in {title}', { title: series.title })}
+            className="mt-2.75"
+          />
         )}
       </div>
     </Link>

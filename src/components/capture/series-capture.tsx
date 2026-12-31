@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useRouter } from 'next/navigation'
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Ask } from '@/components/ask/ask'
@@ -45,6 +46,7 @@ export function SeriesTabs({
   /** The list of episodes. */
   children: React.ReactNode
 }) {
+  const t = useT()
   const router = useRouter()
   const [store] = useState(
     () =>
@@ -86,11 +88,21 @@ export function SeriesTabs({
     <CapturedInSeries value={all}>
       <Tabs value={tab} onValueChange={(next) => setTab(String(next))}>
         <TabsList variant="line">
-          <TabsTrigger value="episodes">Episodes {count(episodes.length)}</TabsTrigger>
-          <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
-          <TabsTrigger value="unclear">Unclear {count(marks.filter((mark) => !mark.cleared).length)}</TabsTrigger>
-          {!simpleView && <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>}
-          {askable && !simpleView && <TabsTrigger value="ask">Ask</TabsTrigger>}
+          <TabsTrigger value="episodes">
+            {t('Episodes')} {count(episodes.length)}
+          </TabsTrigger>
+          <TabsTrigger value="notes">
+            {t('Notes')} {count(notes.length)}
+          </TabsTrigger>
+          <TabsTrigger value="unclear">
+            {t('Unclear')} {count(marks.filter((mark) => !mark.cleared).length)}
+          </TabsTrigger>
+          {!simpleView && (
+            <TabsTrigger value="materials">
+              {t('Materials')} {count(materials.length)}
+            </TabsTrigger>
+          )}
+          {askable && !simpleView && <TabsTrigger value="ask">{t('Ask')}</TabsTrigger>}
         </TabsList>
         <TabsContent value="episodes">{children}</TabsContent>
         <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className="max-w-190">
@@ -112,15 +124,15 @@ export function SeriesTabs({
             })
           ) : (
             <p className="py-4 text-muted-foreground">
-              No notes yet. Open an episode and write one while you watch
-              <span className="pointer-coarse:hidden">: press N</span>.
+              {t('No notes yet. Open an episode and write one while you watch')}
+              <span className="pointer-coarse:hidden">{t(': press N')}</span>.
             </p>
           )}
         </TabsContent>
         <TabsContent ref={tab === 'unclear' ? pane : undefined} value="unclear" className="max-w-190">
           <MarkList
             marks={marks}
-            empty="Nothing unclear in this series."
+            empty={t('Nothing unclear in this series.')}
             titles={titles}
             explaining={explaining}
             onExplain={setExplaining}

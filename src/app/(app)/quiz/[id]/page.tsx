@@ -1,3 +1,4 @@
+import { getT } from '@/server/words'
 import { ChevronLeft } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -17,6 +18,7 @@ export async function generateMetadata({ params }: PageProps<'/quiz/[id]'>): Pro
 }
 
 export default async function QuizPage({ params }: PageProps<'/quiz/[id]'>) {
+  const t = await getT()
   await requirePerson()
   // Quizzes are written from the owner's own notes, for the owner.
   if (!(await isAppOwner())) notFound()
@@ -31,7 +33,7 @@ export default async function QuizPage({ params }: PageProps<'/quiz/[id]'>) {
         className="-mt-3.5 mb-3 -ml-1 inline-flex min-h-(--control) items-center gap-1.5 rounded-lg px-1.5 font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-5" aria-hidden="true" />
-        Back to the episode
+        {t('Back to the episode')}
       </Link>
       <Round
         key={id}
@@ -41,12 +43,12 @@ export default async function QuizPage({ params }: PageProps<'/quiz/[id]'>) {
         back={{ href: '/', label: 'Go to the library' }}
         empty={
           <div className="mx-auto max-w-170">
-            <h1 className="mb-4">No quiz yet</h1>
+            <h1 className="mb-4">{t('No quiz yet')}</h1>
             <p className="mb-5.5 text-muted-foreground">
-              Claude can write one from the transcript and your notes. Settings shows how to ask.
+              {t('Claude can write one from the transcript and your notes. Settings shows how to ask.')}
             </p>
             <Link href="/settings#claude" className={buttonVariants()}>
-              Open settings
+              {t('Open settings')}
             </Link>
           </div>
         }

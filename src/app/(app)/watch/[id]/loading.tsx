@@ -1,10 +1,14 @@
+'use client'
+
+import { useT } from '@/components/shell/words'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export default function Loading() {
+  const t = useT()
   return (
     <div
       role="status"
-      aria-label="Loading"
+      aria-label={t('Loading')}
       data-watching=""
       className="mx-auto md:max-w-[max(32rem,calc((100dvh-15.5rem)*16/9))]"
     >

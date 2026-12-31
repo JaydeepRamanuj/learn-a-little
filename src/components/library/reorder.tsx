@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import {
   closestCenter,
   DndContext,
@@ -47,6 +48,7 @@ export function Reorderable({
   save: (ids: string[]) => Promise<Result>
   children: ReactNode
 }) {
+  const t = useT()
   const [ordering, setOrdering] = useState(false)
   const canOrder = items.length > 1
   return (
@@ -57,7 +59,7 @@ export function Reorderable({
           {canOrder && (
             <Button variant="ghost" className="text-brand-text" onClick={() => setOrdering(!ordering)}>
               {ordering ? <Check data-icon="inline-start" /> : <ArrowUpDown data-icon="inline-start" />}
-              {ordering ? 'Done' : 'Change order'}
+              {ordering ? t('Done') : 'Change order'}
             </Button>
           )}
           {action}
@@ -71,6 +73,7 @@ export function Reorderable({
 function SortableList({ items, save }: { items: Item[]; save: (ids: string[]) => Promise<Result> }) {
   // Shows the new order at once, and falls back to the saved one by itself when saving fails.
   const [shown, setShown] = useOptimistic(items)
+  const t = useT()
   const [, startTransition] = useTransition()
   const sensors = useSensors(
     useSensor(MouseSensor),
@@ -101,8 +104,11 @@ function SortableList({ items, save }: { items: Item[]; save: (ids: string[]) =>
   return (
     <>
       <p className="mb-3 text-sm text-muted-foreground">
-        Drag by the handle.
-        <span className="max-md:hidden"> With a keyboard: Space to pick up, arrow keys to move, Space to drop.</span>
+        {t('Drag by the handle.')}
+        <span className="max-md:hidden">
+          {' '}
+          {t('With a keyboard: Space to pick up, arrow keys to move, Space to drop.')}
+        </span>
       </p>
       <DndContext
         id={useId()}
@@ -141,6 +147,7 @@ function SortableList({ items, save }: { items: Item[]; save: (ids: string[]) =>
 }
 
 function SortableRow({ item, number }: { item: Item; number: number }) {
+  const t = useT()
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
   })
@@ -164,7 +171,7 @@ function SortableRow({ item, number }: { item: Item; number: number }) {
         aria-label={`Move ${item.title}`}
       >
         <GripVertical />
-        <span aria-hidden="true" className="icon-label" data-label="Move" />
+        <span aria-hidden="true" className="icon-label" data-label={t('Move')} />
       </Button>
       <span className="min-w-6 text-right text-muted-foreground tabular-nums">{number}.</span>
       <span className="min-w-0 py-2 pl-1.5 leading-snug font-medium wrap-anywhere">{item.title}</span>

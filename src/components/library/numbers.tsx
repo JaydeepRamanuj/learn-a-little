@@ -1,3 +1,4 @@
+import type { T } from '@/lib/i18n'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { weekShown } from '@/lib/progress/week'
@@ -7,6 +8,7 @@ import { weekShown } from '@/lib/progress/week'
  * weeks that were missed.
  */
 export function Numbers({
+  t,
   due,
   unclear,
   seconds,
@@ -14,6 +16,8 @@ export function Numbers({
   finished,
   episodes,
 }: {
+  t: T
+
   /** Null for someone who is never asked anything: an invited person. */
   due: number | null
   unclear: number
@@ -23,27 +27,31 @@ export function Numbers({
   episodes: number
 }) {
   const { minutes, percent } = weekShown(seconds, goal)
-  const week = `${minutes} of ${goal} minutes`
+  const week = t('{minutes} of {goal} minutes', { minutes, goal })
   return (
     <ul
-      aria-label="In numbers"
+      aria-label={t('In numbers')}
       className="simple-hide mb-5 grid grid-cols-2 gap-3 md:gap-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
     >
-      {due !== null && <Number label="To review" value={due} />}
-      <Number label="Unclear moments" value={unclear} />
-      <Number label="Weekly goal">
+      {due !== null && <Number label={t('To review')} value={due} />}
+      <Number label={t('Unclear moments')} value={unclear} />
+      <Number label={t('Weekly goal')}>
         <p className="my-1">
           <strong className="text-lg font-semibold tabular-nums">{week}</strong>{' '}
-          <span className="text-muted-foreground">this week</span>
+          <span className="text-muted-foreground">{t('this week')}</span>
         </p>
         <Progress
           value={percent}
-          aria-label="Weekly goal"
+          aria-label={t('Weekly goal')}
           aria-valuetext={week}
           className="**:data-[slot=progress-track]:h-1.5"
         />
       </Number>
-      <Number label="Finished" value={finished} after={`of ${episodes} ${episodes === 1 ? 'episode' : 'episodes'}`} />
+      <Number
+        label={t('Finished')}
+        value={finished}
+        after={episodes === 1 ? t('of 1 episode') : t('of {count} episodes', { count: episodes })}
+      />
     </ul>
   )
 }

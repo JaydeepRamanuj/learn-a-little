@@ -1,5 +1,7 @@
 'use client'
 
+import type { Phrase } from '@/lib/i18n'
+import { useT } from '@/components/shell/words'
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { memo, useRef, useState } from 'react'
@@ -31,6 +33,7 @@ interface RowProps<T extends Item> {
 const ROW = 'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 py-1'
 
 export function Time({ item, onGo }: Pick<RowProps<Item>, 'item' | 'onGo'>) {
+  const t = useT()
   const at = placeOf(item)
   const time = formatTime(item.at)
   const props = {
@@ -38,7 +41,7 @@ export function Time({ item, onGo }: Pick<RowProps<Item>, 'item' | 'onGo'>) {
       '-ml-2 min-w-(--control) justify-start px-2 tabular-nums',
       item.type === 'mark' ? 'text-mark-ink hover:text-mark-ink' : 'text-brand-text hover:text-brand-text',
     ),
-    'aria-label': item.type === 'mark' ? `Go to 15 seconds before ${time}` : `Go to ${time}`,
+    'aria-label': t(item.type === 'mark' ? 'Go to 15 seconds before {time}' : 'Go to {time}', { time }),
   }
   return onGo ? (
     <Button variant="ghost" {...props} onClick={() => onGo(at)}>
@@ -55,17 +58,20 @@ export function Time({ item, onGo }: Pick<RowProps<Item>, 'item' | 'onGo'>) {
   )
 }
 
-const SAID: Partial<Record<Status, string>> = {
+const SAID: Partial<Record<Status, Phrase>> = {
   saved: 'Saved',
   failing: 'Not saved, retrying',
   refused: "This can't be saved. The episode may have been deleted. Copy the text if you want to keep it.",
 }
 
 function SaveStatus({ status }: { status?: Status }) {
+  const t = useT()
   const online = useOnline()
   return (
     <p role="status" className="col-start-2 -col-end-1 text-sm text-muted-foreground not-empty:pb-1.5">
-      {status === 'failing' && !online ? 'Kept on this device until you are online' : status && SAID[status]}
+      {status === 'failing' && !online
+        ? t('Kept on this device until you are online')
+        : status && SAID[status] && t(SAID[status])}
     </p>
   )
 }
@@ -86,6 +92,7 @@ export const NoteRow = memo(function NoteRow({
   frame?: FrameState
   onRetryFrame?: (id: string) => void
 }) {
+  const t = useT()
   const [editing, setEditing] = useState(false)
   const menu = useRef<HTMLButtonElement>(null)
   /** Choosing "Edit" must not give the focus back to the button of the menu. */
@@ -102,7 +109,7 @@ export const NoteRow = memo(function NoteRow({
         {picture && <Frame url={picture} time={time} state={frame} onRetry={() => onRetryFrame?.(note.id)} />}
         {editing ? (
           <TextBox
-            label={`Note at ${time}`}
+            label={t('Note at {time}', { time })}
             text={note.body}
             typing={typing}
             onChange={(body, options) => store.put({ ...note, body }, options)}
@@ -121,11 +128,13 @@ export const NoteRow = memo(function NoteRow({
               if (!onLink && window.getSelection()?.isCollapsed !== false) edit()
             }}
           >
-            {note.kind === 'recap' && <p className="text-sm text-muted-foreground">Recap</p>}
+            {note.kind === 'recap' && <p className="text-sm text-muted-foreground">{t('Recap')}</p>}
             <Markdown>{note.body}</Markdown>
           </div>
         )}
-        {!editing && <ListenButton text={plainText(note.body)} what={`the note at ${time}`} className="mb-2" />}
+        {!editing && (
+          <ListenButton text={plainText(note.body)} what={t('the note at {time}', { time })} className="mb-2" />
+        )}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -135,28 +144,28 @@ export const NoteRow = memo(function NoteRow({
               variant="ghost"
               size="icon"
               className="-mr-2.5 text-muted-foreground"
-              aria-label={`More for the note at ${time}`}
+              aria-label={t('More for the note at {time}', { time })}
             />
           }
         >
           <Ellipsis />
-          <span aria-hidden="true" className="icon-label" data-label="More" />
+          <span aria-hidden="true" className="icon-label" data-label={t('More')} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" finalFocus={() => !toBox.current}>
           <DropdownMenuItem onClick={edit}>
             <Pencil />
-            Edit
+            {t('Edit')}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
             onClick={() => {
               store.remove(note)
-              toast('Note deleted', { action: { label: 'Undo', onClick: () => store.put(note) } })
+              toast(t('Note deleted'), { action: { label: t('Undo'), onClick: () => store.put(note) } })
               onGone()
             }}
           >
             <Trash2 />
-            Delete
+            {t('Delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -181,8 +190,9 @@ export const MarkRow = memo(function MarkRow({
   explaining: boolean
   onExplain: (id: string | undefined) => void
 }) {
+  const t = useT()
   const words = useRef<HTMLButtonElement>(null)
-  const act = mark.cleared ? 'Still unclear' : 'Clear now'
+  const act = mark.cleared ? t('Still unclear') : t('Clear now')
   const time = formatTime(mark.at)
   return (
     <li className={ROW}>
@@ -190,9 +200,9 @@ export const MarkRow = memo(function MarkRow({
       <div className="min-w-0">
         {explaining ? (
           <TextBox
-            label={`What was unclear at ${time}`}
+            label={t('What was unclear at {time}', { time })}
             text={mark.reason}
-            placeholder="What was unclear?"
+            placeholder={t('What was unclear?')}
             mayBeEmpty
             typing={typing}
             onChange={(reason, options) => store.put({ ...mark, reason }, options)}
@@ -208,21 +218,21 @@ export const MarkRow = memo(function MarkRow({
             className="block h-auto min-h-(--control) w-full cursor-text px-0 py-2.25 text-left font-normal wrap-anywhere whitespace-pre-line select-text hover:bg-transparent dark:hover:bg-transparent"
             onClick={() => onExplain(mark.id)}
           >
-            <span className="sr-only">{mark.reason ? 'Change why: ' : 'Add why: '}</span>
-            {mark.reason || <span className="text-muted-foreground">No reason added</span>}
+            <span className="sr-only">{mark.reason ? t('Change why: ') : t('Add why: ')}</span>
+            {mark.reason || <span className="text-muted-foreground">{t('No reason added')}</span>}
           </Button>
         )}
-        {!explaining && <ListenButton text={mark.reason} what={`the moment at ${time}`} className="mb-2" />}
+        {!explaining && <ListenButton text={mark.reason} what={t('the moment at {time}', { time })} className="mb-2" />}
         {episodeTitle && <p className="-mt-1.5 pb-2 text-sm wrap-anywhere text-muted-foreground">{episodeTitle}</p>}
       </div>
       <Button
         variant="ghost"
         className="-mr-2.5 px-2.5 text-sm text-brand-text hover:text-brand-text"
-        aria-label={`${act}, moment at ${time}`}
+        aria-label={t(mark.cleared ? 'Still unclear, moment at {time}' : 'Clear now, moment at {time}', { time })}
         onClick={() => {
           store.put({ ...mark, cleared: !mark.cleared })
-          toast(mark.cleared ? 'Marked as unclear again' : 'Marked as clear', {
-            action: { label: 'Undo', onClick: () => store.put(mark) },
+          toast(mark.cleared ? t('Marked as unclear again') : t('Marked as clear'), {
+            action: { label: t('Undo'), onClick: () => store.put(mark) },
           })
           onGone()
         }}

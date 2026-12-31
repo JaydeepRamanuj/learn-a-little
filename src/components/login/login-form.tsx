@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { CircleAlert } from 'lucide-react'
 import { useActionState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -28,6 +29,7 @@ async function submit(_: State, form: FormData): Promise<State> {
 }
 
 export function LoginForm({ next }: { next: string }) {
+  const t = useT()
   const [state, action, pending] = useActionState(submit, {})
   return (
     <form action={action}>
@@ -41,7 +43,7 @@ export function LoginForm({ next }: { next: string }) {
         )}
         <Field>
           <FieldLabel htmlFor="email" className="text-base font-semibold">
-            Email
+            {t('Email')}
           </FieldLabel>
           <Input
             // React empties a form after its action. The key puts the address back.
@@ -56,12 +58,12 @@ export function LoginForm({ next }: { next: string }) {
         </Field>
         <Field>
           <FieldLabel htmlFor="password" className="text-base font-semibold">
-            Password
+            {t('Password')}
           </FieldLabel>
           <Input id="password" name="password" type="password" autoComplete="current-password" required />
         </Field>
         <Button type="submit" disabled={pending}>
-          {pending ? 'Signing in…' : 'Sign in'}
+          {pending ? t('Signing in…') : t('Sign in')}
         </Button>
       </FieldGroup>
     </form>
