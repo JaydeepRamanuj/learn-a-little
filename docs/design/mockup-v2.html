@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn-a-little: UI proposal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..100,400..700&family=Anek+Devanagari:wght@400..700&family=Anek+Gujarati:wght@400..700&family=Geist:wght@400..700&display=swap">
+<style>
+/* Same colours as src/app/globals.css */
+:root{
+--background:#f1f6f6;--foreground:#0d2125;--card:#fff;--primary:#0a6470;--primary-fg:#fff;--muted:#e4eded;--muted-fg:#48605f;
+--border:#d2dfdf;--ring:#0a6470;--brand-soft:#d3e9ea;--brand-text:#085460;--mark:#ec9c00;--mark-soft:#fdeecb;--mark-ink:#6e4300;
+--good:#2b7a4b;--good-soft:#d9efe0;--destructive:#b23a2b;--destructive-soft:#fbe3de;
+--shadow-xs:0 1px 2px rgb(13 33 37/6%);--shadow-lg:0 10px 15px -3px rgb(13 33 37/12%),0 4px 6px -4px rgb(13 33 37/12%);
+--radius:10px;--font:'Anek Latin','Anek Devanagari','Anek Gujarati',system-ui,sans-serif;--fs:15px}
+.dark{--background:#0a1315;--foreground:#e7f1f1;--card:#111e21;--primary:#5ec5cd;--primary-fg:#04252a;--muted:#1a2a2e;--muted-fg:#9fb5b7;
+--border:#263a3e;--ring:#5ec5cd;--brand-soft:#15383d;--brand-text:#8adde3;--mark:#ffb93b;--mark-soft:#3a2c0d;--mark-ink:#ffd68c;
+--good:#6ccb90;--good-soft:#14342194;--destructive:#f09383;--destructive-soft:#40201b;--shadow-xs:0 1px 2px rgb(0 0 0/40%);--shadow-lg:0 14px 34px -14px rgb(0 0 0/70%)}
+.geist{--font:'Geist','Anek Devanagari','Anek Gujarati',system-ui,sans-serif;--fs:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{display:flex;flex-direction:column;background:var(--muted);color:var(--foreground);font:var(--fs)/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* proposal toolbar (not part of the app) */
+.pbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 16px;background:#111;color:#eee;font:13px/1.4 system-ui,sans-serif}
+.pbar b{font-weight:600}
+.pbar .grp{display:flex;align-items:center;gap:6px}
+.pbar .grp>span{color:#999}
+.pbar .seg{display:flex;background:#262626;border-radius:8px;padding:2px}
+.pbar button{color:#bbb;padding:3px 10px;border-radius:6px}
+.pbar button[aria-pressed=true]{background:#fff;color:#111}
+.stage{flex:1;min-height:0;display:flex;justify-content:center}
+.stage.phone{padding:14px}
+.app{container-type:inline-size;position:relative;width:100%;height:100%;overflow:hidden;background:var(--background)}
+.phone .app{width:390px;border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow-lg)}
+.shell{display:flex;height:100%}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+main{flex:1;overflow:auto}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 24px 64px}
+
+/* shadcn building blocks */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--h);padding:0 12px;border-radius:8px;font-weight:550;white-space:nowrap;border:1px solid transparent;transition:background .15s}
+.btn.primary{background:var(--primary);color:var(--primary-fg);box-shadow:var(--shadow-xs)}
+.btn.primary:hover{background:color-mix(in srgb,var(--primary) 90%,var(--background))}
+.btn.outline{border-color:var(--border);background:var(--card);box-shadow:var(--shadow-xs)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--muted)}
+.btn.secondary{background:var(--muted)}
+.btn.mark{background:var(--mark);color:#2b1a00}
+.btn.destructive{color:var(--destructive);border-color:var(--border);background:var(--card)}
+.btn.icon{min-width:var(--h);padding:0}
+.btn svg,.nav svg{width:var(--ico);height:var(--ico)}
+.btn.sm{min-height:var(--h-sm);padding:0 10px;font-size:.93em;border-radius:7px}
+.btn.lg{min-height:var(--h-lg);padding:0 16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-xs)}
+.card>.hd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:20px 20px 0}
+.card>.bd{padding:16px 20px 20px}
+.card>.ft{padding:12px 20px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--muted) 45%,transparent);border-radius:0 0 14px 14px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.title{font-weight:600;font-size:1.07em;letter-spacing:-.01em;line-height:1.3}
+.desc,.muted{color:var(--muted-fg)}
+.small{font-size:.9em}
+h1{font-size:1.85em;font-weight:650;letter-spacing:-.025em;line-height:1.15}
+h2{font-size:1.25em;font-weight:620;letter-spacing:-.015em}
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:.82em;font-weight:560;border:1px solid var(--border);white-space:nowrap}
+.badge.brand{background:var(--brand-soft);color:var(--brand-text);border-color:transparent}
+.badge.mark{background:var(--mark-soft);color:var(--mark-ink);border-color:transparent}
+.badge.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.badge.solid{background:var(--primary);color:var(--primary-fg);border:0;border-radius:99px;min-width:20px;justify-content:center;height:20px;padding:0 6px}
+.tabs{display:inline-flex;background:var(--muted);padding:3px;border-radius:10px;gap:2px;max-width:100%;overflow:auto}
+.tabs button{min-height:var(--h-sm);padding:0 10px;border-radius:7px;color:var(--muted-fg);font-weight:550;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--foreground);box-shadow:var(--shadow-xs)}
+.input{min-height:var(--h);width:100%;border:1px solid var(--border);background:var(--card);border-radius:8px;padding:0 12px;box-shadow:var(--shadow-xs)}
+textarea.input{min-height:72px;padding:8px 12px;resize:none}
+.input::placeholder,textarea::placeholder{color:var(--muted-fg)}
+.kbd{font-size:.8em;border:1px solid var(--border);border-radius:5px;padding:0 6px;color:var(--muted-fg);background:var(--muted)}
+.sep{height:1px;background:var(--border)}
+.bar{height:6px;border-radius:99px;background:var(--brand-soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.list>*+*{border-top:1px solid var(--border)}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0}
+.time{font-variant-numeric:tabular-nums;font-weight:600;color:var(--brand-text);min-width:36px}
+.grow{flex:1;min-width:0}
+.flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:24px}
+
+/* shell */
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.3em;letter-spacing:-.025em;white-space:nowrap}
+.logo svg{width:28px;height:22px;stroke:none}
+header{display:flex;align-items:center;gap:12px;min-height:52px;flex:none;padding:8px 24px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--card)}
+header nav{display:flex;gap:2px;margin-left:8px}
+.nav{display:flex;align-items:center;gap:10px;min-height:var(--h);padding:2px 10px;border-radius:8px;color:var(--muted-fg);font-weight:550;text-align:left}
+.nav:hover,.nav.on{background:var(--muted);color:var(--foreground)}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;min-height:var(--h);width:250px;padding:0 8px 0 10px;border:1px solid var(--border);border-radius:8px;color:var(--muted-fg);background:var(--background)}
+.search .kbd{margin-left:auto}
+aside{overflow:auto;width:15.5em;flex:none;border-right:1px solid var(--border);background:var(--card);display:flex;flex-direction:column;gap:4px;padding:14px 10px}
+aside .logo{padding:2px 8px 12px}
+aside .lbl{font-size:.82em;color:var(--muted-fg);padding:14px 10px 4px;font-weight:550}
+aside .search{width:100%;margin:0 0 6px}
+aside .nav .badge{margin-left:auto}
+.crumbs{display:flex;gap:8px;color:var(--muted-fg);align-items:center;min-width:0;white-space:nowrap;overflow:hidden}
+.crumbs b{color:var(--foreground);font-weight:550;overflow:hidden;text-overflow:ellipsis}
+.dock{display:none;border-top:1px solid var(--border);background:var(--card);padding:6px}
+.dock button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border-radius:8px;color:var(--muted-fg);font-size:.85em}
+.dock button.on{color:var(--brand-text);background:var(--brand-soft)}
+.dock svg{width:20px;height:20px}
+
+/* pictures standing in for video */
+.thumb{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--art,#0f766e);display:grid;place-items:center;color:#eafffd}
+.thumb svg.art{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+.thumb span{position:relative}
+.play{position:absolute;left:14px;bottom:14px;width:44px;height:44px;border-radius:99px;background:#fff;color:#07262b;display:grid;place-items:center;box-shadow:var(--shadow-lg)}
+.play svg{fill:currentColor;width:18px;height:18px}
+
+/* library */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);overflow:hidden}
+.hero .thumb{border-radius:13px 0 0 13px;aspect-ratio:auto;min-height:250px;font-size:1.9em}
+.hero .in{padding:24px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stats .card{padding:16px}
+.stats strong{display:block;font-size:1.7em;font-weight:650;letter-spacing:-.02em;line-height:1.25;margin:2px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.series{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.series .card{overflow:hidden;text-align:left;display:block}
+.series .card:hover{border-color:var(--ring)}
+.series .thumb{border-radius:0}
+.series .in{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}
+
+/* series */
+.eps{width:100%;border-collapse:collapse}
+.eps th{text-align:left;font-weight:550;color:var(--muted-fg);font-size:.9em;padding:10px 16px;border-bottom:1px solid var(--border)}
+.eps td{padding:10px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+.eps tr:last-child td{border:0}
+.eps tbody tr:hover{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.eps .thumb{width:96px;border-radius:7px}
+
+/* watch */
+.watch{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.player{overflow:hidden}
+.player .thumb{border-radius:0;font-size:2.2em}
+.tl{position:relative;height:30px;margin:6px 16px 0}
+.tl .track{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:9px;background:var(--muted)}
+.tl .track i{display:block;width:26%;height:100%;background:var(--primary);border-radius:9px}
+.tl .knob{position:absolute;left:26%;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:99px;background:var(--card);border:2px solid var(--primary);box-shadow:var(--shadow-xs)}
+.tl .n{position:absolute;top:0;width:3px;height:8px;border-radius:2px;background:var(--primary)}
+.tl .m{position:absolute;top:22px;width:8px;height:8px;transform:rotate(45deg);background:var(--mark)}
+.ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 12px 12px}
+.side{display:flex;flex-direction:column;height:600px}
+.side .tabs{margin:12px 12px 0;display:flex}
+.side .tabs button{flex:1;justify-content:center;padding:0 6px}
+.side .body{flex:1;overflow:auto;padding:4px 16px}
+.side .compose{border-top:1px solid var(--border);padding:12px;display:flex;flex-direction:column;gap:8px}
+.note{align-items:flex-start}
+
+/* review, settings, login */
+.narrow{max-width:640px;margin:0 auto}
+.steps{display:flex;gap:6px}.steps i{flex:1;height:6px;border-radius:9px;background:var(--brand-soft)}.steps i.on{background:var(--primary)}
+.sets{display:grid;grid-template-columns:180px minmax(0,640px);gap:32px}
+.sets nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;align-self:start}
+.switch{width:36px;height:20px;border-radius:99px;background:var(--border);position:relative;flex:none;transition:.15s}
+.switch::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:99px;background:#fff;transition:.15s;box-shadow:var(--shadow-xs)}
+.switch[aria-checked=true]{background:var(--primary)}.switch[aria-checked=true]::after{left:18px}
+.meter{display:flex;gap:2px;height:8px;border-radius:9px;overflow:hidden;background:var(--muted)}
+.login{min-height:100%;display:grid;place-items:center;padding:24px}
+.login .card{width:100%;max-width:380px}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:550}
+
+/* overlays */
+.over{position:absolute;inset:0;background:rgb(0 0 0/50%);display:grid;place-items:start center;padding:90px 16px 16px;z-index:5}
+.dlg{width:100%;max-width:520px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);overflow:hidden}
+.cmd input{width:100%;border:0;outline:0;background:none;height:46px}
+.cmd .grp{padding:6px}
+.cmd .grp p{font-size:.82em;color:var(--muted-fg);padding:6px 8px;font-weight:550}
+.cmd .it{display:flex;gap:10px;align-items:center;padding:8px;border-radius:7px;width:100%;text-align:left}
+.cmd .it:hover{background:var(--muted)}
+.drop{border:1px dashed var(--border);border-radius:10px;padding:28px;text-align:center}
+.toast{position:absolute;right:16px;bottom:16px;z-index:6;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-lg);border-radius:10px;padding:12px 16px;display:flex;gap:16px;align-items:center}
+
+
+/* control size, text size and ease-of-use options */
+.app{--h:32px;--h-sm:28px;--h-lg:36px;--ico:16px;font-size:var(--fs)}
+.app.ph{--h:36px;--h-sm:32px;--h-lg:40px}
+.app.ctl-l{--h:40px;--h-sm:36px;--h-lg:44px;--ico:19px}
+.app.ph.ctl-l{--h:44px;--h-sm:40px;--h-lg:48px}
+.app.ctl-xl{--h:48px;--h-sm:44px;--h-lg:54px;--ico:23px}
+.app.ph.ctl-xl{--h:52px;--h-sm:48px;--h-lg:58px}
+.app.txt-l{font-size:calc(var(--fs)*1.2)}
+.app.txt-xl{font-size:calc(var(--fs)*1.4)}
+.app.ctl-l .switch{zoom:1.35}.app.ctl-xl .switch{zoom:1.7}
+.app.ctl-l .tl{zoom:1.2}.app.ctl-xl .tl{zoom:1.4}
+.app.contrast{--border:#5d7779;--muted-fg:#1d3436;--primary:#064a54}
+.dark .app.contrast{--border:#7d9a9e;--muted-fg:#d5e6e7;--primary:#8adde3}
+.app.still *{transition:none!important}
+.app.simple .adv{display:none!important}
+.side .tabs{flex-wrap:wrap}
+.app:not(:lang(en)){line-height:1.6}
+.app:not(:lang(en)) :is(h1,h2,.title,.logo){letter-spacing:0;line-height:1.35}
+.app :is(.badge,.btn){line-height:1.3}
+.steps6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.caption{position:absolute!important;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:72%;background:rgb(0 0 0/80%);color:#fff;border-radius:6px;padding:4px 12px;text-align:center;font-size:clamp(14px,.5em,28px);line-height:1.35}
+.player .play{position:absolute;bottom:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:calc(var(--h-lg) + 16px);height:calc(var(--h-lg) + 16px)}
+aside.mini{width:calc(var(--h) + 20px);align-items:center}
+.setrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)}
+.setrow>div:first-child{flex:1;min-width:11em}
+
+@container (max-width:1000px){
+ .watch{grid-template-columns:minmax(0,1fr)}.side{height:480px}
+ .stats{grid-template-columns:1fr 1fr}.series{grid-template-columns:1fr 1fr}
+ header .search{width:36px;padding:0;justify-content:center}header .search span{display:none}
+}
+@container (max-width:700px){
+ aside,header nav,header .wide{display:none}
+ header{padding:0 14px}header .search{margin-left:auto}
+ .dock{display:flex}
+ .wrap{padding:16px 14px 32px}
+ .hero,.two,.series,.sets,.steps6{grid-template-columns:minmax(0,1fr)}
+ .hero .thumb{border-radius:13px 13px 0 0;min-height:200px}
+ .sets{gap:16px}.sets nav{display:none}
+ .eps thead{display:none}.eps .hide{display:none}.eps td{padding:10px 8px}.eps .thumb{width:72px}
+ main .watchpage>.head{order:2}.app[data-screen=watch] header{display:none}
+ .toast{left:12px;right:12px;bottom:76px;justify-content:space-between}
+}
+.avatar{width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:99px;flex:none;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-text);font-weight:650;font-size:.85em;overflow:hidden;border:1px solid var(--border)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.big{width:72px;height:72px;font-size:1.6em}
+.user{display:inline-flex;align-items:center;gap:8px;min-height:var(--h);padding:0 6px;border-radius:99px}
+.user:hover{background:var(--muted)}
+.over.menu{background:transparent;place-items:start end;padding:52px 12px 12px}
+.over.menu .dlg{max-width:260px}
+</style>
+</head>
+<body>
+
+<div class="pbar">
+  <b>UI proposal</b>
+  <div class="grp"><span>Screen</span><div class="seg" data-k="screen">
+    <button data-v="library">Library</button><button data-v="series">Series</button><button data-v="watch">Watch</button>
+    <button data-v="review">Review</button><button data-v="settings">Settings</button><button data-v="help">How to use</button><button data-v="login">Sign in</button></div></div>
+  <div class="grp"><span>Preview</span><div class="seg" data-k="preset"><button data-v="std">Standard</button><button data-v="easy">Easy mode</button></div></div>
+  <div class="grp"><span>Language</span><div class="seg" data-k="lang"><button data-v="en">English</button><button data-v="hi">हिन्दी</button><button data-v="gu">ગુજરાતી</button></div></div>
+  <div class="grp"><span>Font</span><div class="seg" data-k="font"><button data-v="anek">Anek (current)</button><button data-v="geist">Geist</button></div></div>
+  <div class="grp"><span>Theme</span><div class="seg" data-k="theme"><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+  <div class="grp"><span>Size</span><div class="seg" data-k="size"><button data-v="desk">Laptop</button><button data-v="phone">Phone</button></div></div>
+</div>
+<input type="file" accept="image/*" id="photo" hidden>
+<div class="stage" id="stage"><div class="app" id="app"></div></div>
+
+<script>
+/* [Hindi, Gujarati]. Everyday wording, not word-for-word. The person's own titles and notes are never translated. */
+const TR={
+'Library':['मेरे वीडियो','મારા વીડિયો'],
+'Review':['दोहराएँ','ફરી યાદ કરો'],
+'Settings':['सेटिंग्स','સેટિંગ્સ'],
+'How to use':['कैसे इस्तेमाल करें','કેવી રીતે વાપરવું'],
+'Help':['मदद','મદદ'],
+'Add':['जोड़ें','ઉમેરો'],
+'Search…':['खोजें…','શોધો…'],
+'Search':['खोजें','શોધો'],
+'Theme':['दिन / रात','દિવસ / રાત'],
+'Sign out':['बाहर निकलें','બહાર નીકળો'],
+'Menu':['मेन्यू','મેનુ'],
+'Add episodes':['नए वीडियो जोड़ें','નવા વીડિયો ઉમેરો'],
+'Series':['सीरीज़','સિરીઝ'],
+'Episode 1':['भाग 1','ભાગ 1'],
+'Pick up where you stopped.':['जहाँ छोड़ा था, वहीं से आगे देखें।','જ્યાંથી છોડ્યું હતું, ત્યાંથી આગળ જુઓ.'],
+'Continue watching':['आगे देखें','આગળ જુઓ'],
+'Building AI agents · Episode 1':['Building AI agents · भाग 1','Building AI agents · ભાગ 1'],
+'1:02 of 4:00 · 2 notes · 2 unclear':['4:00 में से 1:02 देखा · 2 नोट · 2 बातें समझनी बाकी','4:00 માંથી 1:02 જોયું · 2 નોંધ · 2 વાત સમજવાની બાકી'],
+'Your last note:':['आपका पिछला नोट:','તમારી છેલ્લી નોંધ:'],
+'Resume':['आगे चलाएँ','આગળ ચલાવો'],
+'All episodes':['सारे भाग','બધા ભાગ'],
+'Due for review':['आज दोहराना है','આજે યાદ કરવાનું'],
+'questions today':['सवाल आज के','સવાલ આજના'],
+'Still unclear':['जो समझ नहीं आया','જે સમજાયું નહીં'],
+'moments to revisit':['जगहें फिर देखनी हैं','ભાગ ફરી જોવાના છે'],
+'This week':['इस हफ़्ते','આ અઠવાડિયે'],
+'/ 90 min':['/ 90 मिनट','/ 90 મિનિટ'],
+'90 min':['90 मिनट','90 મિનિટ'],
+'Finished':['पूरा देखा','પૂરું જોયું'],
+'of 18 episodes':['18 भागों में से','18 ભાગમાંથી'],
+'Ideas brought back so they stick':['ताकि सीखी बात याद रहे','જેથી શીખેલું યાદ રહે'],
+'Start review':['शुरू करें','શરૂ કરો'],
+'Tap one to watch it again':['दोबारा देखने के लिए किसी पर दबाएँ','ફરી જોવા માટે કોઈ એક પર દબાવો'],
+'Your series':['आपकी सीरीज़','તમારી સિરીઝ'],
+'New series':['नई सीरीज़','નવી સિરીઝ'],
+'3 episodes · 1 finished':['3 भाग · 1 पूरा देखा','3 ભાગ · 1 પૂરો જોયો'],
+'8 episodes · 6 finished':['8 भाग · 6 पूरे देखे','8 ભાગ · 6 પૂરા જોયા'],
+'7 audio parts':['7 ऑडियो भाग','7 ઓડિયો ભાગ'],
+'3 episodes':['3 भाग','3 ભાગ'],
+'1 finished':['1 पूरा देखा','1 પૂરો જોયો'],
+'2 unclear':['2 बातें समझनी बाकी','2 વાત સમજવાની બાકી'],
+'Resume episode 1':['भाग 1 आगे चलाएँ','ભાગ 1 આગળ ચલાવો'],
+'Share':['किसी को भेजें','કોઈને મોકલો'],
+'Export':['नोट्स डाउनलोड करें','નોંધ ડાઉનલોડ કરો'],
+'More':['और','વધુ'],
+'Episodes':['भाग','ભાગ'],
+'Episode':['भाग','ભાગ'],
+'Notes':['नोट्स','નોંધ'],
+'Unclear':['समझना बाकी','સમજવાનું બાકી'],
+'Materials':['साथ की फ़ाइलें','સાથેની ફાઇલો'],
+'Ask':['सवाल पूछें','સવાલ પૂછો'],
+'Progress':['कितना देखा','કેટલું જોયું'],
+'Status':['स्थिति','સ્થિતિ'],
+'In progress':['देख रहे हैं','જોવાનું ચાલુ છે'],
+'Not started':['शुरू नहीं किया','શરૂ નથી કર્યું'],
+'Building AI agents · Episode 1 of 3':['Building AI agents · 3 में से भाग 1','Building AI agents · 3 માંથી ભાગ 1'],
+'Finish episode':['देख लिया','જોઈ લીધું'],
+'Take the quiz':['खुद को परखें','તમારી સમજ ચકાસો'],
+'Play':['चलाएँ','ચલાવો'],
+'Back 10s':['10 सेकंड पीछे','10 સેકન્ડ પાછળ'],
+'Ahead 10s':['10 सेकंड आगे','10 સેકન્ડ આગળ'],
+'CC on':['सबटाइटल चालू','સબટાઇટલ ચાલુ'],
+'CC off':['सबटाइटल बंद','સબટાઇટલ બંધ'],
+'Save frame':['यह तस्वीर रखें','આ ચિત્ર સાચવો'],
+'Didn’t get this':['समझ नहीं आया','સમજાયું નહીં'],
+'Transcript':['बोले गए शब्द','બોલાયેલા શબ્દો'],
+'Listen':['सुनें','સાંભળો'],
+'Saved frame':['रखी हुई तस्वीर','સાચવેલું ચિત્ર'],
+'Clear':['समझ आ गया','સમજાઈ ગયું'],
+'Search the transcript':['बोले गए शब्दों में खोजें','બોલાયેલા શબ્દોમાં શોધો'],
+'12 pages':['12 पन्ने','12 પાનાં'],
+'Open':['खोलें','ખોલો'],
+'Add material':['फ़ाइल जोड़ें','ફાઇલ ઉમેરો'],
+'Note at 1:02':['1:02 पर अपनी बात लिखें','1:02 પર તમારી વાત લખો'],
+'Save note':['नोट रखें','નોંધ સાચવો'],
+'Question 1 of 2':['2 में से सवाल 1','2 માંથી સવાલ 1'],
+'Comes back in 1, 7, 30 days':['1, 7, 30 दिन बाद फिर पूछेंगे','1, 7, 30 દિવસ પછી ફરી પૂછીશું'],
+'Watch this part':['यह हिस्सा फिर देखें','આ ભાગ ફરી જુઓ'],
+'Next question':['अगला सवाल','આગળનો સવાલ'],
+'Storage, watching and access':['दिखावट, जगह और देखने की पसंद','દેખાવ, જગ્યા અને જોવાની પસંદ'],
+'Display and ease':['आसान इस्तेमाल','સહેલો વપરાશ'],
+'Display and ease of use':['दिखावट और आसान इस्तेमाल','દેખાવ અને સહેલો વપરાશ'],
+'Storage':['जगह (स्टोरेज)','જગ્યા (સ્ટોરેજ)'],
+'Offline episodes':['बिना इंटरनेट वाले वीडियो','ઇન્ટરનેટ વગરના વીડિયો'],
+'Watching':['वीडियो देखना','વીડિયો જોવો'],
+'Claude access':['Claude को अनुमति','Claude ને પરવાનગી'],
+'Time zone':['आपका समय क्षेत्र','તમારો સમય ઝોન'],
+'Saved for each person, so it follows them to any device':['आपकी पसंद हर फ़ोन और कंप्यूटर पर वैसी ही रहेगी','તમારી પસંદ દરેક ફોન અને કમ્પ્યુટર પર એવી જ રહેશે'],
+'Easy mode':['आसान मोड','સરળ મોડ'],
+'Large text and buttons, words on icons, captions, simple view':['बड़े अक्षर और बटन, बटनों पर नाम, सबटाइटल और सीधी-सादी स्क्रीन','મોટા અક્ષર અને બટન, બટન પર નામ, સબટાઇટલ અને સાદી સ્ક્રીન'],
+'Turn on':['चालू करें','ચાલુ કરો'],
+'Turn off':['बंद करें','બંધ કરો'],
+'Language':['भाषा','ભાષા'],
+'The words on buttons and screens':['बटन और स्क्रीन की भाषा','બટન અને સ્ક્રીનની ભાષા'],
+'Text size':['अक्षरों का आकार','અક્ષરનું કદ'],
+'All words in the app':['पूरे ऐप के अक्षर','આખી ઍપના અક્ષર'],
+'Button size':['बटन का आकार','બટનનું કદ'],
+'Buttons, switches and the video timeline':['बटन, स्विच और वीडियो की पट्टी','બટન, સ્વિચ અને વીડિયોની પટ્ટી'],
+'Standard':['सामान्य','સામાન્ય'],
+'Large':['बड़ा','મોટું'],
+'Largest':['सबसे बड़ा','સૌથી મોટું'],
+'Words on buttons':['बटन पर नाम','બટન પર નામ'],
+'Show a name next to every icon':['हर निशान के साथ उसका नाम दिखे','દરેક નિશાની સાથે તેનું નામ દેખાય'],
+'Stronger contrast':['साफ़ और गहरे रंग','ચોખ્ખા અને ઘાટા રંગ'],
+'Darker lines and grey text':['पढ़ने में आसानी के लिए','વાંચવામાં સહેલું પડે તે માટે'],
+'Simple view':['सीधी-सादी स्क्रीन','સાદી સ્ક્રીન'],
+'Only watch, notes, unclear and review':['सिर्फ़ ज़रूरी चीज़ें दिखें','ફક્ત જરૂરી વસ્તુઓ દેખાય'],
+'Captions':['सबटाइटल','સબટાઇટલ'],
+'What is said, shown on the video':['जो बोला जा रहा है, वह लिखा हुआ दिखे','જે બોલાય છે તે લખેલું દેખાય'],
+'Read aloud':['पढ़कर सुनाएँ','વાંચીને સંભળાવો'],
+'A Listen button on notes and questions':['नोट और सवाल सुनने का बटन','નોંધ અને સવાલ સાંભળવાનું બટન'],
+'Keep screen on':['स्क्रीन बंद न हो','સ્ક્રીન બંધ ન થાય'],
+'While a video is playing':['जब तक वीडियो चल रहा हो','વીડિયો ચાલતો હોય ત્યાં સુધી'],
+'Less movement':['हलचल कम करें','હલનચલન ઓછું કરો'],
+'Turns off animations':['स्क्रीन पर चीज़ें हिलेंगी नहीं','સ્ક્રીન પર વસ્તુઓ હલશે નહીં'],
+'Video speed':['वीडियो की रफ़्तार','વીડિયોની ઝડપ'],
+'Starting speed for every episode':['हर वीडियो इसी रफ़्तार से शुरू होगा','દરેક વીડિયો આ ઝડપે શરૂ થશે'],
+'10.3 of 25 credits used this month':['इस महीने 25 में से 10.3 क्रेडिट इस्तेमाल हुए','આ મહિને 25 માંથી 10.3 ક્રેડિટ વપરાયા'],
+'6.2 GB stored':['6.2 GB रखा हुआ','6.2 GB સાચવેલું'],
+'4.1 GB streamed':['4.1 GB देखा गया','4.1 GB જોવાયું'],
+'14.7 free':['14.7 बाकी','14.7 બાકી'],
+'2 downloaded to this device':['इस फ़ोन/कंप्यूटर में 2 वीडियो रखे हैं','આ ફોન/કમ્પ્યુટરમાં 2 વીડિયો સાચવેલા છે'],
+'Remove all':['सब हटाएँ','બધા કાઢી નાખો'],
+'How playback behaves':['वीडियो कैसे चले','વીડિયો કેવી રીતે ચાલે'],
+'Pause while I type a note':['लिखते समय वीडियो रुक जाए','લખતી વખતે વીડિયો અટકી જાય'],
+'Weekly goal':['हफ़्ते का लक्ष्य','અઠવાડિયાનું લક્ષ્ય'],
+'System':['फ़ोन जैसा','ફોન પ્રમાણે'],
+'Light':['उजला','અજવાળું'],
+'Dark':['गहरा','ઘેરું'],
+'Claude can read your notes and transcripts and write quizzes. It can’t change videos or notes.':['Claude आपके नोट पढ़कर सवाल बना सकता है। वीडियो या नोट बदल नहीं सकता।','Claude તમારી નોંધ વાંચીને સવાલ બનાવી શકે છે. વીડિયો કે નોંધ બદલી શકતું નથી.'],
+'Copy':['कॉपी करें','કૉપિ કરો'],
+'Used to decide when a new day starts':['इससे तय होता है कि नया दिन कब शुरू हो','નવો દિવસ ક્યારે શરૂ થાય તે આનાથી નક્કી થાય છે'],
+'Welcome back':['फिर से स्वागत है','ફરી સ્વાગત છે'],
+'Sign in to keep learning':['सीखना जारी रखने के लिए अंदर आएँ','શીખવાનું ચાલુ રાખવા અંદર આવો'],
+'Email':['ईमेल','ઈમેલ'],
+'Password':['पासवर्ड','પાસવર્ડ'],
+'Sign in':['अंदर आएँ','અંદર આવો'],
+'Search notes, episodes, transcripts':['नोट या वीडियो खोजें','નોંધ કે વીડિયો શોધો'],
+'Videos or audio from this device. Several at once is fine.':['इस डिवाइस से वीडियो या ऑडियो चुनें। एक साथ कई भी चल सकते हैं।','આ ડિવાઇસમાંથી વીડિયો કે ઓડિયો પસંદ કરો. એકસાથે ઘણા પણ ચાલશે.'],
+'Drop files here':['फ़ाइलें यहाँ डालें','ફાઇલો અહીં મૂકો'],
+'or':['या','અથવા'],
+'Choose files':['फ़ाइलें चुनें','ફાઇલો પસંદ કરો'],
+'Cancel':['रहने दें','રહેવા દો'],
+'Upload':['अपलोड करें','અપલોડ કરો'],
+'Undo':['वापस लें','પાછું લો'],
+'Frame saved at 1:02':['1:02 की तस्वीर रख ली','1:02 નું ચિત્ર સાચવ્યું'],
+'Marked unclear at 1:02':['1:02 पर निशान लगा दिया, बाद में फिर देखें','1:02 પર નિશાની કરી, પછી ફરી જોજો'],
+'Note saved':['नोट रख लिया','નોંધ સાચવી લીધી'],
+'Copied':['कॉपी हो गया','કૉપિ થઈ ગયું'],
+/* How to use */
+'Six simple steps. You can come back here any time.':['छह आसान कदम। जब चाहें, यहाँ दोबारा आएँ।','છ સહેલાં પગલાં. મન થાય ત્યારે અહીં પાછા આવો.'],
+'Choose a video':['वीडियो चुनें','વીડિયો પસંદ કરો'],
+'Open My videos and press Resume to carry on.':['“मेरे वीडियो” खोलें और “आगे चलाएँ” दबाएँ।','“મારા વીડિયો” ખોલો અને “આગળ ચલાવો” દબાવો.'],
+'Watch at your pace':['अपनी रफ़्तार से देखें','તમારી ઝડપે જુઓ'],
+'Pause any time. Go back 10 seconds to hear something again.':['जब चाहें रोकें। कोई बात दोबारा सुननी हो तो 10 सेकंड पीछे जाएँ।','મન થાય ત્યારે અટકાવો. કંઈ ફરી સાંભળવું હોય તો 10 સેકન્ડ પાછળ જાઓ.'],
+'Didn’t understand something?':['कोई बात समझ नहीं आई?','કંઈ સમજાયું નહીં?'],
+'Press the yellow button. The app remembers that moment for you.':['पीला बटन दबाएँ। ऐप वह जगह याद रखेगा।','પીળું બટન દબાવો. ઍપ એ જગ્યા યાદ રાખશે.'],
+'Write it down':['लिख लें','લખી લો'],
+'Type a few words. They are saved with the time in the video.':['दो-चार शब्द लिखें। वे वीडियो के उसी समय के साथ रह जाएँगे।','બે-ચાર શબ્દ લખો. તે વીડિયોના એ જ સમય સાથે સચવાશે.'],
+'Remember it':['याद रखें','યાદ રાખો'],
+'A few questions come back after some days.':['कुछ दिन बाद थोड़े से सवाल फिर पूछे जाएँगे।','થોડા દિવસ પછી થોડા સવાલ ફરી પૂછાશે.'],
+'Make it easier to see':['देखने में और आसान बनाएँ','જોવામાં વધુ સહેલું બનાવો'],
+'Turn on Easy mode for bigger text and buttons.':['बड़े अक्षर और बटन के लिए आसान मोड चालू करें।','મોટા અક્ષર અને બટન માટે સરળ મોડ ચાલુ કરો.'],
+'Show me':['दिखाइए','બતાવો'],
+'Demo user':['डेमो व्यक्ति','ડેમો વ્યક્તિ'],
+'Your account':['आपका खाता','તમારું ખાતું'],
+'Your profile':['आपकी पहचान','તમારી ઓળખ'],
+'Profile':['पहचान','ઓળખ'],
+'Your name and photo, shown at the top':['आपका नाम और फ़ोटो, ऊपर दिखेंगे','તમારું નામ અને ફોટો, ઉપર દેખાશે'],
+'Name':['नाम','નામ'],
+'Add photo':['फ़ोटो जोड़ें','ફોટો ઉમેરો'],
+'Change photo':['फ़ोटो बदलें','ફોટો બદલો'],
+'Remove photo':['फ़ोटो हटाएँ','ફોટો કાઢો'],
+'Photo saved':['फ़ोटो रख ली','ફોટો સાચવ્યો'],
+};
+const P={
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>',
+ lib:'<rect x="3" y="3" width="18" height="14" rx="2"/><path d="m10 7 5 3-5 3zM8 21h8"/>',
+ review:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+ set:'<path d="M20 7h-9M14 17H5"/><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+ plus:'<path d="M5 12h14M12 5v14"/>',play:'<path d="m7 4 13 8-13 8z"/>',
+ moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+ out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ cam:'<path d="M14 4h-4L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',chev:'<path d="m9 18 6-6-6-6"/>',down:'<path d="m6 9 6 6 6-6"/>',
+ dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+ edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ back:'<path d="M3 12a9 9 0 1 0 9-9 10 10 0 0 0-6.7 2.7L3 8M3 3v5h5"/>',
+ panel:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+ volume:'<path d="M11 5 6 9H2v6h4l5 4zM16 9a5 5 0 0 1 0 6"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
+ fwd:'<path d="M21 12a9 9 0 1 1-9-9 10 10 0 0 1 6.7 2.7L21 8M21 3v5h-5"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/>'
+};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"${n==='play'?' style="fill:currentColor"':''}>${P[n]}</svg>`;
+const lab=(t)=>S.labels?`<span>${t}</span>`:'';
+const ib=(icon,name,attr='',cls='ghost')=>`<button class="btn ${cls} ${S.labels?'':'icon'}" aria-label="${name}" title="${name}" ${attr}>${ic(icon)}${lab(name)}</button>`;
+const listen=(t)=>S.speak?`<button class="btn outline sm" data-say="${t}">${ic('volume')}Listen</button>`:'';
+const logo=`<span class="logo"><svg viewBox="0 0 34 26"><rect x="1" y="14" width="32" height="5" rx="2.5" fill="var(--border)"/><rect x="1" y="14" width="20" height="5" rx="2.5" fill="var(--primary)"/><rect x="8" y="3" width="4" height="8" rx="2" fill="var(--primary)"/><rect x="17.6" y="-.4" width="7" height="7" rx="1.6" transform="rotate(45 21 3)" fill="var(--mark)"/></svg>Learn-a-little</span>`;
+const thumb=(c,t='',x='')=>`<div class="thumb" style="--art:${c}"><svg class="art" viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 90 160 30v60z" fill="#fff" opacity=".13"/><path d="M0 90 160 30" stroke="#000" stroke-width="5" opacity=".18"/></svg><span>${t}</span>${x}</div>`;
+const play=`<span class="play">${ic('play')}</span>`;
+const tabs=(key,items)=>`<div class="tabs" role="tablist">${items.map((t,i)=>`<button role="tab" aria-selected="${(S.tab[key]||0)===i}" data-tab="${key}:${i}">${t}</button>`).join('')}</div>`;
+const strip=`<div><div class="tl" style="margin:0;height:30px"><span class="n" style="left:0"></span><span class="n" style="left:17%"></span><div class="track"><i></i></div><span class="m" style="left:16%"></span><span class="m" style="left:41%"></span></div></div>`;
+
+const S={screen:'library',lang:'en',photo:'',awake:1,preset:'std',text:'m',ctl:'m',labels:0,contrast:0,still:0,simple:0,captions:0,speak:0,rate:1,nav:'open',font:'anek',theme:'light',size:'desk',tab:{},over:null,toast:null};
+
+const SCREENS={
+library:()=>`<div class="stack">
+ <div class="between"><div><h1>Library</h1><p class="muted">Pick up where you stopped.</p></div></div>
+ <section class="card hero">
+  <button data-go="watch" aria-label="Resume" style="display:grid">${thumb('#0f766e','think → act → look',play)}</button>
+  <div class="in">
+   <div class="flex"><span class="badge brand">Continue watching</span><span class="muted small">Building AI agents · Episode 1</span></div>
+   <h1>The loop: think, act, look</h1>${strip}
+   <p class="muted small">1:02 of 4:00 · 2 notes · 2 unclear</p>
+   <p><span class="muted">Your last note:</span> Looking at the result is what a chat never does</p>
+   <div class="flex"><button class="btn primary lg" data-go="watch">${ic('play')}Resume</button><button class="btn outline lg" data-go="series">All episodes</button></div>
+  </div></section>
+ <div class="stats adv">
+  ${[['Due for review','2','questions today'],['Still unclear','2','moments to revisit'],['This week','52<span class="muted small"> / 90 min</span>','<span class="bar" style="display:block;margin-top:6px"><i style="width:58%"></i></span>'],['Finished','7','of 18 episodes']].map(([a,b,c])=>`<div class="card"><span class="muted small">${a}</span><strong>${b}</strong><span class="muted small">${c}</span></div>`).join('')}
+ </div>
+ <div class="two">
+  <section class="card"><div class="hd"><div><div class="title">Due for review</div><div class="desc small">Ideas brought back so they stick</div></div><button class="btn outline sm" data-go="review">Start review</button></div>
+   <div class="bd list">${['Why does the loop need its last step?','What does an agent do that a chat does not?'].map(q=>`<button class="row" data-go="review"><span class="grow">${q}<br><span class="muted small">The loop: think, act, look</span></span>${ic('chev')}</button>`).join('')}</div></section>
+  <section class="card"><div class="hd"><div><div class="title">Still unclear</div><div class="desc small">Tap one to watch it again</div></div></div>
+   <div class="bd list">${[['1:40','Who decides that it is done?'],['0:40','What if the tool never answers?']].map(([t,q])=>`<button class="row" data-go="watch"><span class="badge mark">${t}</span><span class="grow">${q}<br><span class="muted small">The loop: think, act, look</span></span>${ic('chev')}</button>`).join('')}</div></section>
+ </div>
+ <section class="stack" style="gap:12px"><div class="between"><h2>Your series</h2><button class="btn outline sm">${ic('plus')}New series</button></div>
+  <div class="series">${[['#0f766e','Building AI agents','3 episodes · 1 finished',34],['#6e4300','How language models read','8 episodes · 6 finished',75],['#23406b','Statistics, slowly','7 audio parts',5]].map(([c,t,m,p])=>`<button class="card" data-go="series">${thumb(c)}<div class="in"><div class="title">${t}</div><div class="muted small">${m}</div><div class="bar"><i style="width:${p}%"></i></div></div></button>`).join('')}</div></section>
+</div>`,
+
+series:()=>`<div class="stack">
+ <div class="between" style="align-items:flex-end"><div><h1>Building AI agents</h1><p class="muted">From a single model call to a loop that does real work.</p>
+   <div class="flex" style="margin-top:8px"><span class="badge">3 episodes</span><span class="badge good">1 finished</span><span class="badge mark">2 unclear</span></div></div>
+  <div class="flex"><button class="btn primary" data-go="watch">${ic('play')}Resume episode 1</button><button class="btn outline adv">${ic('share')}Share</button><button class="btn outline adv">${ic('dl')}Export</button><span class="adv">${ib('more','More','','outline')}</span></div></div>
+ <div class="between">${tabs('s',['Episodes','Notes','Unclear',...(S.simple?[]:['Materials','Ask'])])}<button class="btn outline sm adv" data-over="add">${ic('plus')}Add episodes</button></div>
+ <div class="card" style="overflow:hidden"><table class="eps"><thead><tr><th>Episode</th><th></th><th class="hide">Progress</th><th class="hide">Status</th><th></th></tr></thead><tbody>
+ ${[['#0f766e','1. The loop: think, act, look','4:00',26,'<span class="badge brand">In progress</span>'],['#115e59','2. Giving it tools','12:30',100,'<span class="badge good">Finished</span>'],['#134e4a','3. Knowing when to stop','9:45',0,'<span class="badge">Not started</span>']].map(([c,t,d,p,b])=>`<tr><td style="width:1%"><button data-go="watch" aria-label="${t}">${thumb(c)}</button></td><td><button data-go="watch" style="font-weight:600;text-align:left">${t}</button><div class="muted small">${d}</div></td><td class="hide" style="width:220px"><div class="bar"><i style="width:${p}%"></i></div></td><td class="hide">${b}</td><td style="width:1%">${ib('more','More')}</td></tr>`).join('')}
+ </tbody></table></div>
+</div>`,
+
+watch:()=>{
+ const t=S.simple?Math.min(S.tab.w||0,1):S.tab.w||0;
+ const notes=`<div class="list">${[['0:00','An agent is a model <b>in a loop</b>: think, act, look'],['0:40','Looking at the result is what a chat never does'],['0:40',`<div style="max-width:220px">${thumb('#0f766e','think → act → look')}</div><span class="muted small">Saved frame</span>`]].map(([a,b])=>`<div class="row note"><span class="time">${a}</span><div class="grow">${b}${S.speak||S.labels?'<div class="flex" style="margin-top:6px">':'</div>'}${listen(b.startsWith('<div')?'Saved frame':b.replace(/<[^>]+>/g,''))}${ib('more','More')}${S.speak||S.labels?'</div></div>':''}</div>`).join('')}</div>`;
+ const unclear=`<div class="list">${[['1:40','Who decides that it is done?'],['0:40','What if the tool never answers?']].map(([a,b])=>`<div class="row note"><span class="badge mark">${a}</span><div class="grow">${b}</div><button class="btn ghost sm">Clear</button></div>`).join('')}</div>`;
+ const trans=`<div style="padding:10px 0"><input class="input" placeholder="Search the transcript"></div>${[['0:00','So what makes something an agent?'],['0:18','It thinks about what to do next.'],['0:40','Then it acts, and it looks at what happened.'],['1:02','That last step is the one people forget.']].map(([a,b])=>`<div class="row note" style="padding:8px;border-radius:8px;${a==='1:02'?'background:var(--brand-soft)':''}"><span class="time">${a}</span><span class="grow">${b}</span></div>`).join('')}`;
+ const mats=`<div class="list"><div class="row">${ic('file')}<div class="grow">Slides.pdf<br><span class="muted small">12 pages</span></div><button class="btn outline sm">Open</button></div></div><button class="btn outline sm">${ic('plus')}Add material</button>`;
+ return `<div class="stack watchpage" style="gap:16px">
+ <div class="between head"><div><h1>The loop: think, act, look</h1><p class="muted">Building AI agents · Episode 1 of 3</p></div>
+  <div class="flex"><button class="btn outline">${ic('check')}Finish episode</button><button class="btn outline adv">Take the quiz <span class="badge brand">2</span></button></div></div>
+ <div class="watch">
+  <div class="card player">${thumb('#0f766e','think → act → look',play+(S.captions?'<span class="caption">That last step is the one people forget.</span>':''))}
+   <div class="tl"><span class="n" style="left:0"></span><span class="n" style="left:16%"></span><div class="track"><i></i></div><span class="knob"></span><span class="m" style="left:16%"></span><span class="m" style="left:41%"></span></div>
+   <div class="ctrls">${ib('play','Play','','primary')}${ib('back','Back 10s')}${ib('fwd','Ahead 10s')}
+    <span style="font-variant-numeric:tabular-nums">1:02 <span class="muted">/ 4:00</span></span><span class="grow"></span>
+    <button class="btn ghost sm">${S.rate}× ${ic('down')}</button><button class="btn ghost sm" aria-pressed="${!!S.captions}" data-flip="captions">CC ${S.captions?'on':'off'}</button><button class="btn outline" data-toast="Frame saved at 1:02">${ic('cam')}Save frame</button><button class="btn mark" data-toast="Marked unclear at 1:02">Didn’t get this</button></div></div>
+  <div class="card side">${tabs('w',['Notes <span class="muted">3</span>','Unclear <span class="muted">2</span>',...(S.simple?[]:['Transcript','Materials'])])}
+   <div class="body">${[notes,unclear,trans,mats][t]}</div>
+   <div class="compose"><textarea class="input" placeholder="Note at 1:02"></textarea><div class="flex" style="justify-content:flex-end"><button class="btn primary sm" data-toast="Note saved">Save note</button></div></div></div>
+ </div></div>`},
+
+review:()=>`<div class="narrow stack">
+ <div class="between"><div><h1>Review</h1><p class="muted">Question 1 of 2</p></div><span class="badge brand">Comes back in 1, 7, 30 days</span></div>
+ <div class="steps"><i class="on"></i><i></i></div>
+ <section class="card"><div class="hd"><div><div class="desc small">The loop: think, act, look</div><h2 style="margin-top:4px">Why does the loop need its last step?</h2></div>${listen('Why does the loop need its last step?')}</div>
+  <div class="bd stack" style="gap:8px">${['To look at what happened and correct course','To make the answer longer','To save money on each call'].map((a,i)=>`<button class="btn outline" style="justify-content:flex-start;height:auto;min-height:48px;white-space:normal;text-align:left;${S.tab.q===i?(i===0?'border-color:var(--good);background:var(--good-soft)':'border-color:var(--destructive);background:var(--destructive-soft)'):''}" data-tab="q:${i}"><span class="kbd">${i+1}</span>${a}</button>`).join('')}</div>
+  <div class="ft"><button class="btn ghost sm" data-go="watch">${ic('play')}Watch this part</button><button class="btn primary sm">Next question</button></div></section>
+</div>`,
+
+settings:()=>{
+ const seg=(k,opts)=>`<div class="tabs" role="tablist">${opts.map(([v,n])=>`<button role="tab" aria-selected="${S[k]===v}" data-set="${k}:${v}">${n}</button>`).join('')}</div>`;
+ const opt=(t,d,c)=>`<div class="setrow"><div><b>${t}</b><div class="muted small">${d}</div></div>${c}</div>`;
+ const flip=(k,n)=>`<button class="switch" role="switch" aria-checked="${!!S[k]}" aria-label="${n}" data-flip="${k}"></button>`;
+ const card=(t,d,body)=>`<section class="card"><div class="hd"><div><div class="title">${t}</div><div class="desc small">${d}</div></div></div><div class="bd">${body}</div></section>`;
+ const sw=(k,l)=>`<div class="between" style="padding:4px 0;flex-wrap:nowrap"><span>${l}</span><button class="switch" role="switch" aria-checked="${!!S.tab[k]}" aria-label="${l}" data-tab="${k}:${S.tab[k]?0:1}"></button></div>`;
+ return `<div class="stack"><div><h1>Settings</h1><p class="muted">Storage, watching and access</p></div>
+ <div class="sets"><nav>${['Profile','Display and ease','Storage','Offline episodes','Watching','Claude access','Time zone'].map((n,i)=>`<button class="nav ${i?'':'on'}">${n}</button>`).join('')}</nav>
+ <div class="stack" style="gap:16px">
+  ${card('Your profile','Your name and photo, shown at the top',`<div class="flex" style="gap:16px">${avatar('big')}<button class="btn outline" data-photo>${ic('cam')}${S.photo?'Change photo':'Add photo'}</button>${S.photo?'<button class="btn ghost" data-nophoto>Remove photo</button>':''}</div><label class="field" style="margin-top:14px">Name<input class="input" value="Demo user"></label>`)}
+  ${card('Display and ease of use','Saved for each person, so it follows them to any device',
+   `<div class="card" style="padding:12px;background:var(--brand-soft);border-color:transparent;margin-bottom:8px"><div class="between"><div><b>Easy mode</b><div class="small">Large text and buttons, words on icons, captions, simple view</div></div><button class="btn primary" data-easy>${S.preset==='easy'?'Turn off':'Turn on'}</button></div></div>`
+   +opt('Language','The words on buttons and screens',seg('lang',[['en','English'],['hi','हिन्दी'],['gu','ગુજરાતી']]))
+   +opt('Text size','All words in the app',seg('text',[['m','Standard'],['l','Large'],['xl','Largest']]))
+   +opt('Button size','Buttons, switches and the video timeline',seg('ctl',[['m','Standard'],['l','Large'],['xl','Largest']]))
+   +opt('Words on buttons','Show a name next to every icon',flip('labels','Words on buttons'))
+   +opt('Stronger contrast','Darker lines and grey text',flip('contrast','Stronger contrast'))
+   +opt('Simple view','Only watch, notes, unclear and review',flip('simple','Simple view'))
+   +opt('Captions','What is said, shown on the video',flip('captions','Captions'))
+   +opt('Read aloud','A Listen button on notes and questions',flip('speak','Read aloud'))
+   +opt('Keep screen on','While a video is playing',flip('awake','Keep screen on'))
+   +opt('Less movement','Turns off animations',flip('still','Less movement'))
+   +opt('Video speed','Starting speed for every episode',seg('rate',[[0.75,'0.75×'],[1,'1×'],[1.25,'1.25×']])))}
+  ${card('Storage','10.3 of 25 credits used this month',`<div class="meter"><i style="flex:6.2;background:var(--primary)"></i><i style="flex:4.1;background:var(--mark)"></i><i style="flex:14.7"></i></div><div class="flex small" style="margin-top:10px"><span class="badge brand">6.2 GB stored</span><span class="badge mark">4.1 GB streamed</span><span class="badge">14.7 free</span></div>`)}
+  ${card('Offline episodes','2 downloaded to this device',`<div class="between"><span class="muted">184 MB</span><button class="btn destructive sm">Remove all</button></div>`)}
+  ${card('Watching','How playback behaves',sw('pause','Pause while I type a note')+`<div class="sep" style="margin:10px 0"></div><div class="between"><span>Weekly goal</span><b>90 min</b></div><div class="tl" style="margin:4px 0;height:24px"><div class="track" style="top:9px"><i style="width:22%"></i></div><span class="knob" style="left:22%;top:4px"></span></div><div class="sep" style="margin:10px 0"></div><div class="between"><span>Theme</span>${tabs('th',['System','Light','Dark'])}</div>`)}
+  ${card('Claude access','Claude can read your notes and transcripts and write quizzes. It can’t change videos or notes.',`<div class="flex" style="flex-wrap:nowrap"><input class="input" readonly value="lal_••••••••••••4f2a"><button class="btn outline" data-toast="Copied">Copy</button></div>`)}
+  ${card('Time zone','Used to decide when a new day starts',`<button class="btn outline" style="width:100%;justify-content:space-between">Europe/London ${ic('down')}</button>`)}
+ </div></div></div>`},
+};
+
+SCREENS.help=()=>`<div class="stack"><div><h1>How to use</h1><p class="muted">Six simple steps. You can come back here any time.</p></div>
+ <div class="steps6">${[['lib','Choose a video','Open My videos and press Resume to carry on.','library'],['play','Watch at your pace','Pause any time. Go back 10 seconds to hear something again.','watch'],['help','Didn’t understand something?','Press the yellow button. The app remembers that moment for you.','watch'],['edit','Write it down','Type a few words. They are saved with the time in the video.','watch'],['review','Remember it','A few questions come back after some days.','review'],['set','Make it easier to see','Turn on Easy mode for bigger text and buttons.','settings']].map(([i,t,d,g],n)=>`<section class="card"><div class="bd stack" style="gap:10px;padding-top:20px;align-items:flex-start;height:100%"><div class="flex"><span class="badge solid">${n+1}</span><span class="badge brand">${ic(i)}</span></div><div class="title">${t}</div><p class="muted" style="flex:1">${d}</p><button class="btn outline sm" data-go="${g}">Show me</button></div></section>`).join('')}</div></div>`;
+
+const avatar=(c='')=>`<span class="avatar ${c}">${S.photo?`<img src="${S.photo}" alt="">`:'DU'}</span>`;
+const userBtn=(name)=>`<button class="user" data-over="user" aria-label="Your account" aria-haspopup="menu">${avatar()}${name?'<span>Demo user</span>'+ic('down'):''}</button>`;
+
+const login=()=>`<div class="login"><div class="stack" style="align-items:center;width:100%">${logo}
+ <div class="card"><div class="hd"><div><h2>Welcome back</h2><div class="desc">Sign in to keep learning</div></div></div>
+ <div class="bd stack" style="gap:14px"><label class="field">Email<input class="input" type="email" placeholder="you@example.com"></label><label class="field">Password<input class="input" type="password" placeholder="••••••••"></label><button class="btn primary" data-go="library">Sign in</button></div></div></div></div>`;
+
+const OVER={
+ user:()=>`<div class="dlg cmd" role="menu" aria-label="Your account"><div class="flex" style="padding:12px;border-bottom:1px solid var(--border);flex-wrap:nowrap">${avatar()}<b>Demo user</b></div><div class="grp">
+  <button class="it" role="menuitem" data-photo>${ic('cam')}${S.photo?'Change photo':'Add photo'}</button><button class="it" role="menuitem" data-go="settings">${ic('set')}Settings</button><button class="it" role="menuitem" data-go="help">${ic('help')}How to use</button><button class="it" role="menuitem" data-theme>${ic('moon')}Theme</button><button class="it" role="menuitem" data-go="login">${ic('out')}Sign out</button></div></div>`,
+ search:()=>`<div class="dlg cmd" role="dialog" aria-label="Search"><div class="flex" style="padding:0 14px;border-bottom:1px solid var(--border);flex-wrap:nowrap">${ic('search')}<input placeholder="Search notes, episodes, transcripts" id="cmdin"><button class="kbd" data-over="">Esc</button></div>
+  <div class="grp"><p>Episodes</p><button class="it" data-go="watch">${ic('lib')}The loop: think, act, look</button></div><div class="grp"><p>Notes</p><button class="it" data-go="watch">${ic('edit')}<span class="grow">Looking at the result…</span><span class="time">0:40</span></button></div></div>`,
+ add:()=>`<div class="dlg" role="dialog" aria-label="Add episodes"><div style="padding:20px" class="stack"><div><div class="title">Add episodes</div><div class="desc small">Videos or audio from this device. Several at once is fine.</div></div>
+  <label class="field">Series<button class="btn outline" style="justify-content:space-between">Building AI agents ${ic('down')}</button></label><div class="drop"><b>Drop files here</b><div class="muted small">or</div><button class="btn outline sm">Choose files</button></div>
+  <div class="flex" style="justify-content:flex-end"><button class="btn outline" data-over="">Cancel</button><button class="btn primary" data-over="">Upload</button></div></div></div>`,
+};
+
+const NAV=[['library','Library','lib'],['review','Review','review'],['settings','Settings','set'],['help','How to use','help']];
+const on=k=>S.screen===k||(k==='library'&&(S.screen==='series'||S.screen==='watch'));
+const due=k=>k==='review'?' <span class="badge solid">2</span>':'';
+const searchBtn=`<button class="search" data-over="search" aria-label="Search">${ic('search')}<span>Search…</span><span class="kbd">/</span></button>`;
+
+function render(){
+ const app=document.getElementById('app'), keep=app.querySelector('main')?.scrollTop||0, same=app.dataset.screen===S.screen;
+ document.documentElement.classList.toggle('dark',S.theme==='dark');
+ document.documentElement.classList.toggle('geist',S.font==='geist');
+ document.getElementById('stage').classList.toggle('phone',S.size==='phone');
+ document.querySelectorAll('.pbar [data-k] button').forEach(b=>b.setAttribute('aria-pressed',S[b.parentNode.dataset.k]===b.dataset.v));
+ const crumbs=`<div class="crumbs">${S.screen==='watch'?'<button data-go="library">Library</button>'+ic('chev')+'<button data-go="series" class="wide">Building AI agents</button><span class="wide">'+ic('chev')+'</span><b>Episode 1</b>':S.screen==='series'?'<button data-go="library">Library</button>'+ic('chev')+'<b>Building AI agents</b>':'<b>'+(S.screen==='help'?'How to use':S.screen[0].toUpperCase()+S.screen.slice(1))+'</b>'}</div>`;
+ const phone=S.size==='phone'||app.clientWidth<=700, mini=S.nav==='mini';
+ app.className='app '+['ctl-'+S.ctl,'txt-'+S.text,...['contrast','still','simple'].filter(k=>S[k]),phone?'ph':''].join(' ');
+ const theme=ib('moon','Theme','data-theme');
+ const header=phone
+  ?`<header><button data-go="library">${logo}</button>${searchBtn}${userBtn(false)}</header>`
+  :`<header>${ib('panel','Menu','data-flip="nav"')}${crumbs}<span class="grow"></span>${theme}<button class="btn primary" data-over="add">${ic('plus')}Add episodes</button>${userBtn(true)}</header>`;
+ const item=(k,n,i)=>`<button class="nav ${on(k)?'on':''}" data-go="${k}" title="${n}" aria-label="${n}">${ic(i)}${mini?'':n+due(k)}</button>`;
+ const aside=phone?'':mini
+  ?`<aside class="mini">${ib('search','Search','data-over="search"').replace(/<span>.*<\/span>/,'').replace('ghost ','ghost icon ')}${NAV.map(x=>item(...x)).join('')}</aside>`
+  :`<aside><button data-go="library">${logo}</button>${searchBtn}${NAV.map(x=>item(...x)).join('')}<div class="lbl adv">Series</div>${['Building AI agents','How language models read','Statistics, slowly'].map(n=>`<button class="nav adv" data-go="series">${n}</button>`).join('')}</aside>`;
+ const dock=`<nav class="dock">${NAV.map(([k,n,i])=>`<button class="${on(k)?'on':''}" data-go="${k}">${ic(i)}${k==='help'?'Help':n}</button>`).join('')}<button data-over="add">${ic('plus')}Add</button></nav>`;
+ app.innerHTML=(S.screen==='login'?`<main style="height:100%;overflow:auto">${login()}</main>`:`<div class="shell">${aside}<div class="col">${header}<main><div class="wrap">${SCREENS[S.screen]()}</div></main>${dock}</div></div>`)
+  +(S.over?`<div class="over ${S.over==='user'?'menu':''}">${OVER[S.over]()}</div>`:'')+(S.toast?`<div class="toast" role="status">${S.toast}<button class="btn outline sm" data-untoast>Undo</button></div>`:'');
+ app.dataset.screen=S.screen;
+ translate(app);
+ if(same) app.querySelector('main').scrollTop=keep;
+}
+function translate(root){
+ root.lang=S.lang; if(S.lang==='en')return;
+ const i=S.lang==='hi'?0:1, get=v=>TR[v.trim()]?v.replace(v.trim(),TR[v.trim()][i]):v;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while(n=w.nextNode())n.nodeValue=get(n.nodeValue);
+ root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(e=>['placeholder','aria-label','title'].forEach(a=>{if(e.hasAttribute(a))e.setAttribute(a,get(e.getAttribute(a)))}));
+}
+document.getElementById('photo').addEventListener('change',e=>{
+ const f=e.target.files[0]; if(!f)return; const r=new FileReader();
+ r.onload=()=>{S.photo=r.result;S.toast='Photo saved';render();clearTimeout(timer);timer=setTimeout(()=>{S.toast=null;render()},3000)}; r.readAsDataURL(f); e.target.value='';
+});
+let timer;
+document.addEventListener('click',e=>{
+ if(e.target.classList.contains('over')){S.over=null;return render()}
+ const b=e.target.closest('button'); if(!b)return;
+ const d=b.dataset;
+ const easy=on=>Object.assign(S,{preset:on?'easy':'std',text:on?'l':'m',ctl:on?'l':'m',labels:+on,captions:+on,simple:+on,speak:+on});
+ if(b.closest('.pbar')&&b.parentNode.dataset.k==='preset'){easy(d.v==='easy');S.over=null;return render()}
+ if(b.closest('.pbar')){S[b.parentNode.dataset.k]=d.v;S.over=null;render();return render()}
+ if(d.go){S.screen=d.go;S.over=null}
+ else if('photo' in d){S.over=null;render();return document.getElementById('photo').click()}
+ else if('nophoto' in d){S.photo=''}
+ else if('easy' in d){easy(S.preset!=='easy')}
+ else if(d.flip){S[d.flip]=d.flip==='nav'?(S.nav==='mini'?'open':'mini'):+!S[d.flip]}
+ else if(d.set){const[k,v]=d.set.split(':');S[k]=k==='rate'?+v:v}
+ else if(d.say){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.say));return}
+ else if('over' in d){S.over=d.over||null}
+ else if(d.tab){const[k,i]=d.tab.split(':');S.tab[k]=+i}
+ else if('theme' in d){S.theme=S.theme==='dark'?'light':'dark'}
+ else if(d.toast){S.toast=d.toast;clearTimeout(timer);timer=setTimeout(()=>{S.toast=null;render()},3000)}
+ else if('untoast' in d){S.toast=null}
+ else return;
+ render();document.getElementById('cmdin')?.focus();
+});
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&S.over){S.over=null;render()}
+ if(e.key==='/'&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();S.over='search';render();document.getElementById('cmdin').focus()}
+});
+addEventListener('resize',render);
+const q=new URLSearchParams(location.hash.slice(1));for(const[k,v]of q)S[k]=v;
+if(S.preset==='easy')Object.assign(S,{text:'l',ctl:'l',labels:1,captions:1,simple:1,speak:1});
+render();
+</script>
+</body>
+</html>

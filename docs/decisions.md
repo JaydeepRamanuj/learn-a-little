@@ -148,3 +148,8 @@ Format: what was decided, why, and who decided (**owner** or **agent**). The own
 | D140 | 2026-12-27 | Signing out still removes what others left unsaved on the device (D122), but says so first. | The words of someone whose session had ended were deleted without a warning | agent |
 | D141 | 2026-12-27 | After an upload, only an answer about the file itself makes the app forget it. "Try again in a moment" and "signed out" keep it. | A short hiccup made someone send 95 MB again | agent |
 | D142 | 2026-12-27 | Browser tests refuse to run unless the database is on this computer, as the database tests already did. | Whoever follows the deploy guide has real keys in `.env.local` | agent |
+| D143 | 2026-12-31 | A new look after the first build: sidebar, smaller controls, ease-of-use settings, profile, Hindi and Gujarati ([spec](specs/07-new-ui.md)). | Approved on the mockup | owner |
+| D144 | 2026-12-31 | Standard controls are 32 px on laptop and 36 px on phone. This replaces the 44 px asked of every control; Large still gives it. | Owner asked for smaller buttons with a way to enlarge them | owner |
+| D145 | 2026-12-31 | Profile photos are small data URLs in the database, not in storage. | Invited people can't upload, and it costs no credits | agent |
+| D146 | 2026-12-31 | Translations are typed dictionaries of our own, no library. | Three languages, no addresses per language; a missing word fails the type check | agent |
+| D147 | 2026-12-31 | Display settings are kept per person in `user_settings` and mirrored in a cookie. The theme stays per device. | They must follow someone to another device, and apply before sign-in and offline without making the offline page dynamic | agent |
