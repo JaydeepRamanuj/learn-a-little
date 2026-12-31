@@ -76,6 +76,7 @@ Controls may be smaller than 44 px at Standard. The browser tests that ask for 4
 
 ## As built, where it differs
 
+- Hindi and Gujarati use Noto Sans Devanagari and Noto Sans Gujarati; English keeps Anek.
 - On a phone, Search stays in the bottom bar and Add stays in the top bar: the top bar is hidden while watching.
 - The windows only the owner of the app uses (adding episodes, sharing, tags, storage, Claude access, where an episode came from, materials, the PDF and picture viewers, editing a series, Ask) are still in English, as are browser tab titles. The screens people watch and review with are translated.
 - Translations are one list keyed by the English sentence (`src/lib/i18n/words.ts`), not nested per area.

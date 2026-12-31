@@ -122,3 +122,24 @@ test('the page for downloads, which can’t ask the server, speaks the language 
   await expect.poll(() => english(page)).toEqual([])
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('डाउनलोड')
 })
+
+test('Hindi and Gujarati are set in plain Noto letters', async ({ page, person }) => {
+  for (const [language, family] of [
+    ['hi', 'Noto Sans Devanagari'],
+    ['gu', 'Noto Sans Gujarati'],
+  ] as const) {
+    await set(person, { language })
+    await page.goto('/how-to')
+    await takenOver(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', language)
+    // Which of the page's fonts the browser actually fetched for these letters.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          await document.fonts.ready
+          return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family)
+        }),
+      )
+      .toContain(family)
+  }
+})

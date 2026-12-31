@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next'
-import { Anek_Devanagari, Anek_Gujarati, Anek_Latin } from 'next/font/google'
+import { Anek_Latin, Noto_Sans_Devanagari, Noto_Sans_Gujarati } from 'next/font/google'
 import { ThemeProvider } from '@/components/shell/theme-provider'
 import { PREFS_SCRIPT } from '@/lib/prefs-page'
 import './globals.css'
 
 const anek = Anek_Latin({ subsets: ['latin'], axes: ['wdth'], variable: '--font-anek' })
-// The same family for Hindi and Gujarati, fetched only when a page has such letters.
-const devanagari = Anek_Devanagari({ subsets: ['devanagari'], variable: '--font-devanagari', preload: false })
-const gujarati = Anek_Gujarati({ subsets: ['gujarati'], variable: '--font-gujarati', preload: false })
+// Plain letters for Hindi and Gujarati (D148), fetched only when a page has such letters.
+const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], variable: '--font-devanagari', preload: false })
+const gujarati = Noto_Sans_Gujarati({ subsets: ['gujarati'], variable: '--font-gujarati', preload: false })
 
 export const metadata: Metadata = {
   title: { default: 'Learn-a-little', template: '%s · Learn-a-little' },
