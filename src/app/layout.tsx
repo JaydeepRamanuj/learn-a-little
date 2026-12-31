@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Anek_Latin } from 'next/font/google'
 import { ThemeProvider } from '@/components/shell/theme-provider'
+import { PREFS_SCRIPT } from '@/lib/prefs-page'
 import './globals.css'
 
 const anek = Anek_Latin({ subsets: ['latin'], axes: ['wdth'], variable: '--font-anek' })
@@ -25,8 +26,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    // The theme's class is added before React starts, so the server's version never matches it.
+    // The theme's class and the display settings are added before React starts, so the server's version never matches it.
     <html lang="en" className={anek.variable} suppressHydrationWarning>
+      <head>
+        {/* Before anything is painted. The layout doesn't read the cookie itself: that would make /offline dynamic. */}
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
+      </head>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
