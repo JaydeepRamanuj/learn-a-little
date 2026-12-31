@@ -182,10 +182,14 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'More for Tools' }).click()
     await page.getByRole('menuitem', { name: 'Delete' }).click()
-    await expect(page.getByRole('alertdialog')).toContainText('So are the notes that others keep in it.')
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'So are the notes and unclear moments that others keep in it.',
+    )
     await page.getByRole('button', { name: 'Keep it' }).click()
     await seriesAction(page, 'Delete')
-    await expect(page.getByRole('alertdialog')).toContainText('So are the notes that others keep in it.')
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'So are the notes and unclear moments that others keep in it.',
+    )
     await page.getByRole('button', { name: 'Keep it' }).click()
 
     await theirs.goto('/')

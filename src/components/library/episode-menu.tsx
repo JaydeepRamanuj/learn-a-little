@@ -158,7 +158,7 @@ export function EpisodeMenu({
             }}
           >
             Its file, its materials, your progress, your notes and where it came from are deleted too.
-            {othersToo && ' So are the notes that others keep in it.'} This can&apos;t be undone.
+            {othersToo && ' So are the notes and unclear moments that others keep in it.'} This can&apos;t be undone.
           </DeleteDialog>
         </>
       )}

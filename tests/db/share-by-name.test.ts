@@ -134,8 +134,12 @@ describe('sharing by username', () => {
       must(await person.client.rpc('others_keep_notes', { p_series_id: series.id, p_episode_id: episodeId }))
     expect(await keeps(sharer)).toBe(true)
     expect(await keeps(sharer, episode)).toBe(true)
-    expect(await keeps(sharer, await createEpisode(sharer, series.id))).toBe(false)
+    const other = await createEpisode(sharer, series.id)
+    expect(await keeps(sharer, other)).toBe(false)
     expect(await keeps(friend)).toBe(false)
+    // What they didn't get counts as much as what they wrote.
+    must(await friend.client.from('marks').insert({ episode_id: other, at_seconds: 3 }).select('id'))
+    expect(await keeps(sharer, other)).toBe(true)
   })
 })
 

@@ -104,7 +104,8 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                 deleteText={
                   <>
                     {what}
-                    {others.inSeries && ' So are the notes that others keep in it.'} This can&apos;t be undone.
+                    {others.inSeries && ' So are the notes and unclear moments that others keep in it.'} This can&apos;t
+                    be undone.
                   </>
                 }
               />
