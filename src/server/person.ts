@@ -1,6 +1,7 @@
 import 'server-only'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
+import { USUAL, type Language, type Prefs, type Size } from '@/lib/prefs'
 import { createClient } from '@/lib/supabase/server'
 
 export interface Person {
@@ -45,26 +46,53 @@ export interface Settings {
   pauseWhileTyping: boolean
   /** Of real time, from Monday to Sunday. */
   weeklyGoalMinutes: number
+  prefs: Prefs
+  /** Empty until the person writes one. */
+  displayName: string
+  /** A small picture as a data URL. */
+  avatar: string | null
 }
 
 /** The same as in the database, for someone who has no row there yet. */
 const USUAL_GOAL = 90
 
+const NOTHING_SET: Settings = {
+  timeZone: null,
+  speed: 1,
+  pauseWhileTyping: false,
+  weeklyGoalMinutes: USUAL_GOAL,
+  prefs: USUAL,
+  displayName: '',
+  avatar: null,
+}
+
 /** The signed-in person's settings, or the usual ones for someone who never changed any. */
 export const currentSettings = cache(async (): Promise<Settings> => {
   const person = await currentPerson()
-  if (!person) return { timeZone: null, speed: 1, pauseWhileTyping: false, weeklyGoalMinutes: USUAL_GOAL }
+  if (!person) return NOTHING_SET
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('user_settings')
-    .select('timezone, playback_speed, pause_while_typing, weekly_goal_minutes')
-    .eq('owner_id', person.id)
-    .maybeSingle()
+  const { data, error } = await supabase.from('user_settings').select().eq('owner_id', person.id).maybeSingle()
   if (error) throw error
+  if (!data) return NOTHING_SET
   return {
-    timeZone: data?.timezone ?? null,
-    speed: data?.playback_speed ?? 1,
-    pauseWhileTyping: data?.pause_while_typing ?? false,
-    weeklyGoalMinutes: data?.weekly_goal_minutes ?? USUAL_GOAL,
+    timeZone: data.timezone,
+    speed: data.playback_speed,
+    pauseWhileTyping: data.pause_while_typing,
+    weeklyGoalMinutes: data.weekly_goal_minutes,
+    prefs: {
+      // The database holds only these, by its checks.
+      language: data.language as Language,
+      textSize: data.text_size as Size,
+      controlSize: data.control_size as Size,
+      iconLabels: data.icon_labels,
+      highContrast: data.high_contrast,
+      simpleView: data.simple_view,
+      captions: data.captions,
+      readAloud: data.read_aloud,
+      keepScreenOn: data.keep_screen_on,
+      lessMotion: data.less_motion,
+    },
+    displayName: data.display_name,
+    avatar: data.avatar,
   }
 })

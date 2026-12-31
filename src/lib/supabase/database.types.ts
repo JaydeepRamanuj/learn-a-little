@@ -369,14 +369,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "created_at": string,"is_owner": boolean,"owner_id": string,"pause_while_typing": boolean,"playback_speed": number,"timezone": string | null,"weekly_goal_minutes": number
+                    "avatar": string | null,"captions": boolean,"control_size": string,"created_at": string,"display_name": string,"high_contrast": boolean,"icon_labels": boolean,"is_owner": boolean,"keep_screen_on": boolean,"language": string,"less_motion": boolean,"owner_id": string,"pause_while_typing": boolean,"playback_speed": number,"read_aloud": boolean,"simple_view": boolean,"text_size": string,"timezone": string | null,"weekly_goal_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"is_owner"?: boolean,"owner_id"?: string,"pause_while_typing"?: boolean,"playback_speed"?: number,"timezone"?: string | null,"weekly_goal_minutes"?: number
+                    "avatar"?: string | null,"captions"?: boolean,"control_size"?: string,"created_at"?: string,"display_name"?: string,"high_contrast"?: boolean,"icon_labels"?: boolean,"is_owner"?: boolean,"keep_screen_on"?: boolean,"language"?: string,"less_motion"?: boolean,"owner_id"?: string,"pause_while_typing"?: boolean,"playback_speed"?: number,"read_aloud"?: boolean,"simple_view"?: boolean,"text_size"?: string,"timezone"?: string | null,"weekly_goal_minutes"?: number
                   }
                   Update: {
-                    "created_at"?: string,"is_owner"?: boolean,"owner_id"?: string,"pause_while_typing"?: boolean,"playback_speed"?: number,"timezone"?: string | null,"weekly_goal_minutes"?: number
+                    "avatar"?: string | null,"captions"?: boolean,"control_size"?: string,"created_at"?: string,"display_name"?: string,"high_contrast"?: boolean,"icon_labels"?: boolean,"is_owner"?: boolean,"keep_screen_on"?: boolean,"language"?: string,"less_motion"?: boolean,"owner_id"?: string,"pause_while_typing"?: boolean,"playback_speed"?: number,"read_aloud"?: boolean,"simple_view"?: boolean,"text_size"?: string,"timezone"?: string | null,"weekly_goal_minutes"?: number
                   }
                   Relationships: [
                     
