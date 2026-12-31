@@ -56,19 +56,24 @@ interface ReactRoot {
   current: { memoizedState: { isDehydrated: boolean } | null }
 }
 
-export async function signIn(page: Page, person: Person) {
-  await page.goto('/login')
-  await page.getByLabel('Email').fill(person.email)
-  await page.getByLabel('Password').fill(person.password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.getByRole('heading', { level: 1, name: 'Library' }).waitFor()
-  // Signing in loads the whole page. It can be seen before React has taken it over, and a press in between is lost.
+/** A page can be seen before React has taken it over, and a press in between is lost. */
+export async function takenOver(page: Page) {
   await page.waitForFunction(() => {
     const key = Object.keys(document).find((one) => one.startsWith('__reactContainer$'))
     if (!key) return false
     const root = (document as unknown as Record<string, { stateNode: ReactRoot }>)[key]!.stateNode
     return root.current.memoizedState?.isDehydrated === false
   })
+}
+
+export async function signIn(page: Page, person: Person) {
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(person.email)
+  await page.getByLabel('Password').fill(person.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('heading', { level: 1, name: 'Library' }).waitFor()
+  // Signing in loads the whole page.
+  await takenOver(page)
 }
 
 /** Signs in as someone new, because other tests need the seeded people to have an empty library. */

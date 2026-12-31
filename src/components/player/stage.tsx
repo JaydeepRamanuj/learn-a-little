@@ -1,7 +1,7 @@
 'use client'
 
 import { LoaderCircle, Play } from 'lucide-react'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { Drawing } from '@/components/library/drawing'
 import { Button } from '@/components/ui/button'
 import type { EpisodePage } from '@/server/watch'
@@ -16,6 +16,7 @@ export function Stage({
   episode,
   asking,
   goTo,
+  children,
 }: {
   media: RefObject<HTMLDivElement | null>
   session: WatchSession
@@ -25,6 +26,8 @@ export function Stage({
   asking: boolean
   /** For a downloaded copy: the way to another one, or to the list of them. */
   goTo?: (episodeId: string | null) => void
+  /** Shown over the picture while it plays. */
+  children?: ReactNode
 }) {
   const { status, over } = state
   const audio = episode.kind === 'audio'
@@ -74,6 +77,7 @@ export function Stage({
               <Play className="ml-1 size-6 fill-current md:size-7.5" />
             </span>
           )}
+          {children}
         </div>
       )}
     </div>

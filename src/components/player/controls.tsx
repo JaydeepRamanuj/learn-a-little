@@ -1,6 +1,7 @@
 'use client'
 
 import { Camera, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatTime } from '@/lib/timeline'
@@ -14,12 +15,14 @@ export function Controls({
   state,
   onMark,
   onFrame,
+  captions,
 }: {
   session: WatchSession
   state: SessionState
   onMark: () => void
   /** Left out for audio, which has no picture. */
   onFrame?: () => void
+  captions?: ReactNode
 }) {
   const playing = state.status === 'playing' || (state.status === 'loading' && state.shown)
   const skipButton = (direction: 1 | -1) => {
@@ -62,21 +65,24 @@ export function Controls({
         <span className="font-semibold">{formatTime(state.seconds)}</span>{' '}
         <span className="text-muted-foreground">/ {formatTime(state.duration)}</span>
       </p>
-      <Select value={state.rate} onValueChange={(speed) => speed !== null && session.setSpeed(speed)}>
-        <SelectTrigger
-          aria-label="Playback speed"
-          className="ml-auto border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
-        >
-          <SelectValue>{speedLabel}</SelectValue>
-        </SelectTrigger>
-        <SelectContent align="end" alignItemWithTrigger={false} side="top">
-          {SPEEDS.map((speed) => (
-            <SelectItem key={speed} value={speed} className="tabular-nums">
-              {speedLabel(speed)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="ml-auto flex items-center gap-0.5">
+        {captions}
+        <Select value={state.rate} onValueChange={(speed) => speed !== null && session.setSpeed(speed)}>
+          <SelectTrigger
+            aria-label="Playback speed"
+            className="border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
+          >
+            <SelectValue>{speedLabel}</SelectValue>
+          </SelectTrigger>
+          <SelectContent align="end" alignItemWithTrigger={false} side="top">
+            {SPEEDS.map((speed) => (
+              <SelectItem key={speed} value={speed} className="tabular-nums">
+                {speedLabel(speed)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       {/* On a phone these two have a row of their own, with the larger one first. */}
       <div className="flex gap-1.5 max-md:mt-1.5 max-md:w-full max-md:flex-row-reverse">
         {onFrame && (

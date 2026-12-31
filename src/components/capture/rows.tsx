@@ -4,11 +4,12 @@ import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { memo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { ListenButton } from '@/components/listen-button'
 import { useOnline } from '@/components/offline/on-device'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { FrameState } from '@/lib/capture/frames'
-import { placeOf, type Item, type Mark, type Note } from '@/lib/capture/items'
+import { placeOf, type Item, type Mark, type Note, plainText } from '@/lib/capture/items'
 import type { CaptureStore, Status } from '@/lib/capture/store'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
@@ -124,6 +125,7 @@ export const NoteRow = memo(function NoteRow({
             <Markdown>{note.body}</Markdown>
           </div>
         )}
+        {!editing && <ListenButton text={plainText(note.body)} what={`the note at ${time}`} className="mb-2" />}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -212,6 +214,7 @@ export const MarkRow = memo(function MarkRow({
             {mark.reason || <span className="text-muted-foreground">No reason added</span>}
           </Button>
         )}
+        {!explaining && <ListenButton text={mark.reason} what={`the moment at ${time}`} className="mb-2" />}
         {episodeTitle && <p className="-mt-1.5 pb-2 text-sm wrap-anywhere text-muted-foreground">{episodeTitle}</p>}
       </div>
       <Button

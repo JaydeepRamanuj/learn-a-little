@@ -4,6 +4,7 @@ import { Check, Play, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FormMessage } from '@/components/form-message'
+import { ListenButton } from '@/components/listen-button'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
@@ -108,6 +109,7 @@ export function Round({
       >
         {question.prompt}
       </h1>
+      <ListenButton text={question.prompt} what="the question" className="mb-4" />
       <Question
         key={question.attemptId}
         question={question}

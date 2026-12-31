@@ -14,6 +14,7 @@ import { keepHabits } from '@/components/offline/device'
 import { keepUp } from '@/components/offline/keep-up'
 import { useDevice } from '@/components/offline/on-device'
 import { OriginButton } from '@/components/library/origin-dialog'
+import { usePrefs } from '@/components/shell/prefs'
 import type { Lines } from '@/components/transcript/transcript'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Draft } from '@/lib/capture/draft'
@@ -29,6 +30,7 @@ import { freshParts } from '@/server/episodes'
 import type { QuizSummary } from '@/server/questions'
 import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
+import { Caption, CaptionButton } from './captions'
 import { Controls } from './controls'
 import { nowOpen } from './here'
 import { showOnLockScreen } from './lock-screen'
@@ -38,6 +40,8 @@ import { isElsewhere, nextSpeed, shortcutFor } from './shortcuts'
 import { ShortcutsDialog } from './shortcuts-dialog'
 import { Stage } from './stage'
 import { Timeline } from './timeline'
+import { useWakeLock } from './wake-lock'
+import { savePrefs } from '@/server/settings'
 
 /** Goes on when someone leaves the page: the note waits for it. */
 const sendPicture = (picture: Blob) =>
@@ -114,6 +118,13 @@ export function Watch({
   const [answered, setAnswered] = useState(false)
   if (answered && !state.over) setAnswered(false)
   const [help, setHelp] = useState(false)
+  const prefs = usePrefs()
+  // Turned on or off here as well as in Settings. The server is told where it can be.
+  const [captions, setCaptions] = useState(prefs.captions)
+  const toggleCaptions = () => {
+    setCaptions(!captions)
+    if (!offline) void savePrefs({ captions: !captions }).catch(() => {})
+  }
   const [tab, setTab] = useState<PanelTab>('notes')
   /** The unclear moment whose reason is being written. */
   const [explaining, setExplaining] = useState<string>()
@@ -246,6 +257,8 @@ export function Watch({
     return () => window.removeEventListener('keydown', press, true)
   }, [session, write, mark, frame])
 
+  useWakeLock(state.status === 'playing', prefs.keepScreenOn)
+
   return (
     // The page's own header makes room for the video on a phone when it sees this.
     <div data-watching="" className="xl:grid xl:grid-cols-[minmax(0,1fr)_25.25rem] xl:items-start xl:gap-7">
@@ -258,11 +271,19 @@ export function Watch({
             episode={episode}
             asking={!answered}
             goTo={offline?.goTo}
-          />
+          >
+            {captions && <Caption lines={transcript} seconds={state.seconds} />}
+          </Stage>
           <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
             <Pins store={store} duration={state.duration} onSeek={go} />
           </Timeline>
-          <Controls session={session} state={state} onMark={mark} onFrame={noFrames ? undefined : frame} />
+          <Controls
+            session={session}
+            state={state}
+            onMark={mark}
+            onFrame={noFrames ? undefined : frame}
+            captions={<CaptionButton lines={transcript} on={captions} onToggle={toggleCaptions} />}
+          />
           <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
             {state.failing
               ? "Your place isn't being saved right now. Trying again."
