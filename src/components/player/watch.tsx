@@ -248,9 +248,9 @@ export function Watch({
 
   return (
     // The page's own header makes room for the video on a phone when it sees this.
-    <div data-watching="" className="lg:grid lg:grid-cols-[minmax(0,1fr)_25.25rem] lg:items-start lg:gap-7">
+    <div data-watching="" className="xl:grid xl:grid-cols-[minmax(0,1fr)_25.25rem] xl:items-start xl:gap-7">
       <div className="mx-auto w-full md:max-w-[max(32rem,calc((100dvh-15.5rem)*16/9))]">
-        <div className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:border-0 md:p-0">
+        <div className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:rounded-2xl md:border md:bg-card md:p-3">
           <Stage
             media={media}
             session={session}

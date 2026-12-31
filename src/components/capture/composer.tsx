@@ -45,7 +45,7 @@ export function Composer({
   return (
     <form
       data-composer=""
-      className="sticky bottom-(--above-dock) z-10 border-t bg-card p-2 max-md:rounded-xl max-md:border max-md:shadow-raised md:p-3 lg:static"
+      className="sticky bottom-(--above-dock) z-10 border-t bg-card p-2 max-md:rounded-xl max-md:border max-md:shadow-raised md:p-3 xl:static"
       onSubmit={(event) => {
         event.preventDefault()
         save()

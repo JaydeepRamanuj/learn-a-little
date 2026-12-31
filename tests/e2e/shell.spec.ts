@@ -118,3 +118,22 @@ test('someone who was invited has no Review and nothing to add', async ({ page }
     await removePerson(guest)
   }
 })
+
+test('a slow phone never holds the page twice while it arrives', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Only a phone had it.')
+  await signIn(page)
+  await page.addInitScript(() => {
+    const seen = window as unknown as { most: number }
+    seen.most = 0
+    new MutationObserver(() => {
+      seen.most = Math.max(seen.most, document.querySelectorAll('[data-slot=empty-title]').length)
+    }).observe(document, { subtree: true, childList: true })
+  })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+  for (let load = 0; load < 8; load++) {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    expect(await page.evaluate(() => (window as unknown as { most: number }).most)).toBe(1)
+  }
+})

@@ -20,7 +20,7 @@ import { useTypingPause } from './use-typing-pause'
 export type PanelTab = 'notes' | 'unclear' | 'transcript' | 'materials'
 
 const PANE =
-  'min-h-55 px-0 pt-1 pb-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-4.5 focus-visible:-outline-offset-3'
+  'min-h-55 px-0 pt-1 pb-4 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:px-4.5 focus-visible:-outline-offset-3'
 
 /** Beside the video on a laptop, below it on a phone. */
 export const Panel = memo(function Panel({
@@ -86,10 +86,10 @@ export const Panel = memo(function Panel({
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
 
   return (
-    <aside aria-label="Notes and materials" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
-      <Card className="gap-0 overflow-visible py-0 text-base max-lg:rounded-none max-lg:bg-transparent max-lg:ring-0 lg:h-[calc(100dvh-6.75rem)] lg:min-h-115 lg:overflow-hidden">
+    <aside aria-label="Notes and materials" className="mt-6 xl:sticky xl:top-21 xl:mt-0">
+      <Card className="gap-0 overflow-visible py-0 text-base max-xl:rounded-none max-xl:bg-transparent max-xl:ring-0 xl:h-[calc(100dvh-6.75rem)] xl:min-h-115 xl:overflow-hidden">
         <Tabs value={tab} onValueChange={(next) => onTab(next as PanelTab)} className="min-h-0 flex-1 gap-0">
-          <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 lg:px-2">
+          <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 xl:px-2">
             <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
             <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
             <TabsTrigger value="transcript">Transcript</TabsTrigger>
@@ -114,7 +114,7 @@ export const Panel = memo(function Panel({
               {...list}
             />
           </TabsContent>
-          <TabsContent value="transcript" className="flex min-h-0 flex-col lg:px-4.5">
+          <TabsContent value="transcript" className="flex min-h-0 flex-col xl:px-4.5">
             <Suspense fallback={<TranscriptLoading />}>
               <Transcript lines={transcript} session={session} command={transcribe} />
             </Suspense>

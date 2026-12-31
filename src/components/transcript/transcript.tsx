@@ -181,7 +181,7 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={box}
-          className="min-h-0 overflow-y-auto pb-3 max-lg:max-h-[45dvh] max-lg:min-h-0 lg:flex-1 lg:overscroll-contain"
+          className="min-h-0 overflow-y-auto pb-3 max-xl:max-h-[45dvh] max-xl:min-h-0 xl:flex-1 xl:overscroll-contain"
           onWheel={letGo}
           onTouchMove={letGo}
           // On the scrollbar.

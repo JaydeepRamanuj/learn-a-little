@@ -71,7 +71,7 @@ export function TextBox({
       value={value}
       placeholder={placeholder}
       maxLength={LONGEST_TEXT}
-      className="min-h-(--control) resize-none scroll-mb-24 lg:scroll-mb-2"
+      className="min-h-(--control) resize-none scroll-mb-24 xl:scroll-mb-2"
       onChange={(event) => {
         const { value: next } = event.target
         setValue(next)

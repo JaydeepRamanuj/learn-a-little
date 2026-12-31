@@ -22,7 +22,7 @@ async function clientWithRow(ownerId: string) {
 
 const speed = z.literal([0.75, 1, 1.25, 1.5, 1.75, 2])
 
-/** Doesn't render the page again: the player already plays at this speed. */
+/** The player already plays at this speed; Settings is drawn again, to show what was chosen. */
 export async function saveSpeed(input: number): Promise<Result> {
   const person = await currentPerson()
   if (!person) return SIGNED_OUT
@@ -34,7 +34,9 @@ export async function saveSpeed(input: number): Promise<Result> {
     .from('user_settings')
     .update({ playback_speed: wanted.data })
     .eq('owner_id', person.id)
-  return error ? TRY_AGAIN : { ok: true, data: undefined }
+  if (error) return TRY_AGAIN
+  revalidatePath('/settings')
+  return { ok: true, data: undefined }
 }
 
 export async function savePauseWhileTyping(input: boolean): Promise<Result> {

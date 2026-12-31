@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
 import { ClaudeAccess } from '@/components/settings/claude-access'
+import { DisplayChoice } from '@/components/settings/display-choice'
 import { GoalChoice } from '@/components/settings/goal-choice'
 import { NotSaved, OfflineEpisodes } from '@/components/settings/offline-episodes'
 import { Profile } from '@/components/settings/profile'
@@ -21,54 +22,83 @@ export const metadata: Metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
   const person = await requirePerson()
-  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes, displayName, avatar }, isOwner] = await Promise.all([
+  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes, speed, displayName, avatar }, isOwner] = await Promise.all([
     currentSettings(),
     isAppOwner(),
   ])
   return (
-    <div className="max-w-190">
+    <div className="max-w-190 xl:max-w-240">
       <h1 className="mb-6">Settings</h1>
-      <div className="flex flex-col gap-4">
-        <NotSaved />
-        <Section id="profile" title="Your profile">
-          <Profile name={displayName} email={person.email} avatar={avatar} />
-        </Section>
-        {isOwner && (
-          <Section id="storage" title="Storage">
-            {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
-            <Suspense fallback={<StorageMeterWaiting />}>
-              <Storage />
-            </Suspense>
+      <div className="xl:grid xl:grid-cols-[12rem_minmax(0,1fr)] xl:items-start xl:gap-8">
+        <nav aria-label="Parts of Settings" className="sticky top-21 max-xl:hidden">
+          <ul className="flex flex-col gap-1">
+            {[
+              ['profile', 'Your profile'],
+              ['display', 'Display and ease'],
+              ...(isOwner ? [['storage', 'Storage']] : []),
+              ['offline', 'Offline episodes'],
+              ['theme', 'Theme'],
+              ['typing', 'Pause while typing'],
+              ['goal', 'Weekly goal'],
+              ['time-zone', 'Time zone'],
+              ...(isOwner ? [['claude', 'Claude']] : []),
+            ].map(([id, title]) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className="flex min-h-(--control) items-center rounded-lg px-3 font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  {title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="flex flex-col gap-4">
+          <NotSaved />
+          <Section id="profile" title="Your profile">
+            <Profile name={displayName} email={person.email} avatar={avatar} />
           </Section>
-        )}
-        <Section id="offline" title="Offline episodes">
-          <OfflineEpisodes />
-        </Section>
-        <Section id="theme" title="Theme">
-          <p className="mb-3.5 text-muted-foreground">Dark is easier on the eyes at night</p>
-          <ThemeChoice />
-        </Section>
-        <Section id="typing" title="Pause while typing">
-          <TypingChoice current={pauseWhileTyping} />
-        </Section>
-        <Section id="goal" title="Weekly goal">
-          <GoalChoice current={weeklyGoalMinutes} />
-        </Section>
-        <Section id="time-zone" title="Time zone">
-          <p id="time-zone-about" className="mb-3.5 text-muted-foreground">
-            Decides which day your watching counts for
-          </p>
-          <TimeZoneChoice current={timeZone} />
-        </Section>
-        {isOwner && (
-          <Section id="claude" title="Claude">
-            <p className="mb-3.5 text-muted-foreground">
-              Claude can read your notes and transcripts, and write quizzes. It can&rsquo;t change your videos or notes.
-              A token lets it in.
+          <Section id="display" title="Display and ease of use">
+            <DisplayChoice speed={speed} />
+          </Section>
+          {isOwner && (
+            <Section id="storage" title="Storage">
+              {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
+              <Suspense fallback={<StorageMeterWaiting />}>
+                <Storage />
+              </Suspense>
+            </Section>
+          )}
+          <Section id="offline" title="Offline episodes">
+            <OfflineEpisodes />
+          </Section>
+          <Section id="theme" title="Theme">
+            <p className="mb-3.5 text-muted-foreground">Dark is easier on the eyes at night</p>
+            <ThemeChoice />
+          </Section>
+          <Section id="typing" title="Pause while typing">
+            <TypingChoice current={pauseWhileTyping} />
+          </Section>
+          <Section id="goal" title="Weekly goal">
+            <GoalChoice current={weeklyGoalMinutes} />
+          </Section>
+          <Section id="time-zone" title="Time zone">
+            <p id="time-zone-about" className="mb-3.5 text-muted-foreground">
+              Decides which day your watching counts for
             </p>
-            <Claude timeZone={timeZone} />
+            <TimeZoneChoice current={timeZone} />
           </Section>
-        )}
+          {isOwner && (
+            <Section id="claude" title="Claude">
+              <p className="mb-3.5 text-muted-foreground">
+                Claude can read your notes and transcripts, and write quizzes. It can&rsquo;t change your videos or
+                notes. A token lets it in.
+              </p>
+              <Claude timeZone={timeZone} />
+            </Section>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -114,7 +144,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
       {/* A list or a focus ring may reach over the edge. */}
       <Card className="overflow-visible text-base [--card-spacing:--spacing(5.5)]">
         <CardContent>
-          <h2 id={id} className="mb-1">
+          <h2 id={id} className="mb-1 scroll-mt-24">
             {title}
           </h2>
           {children}
