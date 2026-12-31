@@ -106,14 +106,14 @@ test('the account menu says who is in, leads to Settings, and closes with Escape
   await expect(page).toHaveURL('/settings')
 })
 
-test('someone who was invited has no Review and nothing to add', async ({ page }) => {
+test('someone who was invited has Review and can add, like everyone', async ({ page }) => {
   const guest = await createGuest('guest')
   try {
     await signIn(page, guest)
     const navigation = page.getByRole('navigation', { name: 'Main' })
     await expect(navigation.getByRole('link', { name: 'Library' })).toBeVisible()
-    await expect(navigation.getByRole('link', { name: 'Review' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Add episodes' })).toHaveCount(0)
+    await expect(navigation.getByRole('link', { name: 'Review' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add episodes' })).toBeVisible()
   } finally {
     await removePerson(guest)
   }

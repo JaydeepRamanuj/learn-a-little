@@ -58,7 +58,7 @@ export function TextBox({
     current.focus({ preventScroll: true })
     current.setSelectionRange(current.value.length, current.value.length)
     // On a phone the video covers the top of the screen, so the box goes to the bottom.
-    const wide = window.matchMedia('(min-width: 64rem)').matches
+    const wide = window.matchMedia('(min-width: 80rem)').matches
     current.scrollIntoView({ block: wide ? 'nearest' : 'end' })
   }, [])
 

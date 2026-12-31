@@ -40,13 +40,13 @@ test('with nothing to watch yet, no step leads to a missing page', async ({ page
   expect(links).toEqual(['/', '/', '/', '/', '/review', '/settings#display'])
 })
 
-test('someone invited is not told about questions they are never asked', async ({ page }) => {
+test('someone invited has all six, as everyone has quizzes of their own', async ({ page }) => {
   const guest = await createGuest('guest')
   try {
     await signIn(page, guest)
     await open(page)
-    await expect(steps(page)).toHaveCount(5)
-    await expect(page.getByRole('main')).not.toContainText('Remember it')
+    await expect(steps(page)).toHaveCount(6)
+    await expect(page.getByRole('main')).toContainText('Remember it')
   } finally {
     await removePerson(guest)
   }

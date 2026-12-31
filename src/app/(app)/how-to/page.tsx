@@ -8,14 +8,14 @@ import { Card, CardContent } from '@/components/ui/card'
 import { continueWatching } from '@/lib/progress/rules'
 import { cn } from '@/lib/utils'
 import { listSeries } from '@/server/library'
-import { isAppOwner, requirePerson } from '@/server/person'
+import { requirePerson } from '@/server/person'
 
 export const metadata: Metadata = { title: 'How to use' }
 
 export default async function HowToPage() {
   const t = await getT()
   await requirePerson()
-  const [series, isOwner] = await Promise.all([listSeries(), isAppOwner()])
+  const series = await listSeries()
   // Something to show the watching steps on: what they would continue with, else the library.
   const next = continueWatching(series)
   const video = next ? `/watch/${next.episode.id}` : '/'
@@ -44,17 +44,12 @@ export default async function HowToPage() {
       about: t('Type a few words. They are saved with the time in the video.'),
       to: video,
     },
-    // Invited people are never asked anything.
-    ...(isOwner
-      ? [
-          {
-            icon: History,
-            title: t('Remember it'),
-            about: t('A few questions come back after some days.'),
-            to: '/review',
-          },
-        ]
-      : []),
+    {
+      icon: History,
+      title: t('Remember it'),
+      about: t('A few questions come back after some days.'),
+      to: '/review',
+    },
     {
       icon: SlidersHorizontal,
       title: t('Make it easier to see'),

@@ -206,3 +206,4 @@ Format: what was decided, why, and who decided (**owner** or **agent**). The own
 | D198 | 2026-12-31 | Translations are typed dictionaries of our own, no library. | Three languages, no addresses per language; a missing word fails the type check | agent |
 | D199 | 2026-12-31 | Display settings are kept per person in `user_settings` and mirrored in a cookie. The theme stays per device. | They must follow someone to another device, and apply before sign-in and offline without making the offline page dynamic | agent |
 | D200 | 2026-12-31 | Hindi and Gujarati are set in Noto Sans; English keeps Anek. | The owner found the Anek letters for these two too fancy | owner |
+| D201 | 2026-12-31 | The new look is merged with phases 6 to 9: its spec is 11 and its decisions D195 to D200. Where the two differ, what phases 6 to 9 changed about who may do what, and the 44 px timeline, win. | Its numbers were already taken on `main` | agent |

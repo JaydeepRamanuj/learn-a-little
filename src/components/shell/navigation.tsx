@@ -22,8 +22,7 @@ const SCREENS = [
   { href: '/discover', label: 'Discover' as const, icon: Compass, inside: [] as string[] },
   { href: '/review', label: 'Review' as const, icon: History, inside: [] as string[] },
   { href: '/settings', label: 'Settings' as const, icon: Settings, inside: [] as string[] },
-  // On a phone the bar has no room for it; the account menu leads there.
-  { href: '/how-to', label: 'How to use' as const, icon: CircleHelp, inside: [] as string[], sideOnly: true },
+  { href: '/how-to', label: 'How to use' as const, short: 'Help' as const, icon: CircleHelp, inside: [] as string[] },
 ]
 
 const isCurrent = (path: string, screen: (typeof SCREENS)[number]) =>
@@ -115,12 +114,12 @@ export function Dock({ due }: { due: number }) {
       data-dock=""
       className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t bg-card px-1.5 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden"
     >
-      {SCREENS.filter((screen) => !('sideOnly' in screen)).map((screen) => (
+      {SCREENS.map((screen) => (
         <Fragment key={screen.href}>
           {screen.href === '/settings' && <DockSearch className={cn(IN_DOCK, 'h-auto px-0')} />}
           <Link href={screen.href} aria-current={isCurrent(path, screen) ? 'page' : undefined} className={IN_DOCK}>
             <screen.icon className="size-5" aria-hidden="true" />
-            {t(screen.label)}
+            {t('short' in screen ? screen.short! : screen.label)}
             {screen.href === '/review' && (
               <Due
                 count={due}

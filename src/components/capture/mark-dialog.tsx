@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useT } from '@/components/shell/words'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
@@ -37,6 +38,7 @@ export function MarkDialog({
 
 /** Made anew each time the dialog opens, so that it begins empty. */
 function Asking({ at, onAnswer }: { at: number; onAnswer: (answer: MarkAnswer) => void }) {
+  const t = useT()
   const [reason, setReason] = useState('')
   const save = () => onAnswer(reason.trim() ? { how: 'save', reason: reason.trim() } : { how: 'skip' })
   return (
@@ -47,11 +49,13 @@ function Asking({ at, onAnswer }: { at: number; onAnswer: (answer: MarkAnswer) =
         save()
       }}
     >
-      <DialogTitle>What wasn’t clear?</DialogTitle>
-      <DialogDescription>{formatTime(at)} is saved to come back to. A few words help when you do.</DialogDescription>
+      <DialogTitle>{t('What wasn’t clear?')}</DialogTitle>
+      <DialogDescription>
+        {t('{time} is saved to come back to. A few words help when you do.', { time: formatTime(at) })}
+      </DialogDescription>
       <Textarea
         autoFocus
-        aria-label="What wasn’t clear"
+        aria-label={t('What wasn’t clear')}
         rows={3}
         value={reason}
         maxLength={LONGEST_TEXT}
@@ -65,12 +69,12 @@ function Asking({ at, onAnswer }: { at: number; onAnswer: (answer: MarkAnswer) =
       />
       <DialogFooter className="sm:justify-between">
         <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => onAnswer({ how: 'undo' })}>
-          Undo
+          {t('Undo')}
         </Button>
         <Button type="button" variant="outline" onClick={() => onAnswer({ how: 'skip' })}>
-          Skip
+          {t('Skip')}
         </Button>
-        <Button type="submit">Save</Button>
+        <Button type="submit">{t('Save')}</Button>
       </DialogFooter>
     </form>
   )

@@ -46,7 +46,8 @@ test('a friend with a code makes an account, signs out and signs in again', asyn
     await expect(friend.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
     await takenOver(friend)
 
-    await friend.getByRole('button', { name: 'Sign out' }).click()
+    await friend.getByRole('button', { name: 'Your account' }).click()
+    await friend.getByRole('menuitem', { name: 'Sign out' }).click()
     await friend.getByRole('alertdialog').getByRole('button', { name: 'Sign out' }).click()
     await expect(friend).toHaveURL(/\/login$/)
     await friend.getByLabel('Email').fill(email)

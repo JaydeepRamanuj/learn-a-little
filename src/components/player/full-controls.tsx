@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Minimize, NotebookPen, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
@@ -33,6 +34,7 @@ export function FullControls({
   onNote: () => void
   onLeave: () => void
 }) {
+  const t = useT()
   const bar = useRef<HTMLDivElement>(null)
   const playing = state.status === 'playing' || (state.status === 'loading' && state.shown)
 
@@ -82,7 +84,7 @@ export function FullControls({
       )}
     >
       <div className="pointer-events-none flex justify-end p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] *:pointer-events-auto">
-        <Button variant="ghost" size="icon" className={round} aria-label="Leave full screen" onClick={onLeave}>
+        <Button variant="ghost" size="icon" className={round} aria-label={t('Leave full screen')} onClick={onLeave}>
           <Minimize className="size-6" />
         </Button>
       </div>
@@ -91,7 +93,7 @@ export function FullControls({
           variant="ghost"
           size="icon"
           className={cn(round, 'relative')}
-          aria-label={`Back ${SKIP_SECONDS} seconds`}
+          aria-label={t('Back {seconds} seconds', { seconds: SKIP_SECONDS })}
           onClick={() => session.skip(-1)}
         >
           <RotateCcw className="size-9" strokeWidth={1.5} />
@@ -102,7 +104,7 @@ export function FullControls({
         <Button
           size="icon"
           className="size-16 rounded-full bg-white text-stage hover:bg-white/85"
-          aria-label={playing ? 'Pause' : 'Play'}
+          aria-label={playing ? t('Pause') : t('Play')}
           onClick={session.toggle}
         >
           {playing ? <Pause className="size-7 fill-current" /> : <Play className="ml-1 size-7 fill-current" />}
@@ -111,7 +113,7 @@ export function FullControls({
           variant="ghost"
           size="icon"
           className={cn(round, 'relative')}
-          aria-label={`Forward ${SKIP_SECONDS} seconds`}
+          aria-label={t('Forward {seconds} seconds', { seconds: SKIP_SECONDS })}
           onClick={() => session.skip(1)}
         >
           <RotateCw className="size-9" strokeWidth={1.5} />
@@ -130,7 +132,7 @@ export function FullControls({
           <Button
             variant="ghost"
             className="font-semibold text-white tabular-nums hover:bg-white/15 hover:text-white"
-            aria-label={`Speed ${state.rate}×. Press for the next one`}
+            aria-label={t('Speed {rate}×. Press for the next one', { rate: state.rate })}
             onClick={() => {
               const at = SPEEDS.indexOf(state.rate)
               session.setSpeed(at === SPEEDS.length - 1 ? SPEEDS[0]! : nextSpeed(state.rate, 1))
@@ -140,10 +142,10 @@ export function FullControls({
           </Button>
           <Button variant="ghost" className="text-white hover:bg-white/15 hover:text-white" onClick={onNote}>
             <NotebookPen data-icon="inline-start" />
-            Note
+            {t('Note')}
           </Button>
           <Button variant="mark" onClick={onMark}>
-            Didn&apos;t get this
+            {t("Didn't get this")}
           </Button>
         </div>
       </div>

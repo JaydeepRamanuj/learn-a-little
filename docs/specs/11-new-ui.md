@@ -81,4 +81,5 @@ Controls may be smaller than 44 px at Standard. The browser tests that ask for 4
 - The windows only the owner of the app uses (adding episodes, sharing, tags, storage, Claude access, where an episode came from, materials, the PDF and picture viewers, editing a series, Ask) are still in English, as are browser tab titles. The screens people watch and review with are translated.
 - Translations are one list keyed by the English sentence (`src/lib/i18n/words.ts`), not nested per area.
 - The video's side panel stands beside it from 1280 px, not 1024: the sidebar takes the room.
-
+- After phases 6 to 9 came in: everyone has Review, Add episodes and all six steps of How to use. Discover is in the sidebar and in the phone's bar. The timeline stays at least 44 px high to take hold of, at every button size.
+- Screens those phases added are still in English: Discover, People, making an account, resetting a password, the account and install parts of Settings, picture buttons, and adding a transcript.

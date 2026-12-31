@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Download, Ellipsis, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { DeleteDialog } from '@/components/library/delete-dialog'
@@ -35,6 +36,7 @@ export function SeriesActions({
   const [dialog, setDialog] = useState<'share' | 'edit' | 'delete'>()
   /** Opened from the phone's menu, the focus goes back to it; from a laptop's button, back to that button. */
   const [fromMenu, setFromMenu] = useState(false)
+  const t = useT()
   const addEpisodes = useAddEpisodes()
   const menu = useRef<HTMLButtonElement>(null)
   const openFor = (name: typeof dialog) => ({
@@ -60,20 +62,24 @@ export function SeriesActions({
         series={series}
         members={members}
         byEmail={byEmail}
-        triggerClassName={onLaptops}
+        triggerClassName={cn(onLaptops, 'simple-hide')}
         {...openFor('share')}
         returnFocusTo={fromMenu ? menu : true}
       />
-      <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }), onLaptops)}>
+      <a
+        href={`/api/export/${series.slug}`}
+        download
+        className={cn(buttonVariants({ variant: 'outline' }), onLaptops, 'simple-hide')}
+      >
         <Download data-icon="inline-start" />
-        Export notes
+        {t('Export notes')}
       </a>
       <SeriesDialog
         series={series}
         trigger={
           <Button variant="outline" className={onLaptops}>
             <Pencil data-icon="inline-start" />
-            Edit
+            {t('Edit')}
           </Button>
         }
         {...openFor('edit')}
@@ -83,13 +89,13 @@ export function SeriesActions({
         trigger={
           <Button variant="outline" className={onLaptops}>
             <Trash2 data-icon="inline-start" />
-            Delete
+            {t('Delete')}
           </Button>
         }
         {...openFor('delete')}
         returnFocusTo={fromMenu ? menu : true}
-        title={`Delete “${series.title}”?`}
-        action="Delete series"
+        title={t('Delete “{title}”?', { title: series.title })}
+        action={t('Delete series')}
         onDelete={() => deleteSeries(series.id)}
       >
         {deleteText}
@@ -97,7 +103,13 @@ export function SeriesActions({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button ref={menu} variant="outline" size="icon" className="md:hidden" aria-label="More for this series" />
+            <Button
+              ref={menu}
+              variant="outline"
+              size="icon"
+              className="md:hidden"
+              aria-label={t('More for this series')}
+            />
           }
         >
           <Ellipsis />
@@ -105,23 +117,23 @@ export function SeriesActions({
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={addEpisodes}>
             <Plus />
-            Add episodes
+            {t('Add episodes')}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => openFromMenu('share')}>
+          <DropdownMenuItem className="simple-hide" onClick={() => openFromMenu('share')}>
             <UserPlus />
-            Share
+            {t('Share')}
           </DropdownMenuItem>
-          <DropdownMenuItem render={<a href={`/api/export/${series.slug}`} download />}>
+          <DropdownMenuItem className="simple-hide" render={<a href={`/api/export/${series.slug}`} download />}>
             <Download />
-            Export notes
+            {t('Export notes')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => openFromMenu('edit')}>
             <Pencil />
-            Edit
+            {t('Edit')}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={() => openFromMenu('delete')}>
             <Trash2 />
-            Delete
+            {t('Delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

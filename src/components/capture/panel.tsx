@@ -212,8 +212,8 @@ export const Panel = memo(function Panel({
             side="bottom"
             className="gap-3 rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
           >
-            <SheetTitle className="text-lg font-semibold">New note</SheetTitle>
-            <SheetDescription className="sr-only">Saved with the time it was opened at.</SheetDescription>
+            <SheetTitle className="text-lg font-semibold">{t('New note')}</SheetTitle>
+            <SheetDescription className="sr-only">{t('Saved with the time it was opened at.')}</SheetDescription>
             <Composer
               box={box}
               session={session}
