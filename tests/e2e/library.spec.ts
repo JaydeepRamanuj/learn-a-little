@@ -273,6 +273,10 @@ test('an order that can’t be saved goes back, and says so', async ({ page, per
   await moveDown(page, 'First is now 2 of 2.')
   await page.keyboard.press('Space')
   await expect.poll(order).toEqual(['Second', 'First'])
+  // Until it is saved the test isn't over: deleting the person meanwhile can deadlock with the reorder.
+  const saved = async () =>
+    must(await admin.from('series').select('title').eq('owner_id', person.id).order('position')).map((row) => row.title)
+  await expect.poll(saved).toEqual(['Second', 'First'])
 })
 
 test('a series and an episode can be renamed, and an episode deleted', async ({ page, person }) => {
