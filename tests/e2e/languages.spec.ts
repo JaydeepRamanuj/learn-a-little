@@ -71,3 +71,54 @@ test('the language is chosen in Settings, and kept for signing in', async ({ pag
   await page.goto('/login')
   await expect(page.getByRole('button', { name: 'અંદર આવો' })).toBeVisible()
 })
+
+test('the largest text and buttons in Gujarati still fit every screen', async ({ page, person }) => {
+  const folder = mkdtempSync(join(tmpdir(), 'largest-'))
+  try {
+    const series = await createSeries(person, 'ધ્યાન કેવી રીતે કામ કરે છે')
+    const episode = await addEpisode(person, series.id, 'પહેલો ભાગ', [makeVideo(folder, { seconds: 6 })], 'video')
+    must(await person.client.from('notes').insert({ episode_id: episode, at_seconds: 1, body_md: 'વાત' }).select())
+    await set(person, {
+      language: 'gu',
+      text_size: 'xl',
+      control_size: 'xl',
+      icon_labels: true,
+      read_aloud: true,
+      captions: true,
+    })
+    for (const address of ['/', `/series/${series.slug}`, `/watch/${episode}`, '/how-to', '/review', '/settings']) {
+      await page.goto(address)
+      await takenOver(page)
+      await expect(page.locator('html')).toHaveAttribute('data-controls', 'xl')
+      const outside = await page.evaluate(() =>
+        [...document.querySelectorAll('main a, main button, header a, header button, nav a, nav button')]
+          .filter((one) => one.checkVisibility() && !one.closest('[data-pin], .sr-only'))
+          .filter((one) => {
+            const box = one.getBoundingClientRect()
+            return box.width > 1 && (box.right > innerWidth + 1 || box.left < -1)
+          })
+          .map((one) => one.outerHTML.slice(0, 160)),
+      )
+      expect(outside, address).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), address).toBeLessThanOrEqual(
+        0,
+      )
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('the page for downloads, which can’t ask the server, speaks the language last chosen', async ({
+  page,
+  person,
+}) => {
+  await set(person, { language: 'hi', text_size: 'l' })
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
+  await page.route('**/api/**', (route) => route.abort())
+  await page.goto('/offline')
+  await expect(page.locator('html')).toHaveAttribute('data-text', 'l')
+  await expect.poll(() => english(page)).toEqual([])
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('डाउनलोड')
+})

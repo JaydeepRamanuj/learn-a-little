@@ -36,6 +36,9 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Joining by a link against the hosted Supabase: whether its admin API and its password rules behave as they do locally | not tried | after deployment |
 | A claude.ai connector with a token | not tried: it must reach the app over the internet. The way to sign in comes from Claude's docs | after deployment |
 
+| Hindi and Gujarati wording | not read by a native reader | needs one |
+| Captions, reading aloud (which voices a phone has), keeping the screen on | not tried on a real phone; the browser's parts are stood in for in tests | needs the owner's phone |
+
 ## The cloud container (checked 26 December 2026)
 
 - Docker is installed but not running. `scripts/session-setup.sh` starts it.
@@ -127,3 +130,7 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-27: On a phone with a slow connection (1.6 Mbit/s, a processor four times slower) the library shows after 1 second on the first visit and 0.3 after that. The first picture of a video took 5 seconds; its poster stands there meanwhile.
 - 2026-12-27: A test that fails once on GitHub and never here may be right. "Closing the page right after a jump" failed there because of a real race on the server; making the first of two requests wait showed it.
 - 2026-12-27: Chrome looks for a new service worker about 2 seconds after a page was loaded, not at once; 3 when the check of the page before comes first. The test for a new version failed once on GitHub with 5 seconds, was never reproduced here, and waits 15 now.
+- 2026-12-31: A value only the browser has (`useSyncExternalStore` with another server snapshot), read while the page is arriving, draws it again and it shows twice for a moment. Seen with the sidebar and with the settings cookie; `tests/e2e/shell.spec.ts` watches for it on a slowed phone.
+- 2026-12-31: A sentence of the app is found by its English in `src/lib/i18n/words.ts`. Change the wording there and where it is used together; curly and straight apostrophes are different keys.
+- 2026-12-31: A name beside an icon is drawn with `data-label` and CSS, so that it isn't part of the page's text.
+

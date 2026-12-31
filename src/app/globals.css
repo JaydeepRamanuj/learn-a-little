@@ -13,8 +13,8 @@
   --color-sidebar-border: var(--border);
   --color-sidebar-ring: var(--ring);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-anek), sans-serif;
-  --font-heading: var(--font-anek), sans-serif;
+  --font-sans: var(--font-anek), var(--font-devanagari), var(--font-gujarati), sans-serif;
+  --font-heading: var(--font-anek), var(--font-devanagari), var(--font-gujarati), sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -272,6 +272,18 @@ html[data-controls='l'] :is([data-slot='switch'], [data-slot='slider-thumb']) {
 }
 html[data-controls='xl'] :is([data-slot='switch'], [data-slot='slider-thumb']) {
   zoom: 1.5;
+}
+
+/* With larger words or buttons the tabs don't fit on one line: they go onto a second, so that none is off the screen. */
+html:is([data-text], [data-controls]) [data-slot='tabs-list'] {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+}
+html:is([data-text], [data-controls]) [data-slot='tabs-trigger'] {
+  flex: 0 0 auto;
+  height: var(--control);
 }
 
 html[data-contrast] {

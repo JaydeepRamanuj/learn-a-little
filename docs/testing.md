@@ -24,3 +24,4 @@ Tests are written first. A test that can't fail proves nothing, so watch each ne
 - **Live tests** skip with a visible message when keys are missing. They use small files under `learn-a-little-test/`, delete them even when they fail, and never run in GitHub Actions.
 - Provider responses recorded for unit tests hold no keys or signed URLs.
 - Browser tests run with `--trace off`; turn it on to investigate one failure.
+- Controls are measured against `tests/e2e/sizes.ts` (D144).

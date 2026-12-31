@@ -73,3 +73,11 @@ Adds the four numbers (due, unclear, this week, finished) and an "All episodes" 
 ## Changes to earlier rules
 
 Controls may be smaller than 44 px at Standard. The browser tests that ask for 44 change to the table above; Large must still give 44 on phone.
+
+## As built, where it differs
+
+- On a phone, Search stays in the bottom bar and Add stays in the top bar: the top bar is hidden while watching.
+- The windows only the owner of the app uses (adding episodes, sharing, tags, storage, Claude access, where an episode came from, materials, the PDF and picture viewers, editing a series, Ask) are still in English, as are browser tab titles. The screens people watch and review with are translated.
+- Translations are one list keyed by the English sentence (`src/lib/i18n/words.ts`), not nested per area.
+- The video's side panel stands beside it from 1280 px, not 1024: the sidebar takes the room.
+
