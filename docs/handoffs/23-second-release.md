@@ -67,6 +67,8 @@ Done. The branch is ready for the owner to merge and deploy over the running app
 - **A flaky test mended:** `library.spec.ts` "an order that can't be saved goes back" ended while its second reorder was still being saved, and deleting its person deadlocked with it. It now waits for the saved order.
 - **`docs/guides/deploy.md`:** a section "Upgrading a running app": what changes, a copy of the database, `db push` from the pull request's branch, merge, what to check (with a query that every account has a profile), and going back. Lines that were no longer true are corrected (password resets, "New series", inviting), and section 8 has the new things to try on a phone and with a key. **`README.md`** describes the second release.
 
-**Checked:** `pnpm check` and `pnpm e2e` (393 passed, 13 skipped) after the last code change; `pnpm test:live` (25 passed, 2 skipped). GitHub Actions: see the status table's commit.
+**Checked:** `pnpm check` and `pnpm e2e` (393 passed, 13 skipped) after the last code change; `pnpm test:live` (25 passed, 2 skipped).
+
+**CI:** on `0043af4` the pull request's run was green; the push run failed once in `pictures.spec.ts` "the owner changes the pictures…" (laptop): before the episode's picture, the cover's menu was still open after 5 seconds (the wait 22c added). Not reproduced here in 78 runs under load (up to 12 workers on 4 cores). The failed job was run again and passed. If it comes back, look at what Base UI's menu does when its item opens a file picker and the trigger is disabled while the picture is sent.
 
 **Left out:** nothing of the tasks. Still unproven, and in `docs/memory.md`: everything on a real phone, Gemini (no key), the hosted Supabase's admin API, a claude.ai connector, the daily job started by Vercel.
