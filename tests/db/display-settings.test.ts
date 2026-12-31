@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { PREFS_COOKIE, USUAL, decodePrefs } from '@/lib/prefs'
 import { currentSettings } from '@/server/person'
-import { savePrefs } from '@/server/settings'
+import { savePrefs, saveProfile } from '@/server/settings'
 import { admin, createPerson, must, removePerson, signedOut, type Client, type Person } from './helpers'
 
 const request = vi.hoisted(() => ({ client: null as unknown, cookies: new Map<string, string>() }))
@@ -75,4 +75,17 @@ test('nobody can read or change someone else’s, and the database refuses what 
     const { error } = await own.from('user_settings').update(change).eq('owner_id', person.id)
     expect(error, Object.keys(change)[0]).not.toBeNull()
   }
+})
+
+test('a name and a picture are kept, and only ones that fit', async () => {
+  const picture = 'data:image/webp;base64,UklGRg=='
+  expect(await saveProfile({ displayName: '  Demo User ' })).toMatchObject({ ok: true })
+  expect(await saveProfile({ avatar: picture })).toMatchObject({ ok: true })
+  expect(await currentSettings()).toMatchObject({ displayName: 'Demo User', avatar: picture })
+  expect(await saveProfile({ displayName: 'a'.repeat(81) })).toMatchObject({ ok: false })
+  expect(await saveProfile({ avatar: 'https://example.com/a.png' })).toMatchObject({ ok: false })
+  expect(await saveProfile({ avatar: null })).toMatchObject({ ok: true })
+  expect(await currentSettings()).toMatchObject({ displayName: 'Demo User', avatar: null })
+  as(signedOut())
+  expect(await saveProfile({ displayName: 'x' })).toMatchObject({ ok: false })
 })

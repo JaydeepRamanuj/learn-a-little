@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import { ClaudeAccess } from '@/components/settings/claude-access'
 import { GoalChoice } from '@/components/settings/goal-choice'
 import { NotSaved, OfflineEpisodes } from '@/components/settings/offline-episodes'
+import { Profile } from '@/components/settings/profile'
 import { StorageMeter, StorageMeterWaiting } from '@/components/settings/storage-meter'
 import { ThemeChoice } from '@/components/settings/theme-choice'
 import { TimeZoneChoice } from '@/components/settings/time-zone-choice'
@@ -19,8 +20,8 @@ import { workingTokens } from '@/server/token-rows'
 export const metadata: Metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
-  await requirePerson()
-  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes }, isOwner] = await Promise.all([
+  const person = await requirePerson()
+  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes, displayName, avatar }, isOwner] = await Promise.all([
     currentSettings(),
     isAppOwner(),
   ])
@@ -29,6 +30,9 @@ export default async function SettingsPage() {
       <h1 className="mb-6">Settings</h1>
       <div className="flex flex-col gap-4">
         <NotSaved />
+        <Section id="profile" title="Your profile">
+          <Profile name={displayName} email={person.email} avatar={avatar} />
+        </Section>
         {isOwner && (
           <Section id="storage" title="Storage">
             {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { isTimeZone } from '@/lib/progress/day'
 import { GOAL } from '@/lib/progress/week'
 import { encodePrefs, LANGUAGES, PREFS_COOKIE, SIZES, type Prefs } from '@/lib/prefs'
+import { PHOTO } from '@/lib/shrink-photo'
 import { createClient } from '@/lib/supabase/server'
 import { currentPerson, currentSettings } from './person'
 import { no, SIGNED_OUT, TRY_AGAIN, type Result } from './result'
@@ -147,6 +148,35 @@ export async function savePrefs(change: Partial<Prefs>): Promise<Result> {
   const all = await currentSettings()
   // Readable by the page's own script, which applies it before the first paint. It holds nothing private.
   ;(await cookies()).set(PREFS_COOKIE, encodePrefs(all.prefs), { path: '/', maxAge: 31_536_000, sameSite: 'lax' })
+  revalidatePath('/', 'layout')
+  return { ok: true, data: undefined }
+}
+
+const profile = z
+  .strictObject({
+    displayName: z.string().trim().max(80),
+    avatar: z
+      .string()
+      .max(PHOTO.longest)
+      .regex(/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/)
+      .nullable(),
+  })
+  .partial()
+  .refine((change) => Object.keys(change).length > 0)
+
+/** The name and picture shown at the top of every page. */
+export async function saveProfile(change: { displayName?: string; avatar?: string | null }): Promise<Result> {
+  const person = await currentPerson()
+  if (!person) return SIGNED_OUT
+  const wanted = profile.safeParse(change)
+  if (!wanted.success) return no("This name or picture can't be used.")
+  const supabase = await clientWithRow(person.id)
+  if (!supabase) return TRY_AGAIN
+  const { error } = await supabase
+    .from('user_settings')
+    .update({ display_name: wanted.data.displayName, avatar: wanted.data.avatar })
+    .eq('owner_id', person.id)
+  if (error) return TRY_AGAIN
   revalidatePath('/', 'layout')
   return { ok: true, data: undefined }
 }
