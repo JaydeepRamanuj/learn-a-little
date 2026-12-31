@@ -141,7 +141,7 @@ test('leaving the page while a frame is on its way doesn’t lose it', async ({ 
   const sending = page.waitForRequest('**/api/dev-storage')
   await saveFrame(page).click()
   await sending
-  await page.getByRole('link', { name: 'Agents' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Agents' }).click()
   await page.waitForURL('**/series/**')
   go()
   await expect.poll(async () => (await notesOf(person))[0]?.frame_storage_id).toBeTruthy()

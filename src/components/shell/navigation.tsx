@@ -4,6 +4,14 @@ import { History, MonitorPlay, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Fragment } from 'react'
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@/components/ui/sidebar'
 import { DockSearch } from '@/components/search/search'
 import { cn } from '@/lib/utils'
 
@@ -39,26 +47,63 @@ function Due({ count, className }: { count: number; className?: string }) {
   )
 }
 
-/** In the top bar, from tablet size up. */
-export function TopNavigation({ due, isOwner }: { due: number; isOwner: boolean }) {
+/** Down the side, from tablet size up. */
+export function SideNavigation({
+  due,
+  isOwner,
+  series,
+}: {
+  due: number
+  isOwner: boolean
+  series: { slug: string; title: string }[]
+}) {
   const path = usePathname()
   return (
-    <nav aria-label="Main" className="hidden gap-1 md:flex">
-      {screensFor(isOwner).map((screen) => (
-        <Link
-          key={screen.href}
-          href={screen.href}
-          aria-current={isCurrent(path, screen) ? 'page' : undefined}
-          className={cn(
-            'flex min-h-(--control) items-center gap-2 rounded-lg px-3.5 font-medium text-muted-foreground transition-colors',
-            'hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground',
-          )}
-        >
-          {screen.label}
-          {screen.href === '/review' && <Due count={due} />}
-        </Link>
-      ))}
-    </nav>
+    <>
+      <SidebarGroup>
+        <SidebarGroupContent>
+          <nav aria-label="Main">
+            <SidebarMenu className="gap-1">
+              {screensFor(isOwner).map((screen) => (
+                <SidebarMenuItem key={screen.href}>
+                  <SidebarMenuButton
+                    isActive={isCurrent(path, screen)}
+                    tooltip={screen.label}
+                    render={<Link href={screen.href} aria-current={isCurrent(path, screen) ? 'page' : undefined} />}
+                  >
+                    <screen.icon aria-hidden="true" />
+                    <span className="truncate group-data-[collapsible=icon]:sr-only">{screen.label}</span>
+                    {screen.href === '/review' && (
+                      <Due count={due} className="ml-auto group-data-[collapsible=icon]:hidden" />
+                    )}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </nav>
+        </SidebarGroupContent>
+      </SidebarGroup>
+      {series.length > 0 && (
+        <SidebarGroup className="simple-hide group-data-[collapsible=icon]:hidden">
+          <SidebarGroupLabel className="text-xs">Series</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {series.map(({ slug, title }) => (
+                <SidebarMenuItem key={slug}>
+                  <SidebarMenuButton
+                    isActive={path === `/series/${slug}`}
+                    render={<Link href={`/series/${slug}`} />}
+                    className="text-muted-foreground"
+                  >
+                    <span className="truncate">{title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      )}
+    </>
   )
 }
 

@@ -188,7 +188,7 @@ test('uploads go on while someone looks around in the app, and say when they are
 })
 
 test('a series can be made from the add dialog, before there is any', async ({ page, person }) => {
-  await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+  await page.getByRole('button', { name: 'Add episodes' }).filter({ visible: true }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Add episodes' })
   await dialog.getByLabel('Title of the new series').fill('इतिहास')
   await dialog.getByRole('button', { name: 'Create', exact: true }).click()
@@ -196,7 +196,7 @@ test('a series can be made from the add dialog, before there is any', async ({ p
   await chooseFiles(page, [makeAudio(folder, 'e.mp3')])
   await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('link', { name: 'इतिहास' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'इतिहास' }).click()
   await expect(page).toHaveURL(/\/series\/series-[a-z0-9]{8}$/)
   await expect(rows(page)).toHaveCount(1)
   expect(must(await admin.from('series').select('title').eq('owner_id', person.id))).toEqual([{ title: 'इतिहास' }])

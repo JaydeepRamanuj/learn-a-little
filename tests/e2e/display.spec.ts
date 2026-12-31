@@ -51,8 +51,7 @@ test('stronger contrast darkens the lines', async ({ page, person }) => {
   await expect.poll(() => lineColour(page)).not.toBe(usual)
 })
 
-const height = async (page: Page) =>
-  (await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).boundingBox())!.height
+const height = async (page: Page) => (await page.getByRole('button', { name: 'Your account' }).boundingBox())!.height
 
 test('buttons are smaller than before, and grow when asked', async ({ page, person }, info) => {
   const phone = info.project.name === 'phone'

@@ -56,7 +56,7 @@ test('an episode is studied without another app: watched, written about, found a
   await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(at)
   expect(await seconds(page)).toBeLessThan(at + 4)
 
-  await page.getByRole('link', { name: 'Building AI agents' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Building AI agents' }).click()
   const saving = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Export notes' }).click()
   const text = readFileSync(await (await saving).path(), 'utf8')

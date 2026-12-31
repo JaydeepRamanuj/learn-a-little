@@ -48,7 +48,8 @@ for (const next of ['//evil.example', 'https://evil.example', '/\\evil.example',
 
 test('after signing out the library is closed again', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Your account' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
   await expect(page).toHaveURL('/login')
   await page.goto('/')
   await expect(page).toHaveURL('/login')

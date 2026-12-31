@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatTime } from '@/lib/timeline'
+import { cn } from '@/lib/utils'
 import type { Found } from '@/server/search'
 import { useResults } from './use-results'
 
@@ -197,8 +198,8 @@ function Group({
   )
 }
 
-/** In the top bar, from tablet size up. */
-export function SearchButton() {
+/** In the sidebar, on a laptop. A phone has it in the bottom bar. */
+export function SearchButton({ className }: { className?: string }) {
   const open = use(OpenSearch)
   return (
     <Button
@@ -206,11 +207,11 @@ export function SearchButton() {
       onClick={open}
       aria-label="Search notes and episodes"
       aria-keyshortcuts="/"
-      className="bg-card font-normal text-muted-foreground max-lg:w-(--control) max-lg:px-0 max-md:hidden lg:w-[min(18.75rem,30vw)] lg:justify-start lg:px-3"
+      className={cn('w-full justify-start gap-2 px-2.5 font-normal text-muted-foreground', className)}
     >
       <SearchIcon />
-      <span className="truncate max-lg:hidden">Search notes and episodes</span>
-      <Kbd aria-hidden="true" className="ml-auto max-lg:hidden pointer-coarse:hidden">
+      <span className="truncate group-data-[collapsible=icon]:hidden">Search…</span>
+      <Kbd aria-hidden="true" className="ml-auto group-data-[collapsible=icon]:hidden pointer-coarse:hidden">
         /
       </Kbd>
     </Button>

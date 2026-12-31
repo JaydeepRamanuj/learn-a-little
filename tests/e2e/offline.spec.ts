@@ -212,18 +212,23 @@ test('signing out warns, and then leaves nothing behind', async ({ page, context
   await page.getByRole('textbox', { name: 'New note' }).fill('Secret thought')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.goto('/')
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  const account = page.getByRole('button', { name: 'Your account' })
+  const signOut = async () => {
+    await account.click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  }
+  await signOut()
   const dialog = page.getByRole('alertdialog', { name: 'Sign out on this device?' })
   await expect(dialog).toContainText('The downloaded episode is removed from it.')
   await expect(dialog).toContainText('One thing you wrote or watched here isn’t saved yet')
   await expect(dialog).not.toContainText('Someone else')
   await dialog.getByRole('button', { name: 'Stay signed in' }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeFocused()
+  await expect(account).toBeFocused()
 
   // Someone whose session ran out here before. Their words would go too.
   await page.evaluate(() => localStorage.setItem('learn-a-little:draft:someone:one', '{"text":"Half a thought"}'))
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await signOut()
   await expect(dialog).toContainText('Someone else who used this device')
   await dialog.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL('/login')
@@ -266,7 +271,7 @@ test('a note for an episode that was deleted meanwhile is set aside, to copy or 
   // It says so again when the page that found out is left at once.
   await expect(page.getByText('Something you wrote couldn’t be saved')).toBeVisible()
   await page.goto('/')
-  await page.getByRole('button', { name: 'Show' }).click()
+  await page.getByRole('button', { name: 'Show', exact: true }).click()
   const aside = page.getByRole('region', { name: 'Couldn’t be saved' })
   await expect(aside).toContainText('Worth keeping')
   // The copy went with the episode.

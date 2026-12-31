@@ -6,6 +6,12 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-sidebar: var(--card);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-accent: var(--muted);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-anek), sans-serif;
   --font-heading: var(--font-anek), sans-serif;

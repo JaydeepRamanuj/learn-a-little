@@ -123,7 +123,7 @@ test('adding episodes asks first when storage would get nearly full', async ({ p
     await createSeries(person, 'Agents')
     await report(person, 19.9999999)
     await page.reload()
-    await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+    await page.getByRole('button', { name: 'Add episodes' }).filter({ visible: true }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Add episodes' })
     const files = dialog.getByRole('list', { name: 'Files' }).getByRole('listitem')
     const choose = (name: string) =>
@@ -159,7 +159,7 @@ test('files someone was asked about wait for the answer, whatever happens to a l
     await createSeries(person, 'Agents')
     await report(person, 21)
     await page.reload()
-    await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+    await page.getByRole('button', { name: 'Add episodes' }).filter({ visible: true }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Add episodes' })
     const question = dialog.getByRole('alert')
     const choose = (name: string) =>
@@ -199,7 +199,7 @@ test('closing the dialog while the room is looked up loses no files', async ({ p
       await held
       await route.continue()
     })
-    await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+    await page.getByRole('button', { name: 'Add episodes' }).filter({ visible: true }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Add episodes' })
     await page
       .getByLabel('Videos or audio', { exact: true })
@@ -221,7 +221,7 @@ test('without an answer about the room, files are simply added', async ({ page, 
     await createSeries(person, 'Agents')
     await page.reload()
     await page.route('**/api/storage-usage', (route) => route.abort())
-    await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+    await page.getByRole('button', { name: 'Add episodes' }).filter({ visible: true }).first().click()
     await page
       .getByLabel('Videos or audio', { exact: true })
       .setInputFiles(makeVideo(folder, { name: '1 - Tools.mp4' }))
