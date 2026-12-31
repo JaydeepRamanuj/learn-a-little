@@ -106,11 +106,17 @@ function TagRow({ tag, onGone }: { tag: UsedTag; onGone: () => void }) {
         onClick={() => setRenaming(true)}
       >
         <Pencil />
+        <span aria-hidden="true" className="icon-label">
+          Rename
+        </span>
       </Button>
       <DeleteDialog
         trigger={
           <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label={`Delete ${tag.name}`}>
             <Trash2 />
+            <span aria-hidden="true" className="icon-label">
+              Delete
+            </span>
           </Button>
         }
         title={`Delete “${tag.name}”?`}

@@ -1,3 +1,4 @@
+import { PanelLeft } from 'lucide-react'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { OnDeviceProvider } from '@/components/offline/on-device'
@@ -63,7 +64,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                     >
                       <Logo />
                     </Link>
-                    <SidebarTrigger size="icon" className="-ml-2 max-md:hidden" aria-label="Show or hide the menu" />
+                    <SidebarTrigger size="icon" className="-ml-2 max-md:hidden" aria-label="Show or hide the menu">
+                      <PanelLeft />
+                      <span aria-hidden="true" className="icon-label">
+                        Menu
+                      </span>
+                    </SidebarTrigger>
                     <Crumbs
                       series={series.map(({ slug, title, episodes }) => ({
                         slug,

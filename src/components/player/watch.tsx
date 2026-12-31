@@ -302,6 +302,9 @@ export function Watch({
               onClick={() => setHelp(true)}
             >
               <Keyboard />
+              <span aria-hidden="true" className="icon-label">
+                Keys
+              </span>
             </Button>
             {!offline && isOwn && <OriginButton episode={episode} alone={episode.count === 1} />}
           </div>
@@ -320,7 +323,7 @@ export function Watch({
           )}
           {quiz && (
             <>
-              <Link href={`/quiz/${id}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+              <Link href={`/quiz/${id}`} className={cn(buttonVariants({ variant: 'outline' }), 'simple-hide')}>
                 <ListChecks data-icon="inline-start" />
                 {!quiz.answered
                   ? 'Take the quiz'
@@ -328,7 +331,7 @@ export function Watch({
                     ? 'Go on with the quiz'
                     : 'Take the quiz again'}
               </Link>
-              <span className="text-sm text-muted-foreground">
+              <span className="simple-hide text-sm text-muted-foreground">
                 {!quiz.answered
                   ? `${quiz.questions} ${quiz.questions === 1 ? 'question' : 'questions'}`
                   : quiz.answered < quiz.questions

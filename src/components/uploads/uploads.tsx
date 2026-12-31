@@ -106,6 +106,11 @@ export function AddEpisodesButton({
         </span>
       )}
       <span className={cn(inTopBar && 'max-md:sr-only')}>{label}</span>
+      {inTopBar && !busy && (
+        <span aria-hidden="true" className="icon-label md:hidden!">
+          Add
+        </span>
+      )}
     </Button>
   )
 }

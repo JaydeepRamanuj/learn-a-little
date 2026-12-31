@@ -5,6 +5,7 @@ import { createContext, use, useEffect, useRef, useState, useSyncExternalStore }
 import { Ask } from '@/components/ask/ask'
 import { Materials } from '@/components/materials/materials'
 import { LearningStrip } from '@/components/library/learning-strip'
+import { usePrefs } from '@/components/shell/prefs'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Item, Note } from '@/lib/capture/items'
 import type { Askable } from '@/lib/ask'
@@ -77,6 +78,7 @@ export function SeriesTabs({
   const notes = here(all.notes)
   const marks = here(all.marks)
   const rest = { store, status: all.status, onGone: () => pane.current?.focus({ preventScroll: true }) }
+  const { simpleView } = usePrefs()
   const count = (number: number) =>
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
 
@@ -87,8 +89,8 @@ export function SeriesTabs({
           <TabsTrigger value="episodes">Episodes {count(episodes.length)}</TabsTrigger>
           <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
           <TabsTrigger value="unclear">Unclear {count(marks.filter((mark) => !mark.cleared).length)}</TabsTrigger>
-          <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
-          {askable && <TabsTrigger value="ask">Ask</TabsTrigger>}
+          {!simpleView && <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>}
+          {askable && !simpleView && <TabsTrigger value="ask">Ask</TabsTrigger>}
         </TabsList>
         <TabsContent value="episodes">{children}</TabsContent>
         <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className="max-w-190">

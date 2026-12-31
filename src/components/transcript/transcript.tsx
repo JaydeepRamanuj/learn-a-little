@@ -170,6 +170,9 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
             }}
           >
             <X />
+            <span aria-hidden="true" className="icon-label">
+              Clear
+            </span>
           </Button>
         )}
       </InputGroup>

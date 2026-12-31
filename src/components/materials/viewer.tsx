@@ -60,6 +60,9 @@ export function ZoomButtons({ zoom, onZoom }: { zoom: number; onZoom: (zoom: num
         onClick={() => go(place - 1)}
       >
         <Minus />
+        <span aria-hidden="true" className="icon-label">
+          Smaller
+        </span>
       </Button>
       <span role="status" className="min-w-12 text-center text-sm text-muted-foreground tabular-nums">
         {Math.round(zoom * 100)}%
@@ -73,6 +76,9 @@ export function ZoomButtons({ zoom, onZoom }: { zoom: number; onZoom: (zoom: num
         onClick={() => go(place + 1)}
       >
         <Plus />
+        <span aria-hidden="true" className="icon-label">
+          Larger
+        </span>
       </Button>
     </>
   )

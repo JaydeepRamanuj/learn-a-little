@@ -1,6 +1,10 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
-import { admin, must, type Person } from '../db/helpers'
-import { test } from './library-person'
+import { admin, createSeries, must, type Person } from '../db/helpers'
+import { makeVideo } from '../helpers/media'
+import { addEpisode, test } from './library-person'
 
 const stored = async (person: Person) =>
   must(await admin.from('user_settings').select().eq('owner_id', person.id).single())
@@ -69,4 +73,57 @@ test('a laptop has a menu to the parts of Settings', async ({ page, person }, in
   if (info.project.name === 'phone') return expect(menu).toBeHidden()
   await menu.getByRole('link', { name: 'Time zone' }).click()
   await expect(page.getByRole('heading', { name: 'Time zone' })).toBeInViewport()
+})
+
+/** A series with one episode that has a few seconds of video, a quiz and a link. */
+async function episode(person: Person) {
+  const series = await createSeries(person, 'Agents')
+  const folder = mkdtempSync(join(tmpdir(), 'ease-'))
+  try {
+    const id = await addEpisode(person, series.id, 'Tools', [makeVideo(folder, { seconds: 6 })], 'video')
+    must(
+      await admin.rpc('save_quiz', {
+        p_owner_id: person.id,
+        p_episode_id: id,
+        p_questions: [{ kind: 'short', prompt: 'Why?', answer: 'So', explanation: 'So.', at_seconds: 1 }],
+      }),
+    )
+    return { series, id }
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
+
+test('with words on buttons, icons say what they do', async ({ page, person }) => {
+  const { id } = await episode(person)
+  await page.goto(`/watch/${id}`)
+  await expect(page.getByRole('button', { name: 'Back 10 seconds' })).toBeVisible()
+  await expect(page.getByText('Back 10s')).toBeHidden()
+
+  must(await admin.from('user_settings').update({ icon_labels: true }).eq('owner_id', person.id).select())
+  await page.reload()
+  await expect(page.getByText('Back 10s')).toBeVisible()
+  await expect(page.getByText('Ahead 10s')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back 10 seconds' })).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('simple view shows only watching, notes and unclear moments', async ({ page, person }) => {
+  const { series, id } = await episode(person)
+  await page.goto(`/watch/${id}`)
+  await expect(page.getByRole('tab', { name: 'Transcript' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Take the quiz' })).toBeVisible()
+
+  must(await admin.from('user_settings').update({ simple_view: true }).eq('owner_id', person.id).select())
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Notes' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Transcript' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Materials' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Take the quiz' })).toBeHidden()
+
+  await page.goto(`/series/${series.slug}`)
+  await expect(page.getByRole('tab', { name: 'Episodes' })).toBeVisible()
+  for (const tab of ['Materials', 'Ask']) await expect(page.getByRole('tab', { name: tab })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Share' })).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Export notes' })).toBeHidden()
 })

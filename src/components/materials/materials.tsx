@@ -141,6 +141,9 @@ function MaterialCard({
               }
             >
               <Ellipsis />
+              <span aria-hidden="true" className="icon-label">
+                More
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => setShown('edit')}>

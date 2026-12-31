@@ -28,13 +28,17 @@ export function Controls({
       <Button
         variant="ghost"
         size="icon"
-        className="relative"
         aria-label={`${direction > 0 ? 'Forward' : 'Back'} ${SKIP_SECONDS} seconds`}
         onClick={() => session.skip(direction)}
       >
-        <Icon className="size-7.5" strokeWidth={1.6} />
-        <span aria-hidden="true" className="absolute mt-0.5 text-[0.625rem] leading-none font-bold">
-          {SKIP_SECONDS}
+        <span className="relative grid place-items-center">
+          <Icon className="size-7.5" strokeWidth={1.6} />
+          <span aria-hidden="true" className="absolute mt-0.5 text-[0.625rem] leading-none font-bold">
+            {SKIP_SECONDS}
+          </span>
+        </span>
+        <span aria-hidden="true" className="icon-label">
+          {direction > 0 ? 'Ahead' : 'Back'} {SKIP_SECONDS}s
         </span>
       </Button>
     )
@@ -48,6 +52,9 @@ export function Controls({
         onClick={session.toggle}
       >
         {playing ? <Pause className="size-5.5 fill-current" /> : <Play className="ml-0.5 size-5.5 fill-current" />}
+        <span aria-hidden="true" className="icon-label">
+          {playing ? 'Pause' : 'Play'}
+        </span>
       </Button>
       {skipButton(-1)}
       {skipButton(1)}
@@ -82,6 +89,9 @@ export function Controls({
           >
             <Camera />
             <span className="max-md:hidden">Save frame</span>
+            <span aria-hidden="true" className="icon-label md:hidden!">
+              Frame
+            </span>
           </Button>
         )}
         <Button variant="mark" className="max-md:flex-1" onClick={onMark}>

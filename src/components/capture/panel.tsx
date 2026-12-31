@@ -11,6 +11,7 @@ import type { Frames } from '@/lib/capture/frames'
 import type { Note } from '@/lib/capture/items'
 import type { CaptureStore } from '@/lib/capture/store'
 import type { Material } from '@/lib/materials'
+import { usePrefs } from '@/components/shell/prefs'
 import { formatTime } from '@/lib/timeline'
 import { Composer } from './composer'
 import { MarkList, NoteList } from './lists'
@@ -81,6 +82,7 @@ export const Panel = memo(function Panel({
     onGo,
     onGone: () => pane.current?.focus({ preventScroll: true }),
   }
+  const { simpleView } = usePrefs()
   const unclear = marks.filter((mark) => !mark.cleared).length
   const count = (number: number) =>
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
@@ -92,8 +94,10 @@ export const Panel = memo(function Panel({
           <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 xl:px-2">
             <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
             <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
-            <TabsTrigger value="transcript">Transcript</TabsTrigger>
-            {materials && <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>}
+            {!simpleView && <TabsTrigger value="transcript">Transcript</TabsTrigger>}
+            {materials && !simpleView && (
+              <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>
+            )}
           </TabsList>
           <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
             {notes.length ? (
@@ -150,7 +154,7 @@ export const Panel = memo(function Panel({
               // The new note may be anywhere in the list, which goes by time.
               requestAnimationFrame(() => {
                 const row = pane.current?.querySelector(`[data-item="${id}"]`)
-                if (window.matchMedia('(min-width: 64rem)').matches) row?.scrollIntoView({ block: 'nearest' })
+                if (window.matchMedia('(min-width: 80rem)').matches) row?.scrollIntoView({ block: 'nearest' })
               })
             }}
           />

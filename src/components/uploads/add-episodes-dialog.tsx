@@ -259,6 +259,9 @@ function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQ
             onClick={() => queue.retry(item.id)}
           >
             <RotateCw />
+            <span aria-hidden="true" className="icon-label">
+              Retry
+            </span>
           </Button>
         )}
         <Button
@@ -270,6 +273,9 @@ function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQ
           onClick={() => queue.remove(item.id)}
         >
           <X />
+          <span aria-hidden="true" className="icon-label">
+            Cancel
+          </span>
         </Button>
       </div>
       {status === 'sending' && (

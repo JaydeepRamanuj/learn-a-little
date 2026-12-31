@@ -169,6 +169,9 @@ export function OriginButton({ episode, alone }: { episode: Episode; alone: bool
         onClick={() => setOpen(true)}
       >
         <Info />
+        <span aria-hidden="true" className="icon-label">
+          About
+        </span>
       </Button>
       <OriginDialog episode={episode} open={open} onOpenChange={setOpen} returnFocusTo={button} alone={alone} />
     </>

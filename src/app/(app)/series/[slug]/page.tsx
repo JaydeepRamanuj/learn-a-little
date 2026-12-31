@@ -80,8 +80,16 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
                 {isOwn && <AddEpisodesButton variant="outline" />}
               </>
             )}
-            {isOwn && <ShareDialog series={{ id: series.id, title: series.title }} members={members} />}
-            <a href={`/api/export/${series.slug}`} download className={cn(buttonVariants({ variant: 'outline' }))}>
+            {isOwn && (
+              <span className="simple-hide contents">
+                <ShareDialog series={{ id: series.id, title: series.title }} members={members} />
+              </span>
+            )}
+            <a
+              href={`/api/export/${series.slug}`}
+              download
+              className={cn(buttonVariants({ variant: 'outline' }), 'simple-hide')}
+            >
               <Download data-icon="inline-start" />
               Export notes
             </a>

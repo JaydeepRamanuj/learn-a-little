@@ -300,6 +300,12 @@ html[data-simple] .simple-hide {
 html[data-labels] .icon-label {
   display: inline;
 }
+/* A button that was as wide as its icon makes room for the word. */
+html[data-labels] :is(button, a):has(.icon-label) {
+  width: auto;
+  gap: 0.375rem;
+  padding-inline: 0.625rem;
+}
 html[data-motion='less'] *,
 html[data-motion='less'] ::before,
 html[data-motion='less'] ::after {
