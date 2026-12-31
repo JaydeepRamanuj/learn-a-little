@@ -415,3 +415,32 @@ test('someone else’s series doesn’t exist for you', async ({ page, person })
     await removePerson(other)
   }
 })
+
+test('the library counts what waits, and leads to every episode of what is being watched', async ({ page, person }) => {
+  const series = await createSeries(person, 'Agents')
+  const first = await createEpisode(person, series.id)
+  await createEpisode(person, series.id)
+  must(await person.client.from('marks').insert({ episode_id: first, at_seconds: 1 }).select())
+  must(
+    await person.client
+      .from('progress')
+      .insert({ episode_id: first, position_seconds: 2, recorded_at: new Date().toISOString() })
+      .select(),
+  )
+  await page.reload()
+  const numbers = page.getByRole('list', { name: 'In numbers' })
+  await expect(numbers.getByRole('listitem')).toHaveText([
+    /^To review\s*0/,
+    /^Unclear moments\s*1/,
+    /^Weekly goal\s*0 of 90 minutes this week/,
+    /^Finished\s*0\s*of 2 episodes/,
+  ])
+
+  await page.getByRole('link', { name: 'All episodes' }).click()
+  await expect(page).toHaveURL(`/series/${series.slug}`)
+
+  must(await admin.from('user_settings').update({ simple_view: true }).eq('owner_id', person.id).select())
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your series' })).toBeVisible()
+  await expect(numbers).toBeHidden()
+})

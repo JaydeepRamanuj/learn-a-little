@@ -152,7 +152,7 @@ export default async function SeriesPage({ params }: PageProps<'/series/[slug]'>
               }}
             >
               <TagFilterBar episodes={episodes.map(({ tags }) => ({ tags }))} />
-              <ol className="divide-y">
+              <ol className="divide-y rounded-xl border bg-card px-3 md:px-4">
                 {episodes.map((episode, index) => (
                   <EpisodeRow
                     key={episode.id}

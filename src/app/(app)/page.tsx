@@ -5,7 +5,7 @@ import { ContinueWatching } from '@/components/library/continue'
 import { Drawing } from '@/components/library/drawing'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
-import { WeeklyGoal } from '@/components/library/weekly-goal'
+import { Numbers } from '@/components/library/numbers'
 import { DueForReview } from '@/components/review/due'
 import { LogoMark } from '@/components/shell/logo'
 import { Button } from '@/components/ui/button'
@@ -16,7 +16,7 @@ import { continueWatching, seriesProgress } from '@/lib/progress/rules'
 import { listSeries, type SeriesSummary } from '@/server/library'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
-import { capturedIn, latestUnclear, type UnclearMoment } from '@/server/capture'
+import { capturedIn, latestUnclear, unclearCount, type UnclearMoment } from '@/server/capture'
 import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
 import { dueQuestions, nextDueOn, today } from '@/server/questions'
 import { reorderSeries } from '@/server/series'
@@ -26,9 +26,10 @@ export default async function LibraryPage() {
   const person = await requirePerson()
   const [series, isOwner] = await Promise.all([listSeries(), isAppOwner()])
   const next = continueWatching(series)
-  const [captured, unclear, due, dueNext, day, week, { weeklyGoalMinutes }] = await Promise.all([
+  const [captured, unclear, unclearTotal, due, dueNext, day, week, { weeklyGoalMinutes }] = await Promise.all([
     next ? capturedIn(next.episode.id, person.id) : [],
     latestUnclear(),
+    unclearCount(),
     dueQuestions(),
     nextDueOn(),
     today(),
@@ -48,12 +49,23 @@ export default async function LibraryPage() {
       }
     />
   )
+  const episodes = series.flatMap((one) => one.episodes)
   return (
     <>
       {/* What to continue with says enough to the eye. */}
       <h1 className={next ? 'sr-only' : 'mb-6'}>Library</h1>
       {next && <ContinueWatching {...next} captured={captured} />}
-      {series.some(({ episodes }) => episodes.length > 0) && (
+      {episodes.length > 0 && (
+        <Numbers
+          due={isOwner ? due.length : null}
+          unclear={unclearTotal}
+          seconds={week}
+          goal={weeklyGoalMinutes}
+          finished={episodes.filter((episode) => episode.finished).length}
+          episodes={episodes.length}
+        />
+      )}
+      {episodes.length > 0 && (
         <div className={cn('mb-9 grid gap-3.5 md:mb-13 md:gap-5', isOwner && 'md:grid-cols-2')}>
           {isOwner && <DueForReview questions={due} nextDueOn={dueNext} today={day} />}
           <StillUnclear moments={unclear} />
@@ -92,7 +104,6 @@ export default async function LibraryPage() {
           </Reorderable>
         </section>
       )}
-      {series.some(({ episodes }) => episodes.length > 0) && <WeeklyGoal seconds={week} goal={weeklyGoalMinutes} />}
     </>
   )
 }
@@ -150,12 +161,12 @@ function SeriesCard({ series }: { series: SeriesSummary }) {
   return (
     <Link
       href={`/series/${series.slug}`}
-      className="group grid grid-cols-[7.75rem_minmax(0,1fr)] items-center gap-3.75 rounded-xl md:block"
+      className="group grid h-full grid-cols-[7.75rem_minmax(0,1fr)] items-center gap-3.5 overflow-hidden rounded-xl border bg-card p-3 transition-colors hover:border-ring md:flex md:flex-col md:items-stretch md:gap-0 md:p-0"
     >
-      <div className="aspect-4/3 overflow-hidden rounded-xl transition-transform duration-200 md:mb-3.25 md:aspect-16/10 md:group-hover:-translate-y-1">
+      <div className="aspect-4/3 overflow-hidden rounded-lg md:aspect-16/9 md:rounded-none">
         <Drawing id={series.id} />
       </div>
-      <div>
+      <div className="md:p-4">
         <h3 className="mb-0.75 line-clamp-3 text-xl wrap-anywhere">{series.title}</h3>
         <p className="text-sm text-muted-foreground">{countOf(series)}</p>
         {progress !== null && (

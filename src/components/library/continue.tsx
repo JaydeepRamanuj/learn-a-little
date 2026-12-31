@@ -28,26 +28,28 @@ export function ContinueWatching({
   return (
     <section
       aria-labelledby="continue"
-      className="mb-9 grid items-center gap-5.5 md:mb-13 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] md:gap-10"
+      className="mb-5 grid overflow-hidden rounded-2xl border bg-card lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"
     >
       {/* The button is the link people meet; this one only makes the picture work too. */}
       <Link
         href={address}
         tabIndex={-1}
         aria-hidden="true"
-        className="group relative block aspect-video overflow-hidden rounded-2xl bg-stage shadow-raised"
+        className="group relative block aspect-video bg-stage lg:aspect-auto lg:min-h-72"
       >
         {posterUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- straight from storage, not through our own server
-          <img src={posterUrl} alt="" className="size-full object-cover" />
+          <img src={posterUrl} alt="" className="absolute inset-0 size-full object-cover" />
         ) : (
-          <Drawing id={id} />
+          <div className="absolute inset-0">
+            <Drawing id={id} />
+          </div>
         )}
         <span className="absolute bottom-4 left-4 grid size-14 place-items-center rounded-full bg-white text-stage transition-transform duration-200 group-hover:scale-108 motion-reduce:transition-none md:bottom-5.5 md:left-5.5 md:size-16">
           <Play className="ml-0.75 size-6.5 fill-current" />
         </span>
       </Link>
-      <div className="min-w-0">
+      <div className="min-w-0 self-center p-4 md:p-6">
         <p className="wrap-anywhere text-muted-foreground">
           {series.title}, episode {number}
         </p>
@@ -63,10 +65,15 @@ export function ContinueWatching({
             <span className="text-muted-foreground">Your last note:</span> {plainText(lastNote.body)}
           </p>
         )}
-        <Link href={address} className={cn(buttonVariants(), 'mt-5.5')}>
-          <Play data-icon="inline-start" className="fill-current" />
-          {started ? 'Resume' : 'Start'}
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          <Link href={address} className={buttonVariants({ size: 'lg' })}>
+            <Play data-icon="inline-start" className="fill-current" />
+            {started ? 'Resume' : 'Start'}
+          </Link>
+          <Link href={`/series/${series.slug}`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
+            All episodes
+          </Link>
+        </div>
       </div>
     </section>
   )

@@ -215,3 +215,14 @@ export async function latestUnclear(): Promise<UnclearMoment[]> {
     reason: mark.reason,
   }))
 }
+
+/** How many unclear moments of the signed-in person still wait. */
+export async function unclearCount(): Promise<number> {
+  const supabase = await createClient()
+  const { count, error } = await supabase
+    .from('marks')
+    .select('id', { count: 'exact', head: true })
+    .is('resolved_at', null)
+  if (error) throw error
+  return count ?? 0
+}
