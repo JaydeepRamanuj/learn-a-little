@@ -11,7 +11,12 @@ export interface CrumbSeries {
   episodes: string[]
 }
 
-const SCREENS: Record<string, string> = { '/': 'Library', '/review': 'Review', '/settings': 'Settings' }
+const SCREENS: Record<string, string> = {
+  '/': 'Library',
+  '/review': 'Review',
+  '/settings': 'Settings',
+  '/how-to': 'How to use',
+}
 
 /** Where this page is, from the library down. The last part is this page. */
 function crumbsFor(path: string, series: CrumbSeries[]): { label: string; href?: string }[] {

@@ -1,6 +1,6 @@
 'use client'
 
-import { History, MonitorPlay, Settings } from 'lucide-react'
+import { CircleHelp, History, MonitorPlay, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Fragment } from 'react'
@@ -20,6 +20,7 @@ const SCREENS = [
   { href: '/', label: 'Library', icon: MonitorPlay, inside: ['/series', '/watch', '/quiz'] },
   { href: '/review', label: 'Review', icon: History, inside: [] as string[] },
   { href: '/settings', label: 'Settings', icon: Settings, inside: [] as string[] },
+  { href: '/how-to', label: 'How to use', short: 'Help', icon: CircleHelp, inside: [] as string[] },
 ]
 
 const isCurrent = (path: string, screen: (typeof SCREENS)[number]) =>
@@ -124,7 +125,7 @@ export function Dock({ due, isOwner }: { due: number; isOwner: boolean }) {
           {screen.href === '/settings' && <DockSearch className={cn(IN_DOCK, 'h-auto px-0')} />}
           <Link href={screen.href} aria-current={isCurrent(path, screen) ? 'page' : undefined} className={IN_DOCK}>
             <screen.icon className="size-5" aria-hidden="true" />
-            {screen.label}
+            {screen.short ?? screen.label}
             {screen.href === '/review' && (
               <Due
                 count={due}

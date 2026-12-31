@@ -1,6 +1,6 @@
 'use client'
 
-import { Camera, ChevronDown, LogOut, Settings, SunMoon } from 'lucide-react'
+import { Camera, CircleHelp, ChevronDown, LogOut, Settings, SunMoon } from 'lucide-react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
 import { useRef } from 'react'
@@ -60,6 +60,10 @@ export function UserMenu({ name, email, avatar }: { name: string; email: string;
           <DropdownMenuItem render={<Link href="/settings" />}>
             <Settings aria-hidden="true" />
             Settings
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/how-to" />}>
+            <CircleHelp aria-hidden="true" />
+            How to use
           </DropdownMenuItem>
           {/* On a laptop the switch has a button of its own. */}
           <DropdownMenuItem className="md:hidden" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
