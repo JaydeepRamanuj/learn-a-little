@@ -122,7 +122,7 @@ The database doesn't go back with it. A migration is never undone, only mended b
 
 ## Upgrading a running app
 
-For a version that brings new files in `supabase/migrations`, such as the second release (several people, sharing with everyone, uploads and transcripts in the app, phones). About twenty minutes. Do it at a quiet moment: for the minutes between steps 3 and 4 the old app runs on the new tables. That was not tried; nothing in the new tables should trouble it, but nobody should be writing notes meanwhile.
+For a version that brings new files in `supabase/migrations`, such as the second release (several people, sharing with everyone, uploads and transcripts in the app, phones). About twenty minutes. Do it at a quiet moment: for the minutes between steps 3 and 4 the old app runs on the new tables. That was tried locally, with a copy of the first release's data: it reads and writes as before.
 
 1. **Read what changes.** The pull request lists it. The second release needs no new variable, key or Supabase setting. Sign-up stays **off** in Supabase: accounts are made by the app's server after it has checked an invite code.
 2. **Make a copy of the database.** The free plan has no backups. This needs Docker:
@@ -155,7 +155,7 @@ For a version that brings new files in `supabase/migrations`, such as the second
 
    Then the steps of [section 8](#8-check-what-nobody-could-check-before) that are new.
 
-**Going back.** If the new version misbehaves, go back in Vercel, as in [Later](#later). The old app works on the new tables, so the database can stay as it is while the new version is mended. Only if data was lost: a new Supabase project, the copy from step 2 loaded into it (`psql` with `../schema.sql`, then `../data.sql`), and its keys in Vercel.
+**Going back.** If the new version misbehaves, go back in Vercel, as in [Later](#later). The old app works on the new tables (tried locally, as above), so the database can stay as it is while the new version is mended. Only if data was lost: a new Supabase project, the copy from step 2 loaded into it (`psql` with `../schema.sql`, then `../data.sql`), and its keys in Vercel.
 
 ## If something is wrong
 
