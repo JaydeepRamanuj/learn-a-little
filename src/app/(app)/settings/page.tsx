@@ -3,8 +3,11 @@ import { differenceInCalendarDays } from 'date-fns'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
+import Link from 'next/link'
+import { PasswordChange, UsernameChoice } from '@/components/settings/account'
 import { ClaudeAccess } from '@/components/settings/claude-access'
 import { DisplayChoice } from '@/components/settings/display-choice'
+import { InstallChoice } from '@/components/shell/install'
 import { GoalChoice } from '@/components/settings/goal-choice'
 import { NotSaved, OfflineEpisodes } from '@/components/settings/offline-episodes'
 import { Profile } from '@/components/settings/profile'
@@ -12,10 +15,12 @@ import { StorageMeter, StorageMeterWaiting } from '@/components/settings/storage
 import { ThemeChoice } from '@/components/settings/theme-choice'
 import { TimeZoneChoice } from '@/components/settings/time-zone-choice'
 import { TypingChoice } from '@/components/settings/typing-choice'
+import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { dayIn } from '@/lib/progress/day'
 import { listSeries } from '@/server/library'
-import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
+import { currentSettings, currentUsername, isAppOwner, requirePerson } from '@/server/person'
 import { storageReport } from '@/server/storage-usage'
 import { workingTokens } from '@/server/token-rows'
 
@@ -24,10 +29,8 @@ export const metadata: Metadata = { title: 'Settings' }
 export default async function SettingsPage() {
   const t = await getT()
   const person = await requirePerson()
-  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes, speed, displayName, avatar }, isOwner] = await Promise.all([
-    currentSettings(),
-    isAppOwner(),
-  ])
+  const [{ timeZone, pauseWhileTyping, weeklyGoalMinutes, speed, displayName, avatar }, isOwner, username] =
+    await Promise.all([currentSettings(), isAppOwner(), currentUsername()])
   return (
     <div className="max-w-190 xl:max-w-240">
       <h1 className="mb-6">{t('Settings')}</h1>
@@ -36,14 +39,17 @@ export default async function SettingsPage() {
           <ul className="flex flex-col gap-1">
             {[
               ['profile', t('Your profile')],
+              ['account', t('Account')],
               ['display', t('Display and ease')],
+              ...(isOwner ? [['people', t('People')]] : []),
               ...(isOwner ? [['storage', t('Storage')]] : []),
               ['offline', t('Offline episodes')],
+              ['install', t('Install app')],
               ['theme', t('Theme')],
               ['typing', t('Pause while typing')],
               ['goal', t('Weekly goal')],
               ['time-zone', t('Time zone')],
-              ...(isOwner ? [['claude', t('Claude')]] : []),
+              ['claude', t('Claude')],
             ].map(([id, title]) => (
               <li key={id}>
                 <a
@@ -61,9 +67,23 @@ export default async function SettingsPage() {
           <Section id="profile" title={t('Your profile')}>
             <Profile name={displayName} email={person.email} avatar={avatar} />
           </Section>
+          <Section id="account" title={t('Account')}>
+            <div className="flex flex-col gap-6">
+              <UsernameChoice current={username} />
+              <PasswordChange />
+            </div>
+          </Section>
           <Section id="display" title={t('Display and ease of use')}>
             <DisplayChoice speed={speed} />
           </Section>
+          {isOwner && (
+            <Section id="people" title={t('People')}>
+              <p className="mb-3.5 text-muted-foreground">{t('Invite codes, and the accounts made with them.')}</p>
+              <Link href="/people" className={cn(buttonVariants({ variant: 'outline' }))}>
+                {t('Manage people')}
+              </Link>
+            </Section>
+          )}
           {isOwner && (
             <Section id="storage" title={t('Storage')}>
               {/* The storage provider may take a while to answer. The rest doesn't wait for it. */}
@@ -74,6 +94,9 @@ export default async function SettingsPage() {
           )}
           <Section id="offline" title={t('Offline episodes')}>
             <OfflineEpisodes />
+          </Section>
+          <Section id="install" title={t('Install app')}>
+            <InstallChoice />
           </Section>
           <Section id="theme" title={t('Theme')}>
             <p className="mb-3.5 text-muted-foreground">{t('Dark is easier on the eyes at night')}</p>
@@ -91,16 +114,14 @@ export default async function SettingsPage() {
             </p>
             <TimeZoneChoice current={timeZone} />
           </Section>
-          {isOwner && (
-            <Section id="claude" title={t('Claude')}>
-              <p className="mb-3.5 text-muted-foreground">
-                {t(
-                  'Claude can read your notes and transcripts, and write quizzes. It can’t change your videos or notes. A token lets it in.',
-                )}
-              </p>
-              <Claude timeZone={timeZone} />
-            </Section>
-          )}
+          <Section id="claude" title={t('Claude')}>
+            <p className="mb-3.5 text-muted-foreground">
+              {t(
+                'Claude can read your notes and transcripts, and write quizzes. It can’t change your videos or notes. A token lets it in.',
+              )}
+            </p>
+            <Claude timeZone={timeZone} />
+          </Section>
         </div>
       </div>
     </div>

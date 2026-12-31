@@ -713,4 +713,47 @@ export const WORDS = {
   'Add episodes, {label}': ['नए वीडियो जोड़ें, {label}', 'નવા વીડિયો ઉમેરો, {label}'],
   '{count} uploading': ['{count} अपलोड हो रहे हैं', '{count} અપલોડ થઈ રહ્યા છે'],
   Share: ['किसी को भेजें', 'કોઈને મોકલો'],
+  // From phases 6 to 9
+  Discover: ['खोज-बीन', 'શોધખોળ'],
+  Account: ['खाता', 'ખાતું'],
+  People: ['लोग', 'લોકો'],
+  'Install app': ['ऐप लगाएँ', 'ઍપ મૂકો'],
+  'Invite codes, and the accounts made with them.': ['बुलाने के कोड, और उनसे बने खाते।', 'આમંત્રણ કોડ, અને તેમાંથી બનેલાં ખાતાં.'],
+  'Manage people': ['लोगों को संभालें', 'લોકોને સંભાળો'],
+  'Make a series, then add its episodes. They will be here, ready to continue where you stopped. Or find one that others shared in Discover.':
+    [
+      'एक सीरीज़ बनाएँ, फिर उसमें वीडियो जोड़ें। वे यहाँ रहेंगे, जहाँ छोड़ा था वहीं से देखने के लिए। या खोज-बीन में दूसरों की भेजी हुई सीरीज़ देखें।',
+      'એક સિરીઝ બનાવો, પછી તેમાં વીડિયો ઉમેરો. તે અહીં રહેશે, જ્યાં છોડ્યું ત્યાંથી જોવા માટે. અથવા શોધખોળમાં બીજાએ મોકલેલી સિરીઝ જુઓ.',
+    ],
+  'None yet. Make a series to add videos of your own.': [
+    'अभी कोई नहीं। अपने वीडियो जोड़ने के लिए सीरीज़ बनाएँ।',
+    'હજી એકેય નથી. તમારા વીડિયો ઉમેરવા સિરીઝ બનાવો.',
+  ],
+  'by {name}': ['{name} की ओर से', '{name} તરફથી'],
+  'So are the notes and unclear moments that others keep in it.': [
+    'दूसरों के इसमें रखे नोट और न समझे हिस्से भी हट जाएँगे।',
+    'બીજાએ તેમાં રાખેલી નોંધ અને ન સમજાયેલા ભાગ પણ નીકળી જશે.',
+  ],
+  'New here?': ['नए हैं?', 'નવા છો?'],
+  'I have a code': ['मेरे पास कोड है', 'મારી પાસે કોડ છે'],
+  'No notes yet. Press Note to write the first one. It saves with the time you press it.': [
+    'अभी कोई नोट नहीं। पहला लिखने के लिए नोट दबाएँ। दबाने के समय के साथ रखा जाएगा।',
+    'હજી કોઈ નોંધ નથી. પહેલી લખવા નોંધ દબાવો. દબાવ્યાના સમય સાથે સચવાશે.',
+  ],
+  'Play that again, from 10 seconds before {time}': [
+    '{time} से 10 सेकंड पहले से फिर चलाएँ',
+    '{time} થી 10 સેકંડ પહેલાંથી ફરી ચલાવો',
+  ],
+  'Play that again': ['वह फिर से चलाएँ', 'તે ફરી ચલાવો'],
+  'Edit series': ['सीरीज़ बदलें', 'સિરીઝ બદલો'],
+  'Create series': ['सीरीज़ बनाएँ', 'સિરીઝ બનાવો'],
+  'Anything kept here for watching offline is removed from it.': [
+    'बिना इंटरनेट देखने के लिए यहाँ रखी चीज़ें हट जाएँगी।',
+    'ઇન્ટરનેટ વગર જોવા અહીં રાખેલું બધું નીકળી જશે.',
+  ],
+  'Full screen': ['पूरी स्क्रीन', 'આખી સ્ક્રીન'],
+  'No transcript yet. The owner of this series can add one.': [
+    'अभी लिखी हुई बातें नहीं हैं। सीरीज़ वाला इन्हें जोड़ सकता है।',
+    'હજી લખાણ નથી. સિરીઝના માલિક તે ઉમેરી શકે છે.',
+  ],
 } as const satisfies Record<string, Said>

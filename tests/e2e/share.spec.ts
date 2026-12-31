@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
 import { admin, createGuest, createSeries, invite, letIn, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
-import { addEpisode, signIn, test } from './library-person'
-import { button, isPlaying, reaches } from './watching'
+import { addEpisode, seriesAction, signIn, test } from './library-person'
+import { button, isPlaying, noteBox, reaches } from './watching'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
@@ -37,11 +37,11 @@ test('someone goes from the link to watching, with notes of their own and nothin
   page,
   browser,
   person,
-}) => {
+}, info) => {
   const { shared, secret, episode } = await twoSeries(person)
   const email = `new-${randomUUID()}@example.com`
   await page.goto(`/series/${shared.slug}`)
-  await page.getByRole('button', { name: 'Share' }).click()
+  await seriesAction(page, 'Share')
   const dialog = page.getByRole('dialog', { name: 'Share this series' })
   await dialog.getByLabel('Invite by email').fill(email)
   await dialog.getByRole('button', { name: 'Invite', exact: true }).click()
@@ -62,10 +62,10 @@ test('someone goes from the link to watching, with notes of their own and nothin
     // Nothing here changes what belongs to the owner.
     const main = theirs.getByRole('main')
     await expect(main.getByRole('link', { name: 'Play episode 1' })).toBeVisible()
+    // The top bar's Add episodes is for their own library.
     for (const name of ['Add episodes', 'Share', 'Edit', 'Delete', 'Edit tags', 'Change order'])
-      await expect(theirs.getByRole('button', { name, exact: true })).toBeHidden()
+      await expect(main.getByRole('button', { name, exact: true })).toBeHidden()
     await expect(main.getByRole('tab', { name: 'Ask' })).toBeHidden()
-    await expect(theirs.getByRole('link', { name: 'Review' })).toBeHidden()
     await main.getByRole('button', { name: 'More for Tools' }).click()
     await expect(theirs.getByRole('menuitem')).toHaveText(['Download'])
     await theirs.keyboard.press('Escape')
@@ -75,7 +75,7 @@ test('someone goes from the link to watching, with notes of their own and nothin
     await reaches(theirs, 0.5)
     await expect(button(theirs, 'Save frame')).toBeHidden()
     await expect(theirs.getByRole('button', { name: 'Where this came from' })).toBeHidden()
-    await theirs.getByRole('textbox', { name: 'New note' }).fill('Mine alone')
+    await (await noteBox(theirs, info)).fill('Mine alone')
     await theirs.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(theirs.getByRole('listitem').filter({ hasText: 'Mine alone' })).toBeVisible()
     await expect
@@ -85,18 +85,22 @@ test('someone goes from the link to watching, with notes of their own and nothin
     await expect(theirs.getByText('No materials yet.')).toBeVisible()
 
     await theirs.goto('/')
-    await expect(theirs.getByRole('heading', { name: 'Shared with you' })).toBeVisible()
+    // Beside what is shared with them, they have a library of their own.
+    await expect(theirs.getByRole('heading', { name: 'Your series' })).toBeVisible()
     await expect(theirs.getByText('Salaries')).toBeHidden()
-    await expect(theirs.getByRole('button', { name: 'New series' })).toBeHidden()
+    await expect(theirs.getByRole('main').getByRole('button', { name: 'New series' })).toBeVisible()
     await theirs.goto('/settings')
     await expect(theirs.getByRole('heading', { name: 'Weekly goal' })).toBeVisible()
+    await expect(theirs.getByRole('heading', { name: 'Claude' })).toBeVisible()
+    // The storage covers everyone's files, and inviting by email is the admin's.
     await expect(theirs.getByRole('heading', { name: 'Storage' })).toBeHidden()
-    await expect(theirs.getByRole('heading', { name: 'Claude' })).toBeHidden()
-    for (const address of [`/series/${secret.slug}`, '/review', `/quiz/${episode}`]) {
-      await theirs.goto(address)
-      await expect(theirs.getByRole('heading', { name: 'Library' })).toBeHidden()
-      await expect(theirs.getByRole('heading', { level: 1 })).toHaveText(/not|n’t|n't/)
-    }
+    await expect(theirs.getByRole('heading', { name: 'People' })).toBeHidden()
+    await theirs.goto(`/series/${secret.slug}`)
+    await expect(theirs.getByRole('heading', { name: 'Library' })).toBeHidden()
+    await expect(theirs.getByRole('heading', { level: 1 })).toHaveText(/not|n’t|n't/)
+    // Questions are the owner's own, so a shared episode has none for them.
+    await theirs.goto(`/quiz/${episode}`)
+    await expect(theirs.getByRole('heading', { level: 1, name: 'No quiz yet' })).toBeVisible()
 
     // The link is used. Its owner is taken to the series, anyone else learns nothing.
     await theirs.goto(link)
@@ -108,7 +112,7 @@ test('someone goes from the link to watching, with notes of their own and nothin
     await stranger.context().close()
 
     await page.reload()
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     await expect(row.getByText('Can watch')).toBeVisible()
   } finally {
     await theirs.context().close()
@@ -139,7 +143,7 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await expect(theirs.getByText('Owner wrote this')).toBeHidden()
 
     await page.goto(`/series/${shared.slug}`)
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     const row = page.getByRole('dialog').getByRole('listitem').filter({ hasText: guest.email })
     await row.getByRole('switch', { name: 'Show them my notes' }).click()
     await expect
@@ -165,6 +169,9 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await expect(theirs.getByText('No transcript yet.')).toBeVisible()
     await expect(theirs.getByText('pnpm transcribe')).toBeHidden()
 
+    must(
+      await guest.client.from('notes').insert({ episode_id: episode, at_seconds: 3, body_md: 'The guest’s' }).select(),
+    )
     await row.getByRole('button', { name: `Remove ${guest.email}` }).click()
     const sure = page.getByRole('alertdialog')
     await expect(sure).toContainText('keeps working until you delete the file')
@@ -175,14 +182,18 @@ test('the owner shows their notes, and later removes someone, whose download goe
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'More for Tools' }).click()
     await page.getByRole('menuitem', { name: 'Delete' }).click()
-    await expect(page.getByRole('alertdialog')).toContainText('So are the notes of the people you invited.')
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'So are the notes and unclear moments that others keep in it.',
+    )
     await page.getByRole('button', { name: 'Keep it' }).click()
-    await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click()
-    await expect(page.getByRole('alertdialog')).toContainText('So are the notes of the people you invited.')
+    await seriesAction(page, 'Delete')
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'So are the notes and unclear moments that others keep in it.',
+    )
     await page.getByRole('button', { name: 'Keep it' }).click()
 
     await theirs.goto('/')
-    await expect(theirs.getByText('Nothing is shared with you right now.')).toBeVisible()
+    await expect(theirs.getByRole('main').getByText('Your library is empty')).toBeVisible()
     await expect
       .poll(() =>
         theirs.evaluate(async () => {
@@ -223,7 +234,7 @@ test('an invitation can be renewed and taken back, by keyboard too, and is only 
   const theirs = await otherDevice(browser, page)
   try {
     await page.goto(`/series/${shared.slug}`)
-    await page.getByRole('button', { name: 'Share' }).click()
+    await seriesAction(page, 'Share')
     const dialog = page.getByRole('dialog', { name: 'Share this series' })
     await dialog.getByLabel('Invite by email').fill(guest.email)
     await page.keyboard.press('Enter')

@@ -305,7 +305,10 @@ describe('reordering', () => {
       ) as [string, string, string]
       const other = await createSeries(owner)
       const current = async () =>
-        must(await person.client.from('series').select('id').order('position')).map((row) => row.id)
+        // Others' series shared with everyone are readable too, by whichever test made them.
+        must(await person.client.from('series').select('id').eq('owner_id', person.id).order('position')).map(
+          (row) => row.id,
+        )
       expect(await current()).toEqual([a, b, c])
       for (const p_ids of [[c, b], [c, b, a, other.id], [c, b, other.id], [c, c, a], [c, b, a, a], [], [randomUUID()]])
         expect((await person.client.rpc('reorder_series', { p_ids })).error, String(p_ids)).not.toBeNull()

@@ -1,16 +1,13 @@
 'use server'
 
 import { z } from 'zod'
+import { passwordProblem } from '@/lib/people/password'
 import { hashInLink } from '@/lib/share/invitation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { readInvitation } from './member-rows'
 import { currentPerson } from './person'
 import { no, SIGNED_OUT, TRY_AGAIN, type Result } from './result'
-
-const SHORTEST = 10
-/** What the sign-in service can take, in bytes. */
-const LONGEST = 72
 
 const input = z.object({ token: z.string().max(100), password: z.string().min(1, 'Enter a password.').max(1000) })
 /** The same for a link that is used, replaced, expired or made up, so that nothing can be learned from it. */
@@ -43,8 +40,8 @@ export async function join(form: z.input<typeof input>): Promise<Joined> {
   const { email } = invitation
 
   if (!invitation.hasAccount) {
-    if (password.length < SHORTEST) return no(`Use at least ${SHORTEST} characters for the password.`)
-    if (Buffer.byteLength(password) > LONGEST) return no('This password is too long. Use a shorter one.')
+    const problem = passwordProblem(password)
+    if (problem) return no(problem)
     // Never with an address from the form: only the one the owner invited.
     const { error } = await createAdminClient().auth.admin.createUser({ email, password, email_confirm: true })
     if (error?.code === 'weak_password') return no('This password is too easy to guess. Choose another one.')

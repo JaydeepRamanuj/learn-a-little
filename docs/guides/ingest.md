@@ -24,7 +24,7 @@ For videos that are too large for the browser (over 100 MB), or for many at once
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | From your Supabase project, under API keys |
    | `STORAGE_DRIVER` | `cloudinary` |
    | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | From your Cloudinary dashboard |
-   | `INGEST_OWNER_EMAIL` | The email address you sign in with |
+   | `INGEST_OWNER_EMAIL` | The email address of the account the videos are for: yours, or that of someone you run it for |
 
    These keys open everything. `.env.local` stays on your laptop: git ignores it, and nobody else should get a copy.
 
@@ -36,7 +36,7 @@ Put the videos in a folder, then look at what would happen:
 pnpm ingest ./downloads --series building-ai-agents --dry-run
 ```
 
-Without `--dry-run` it does the work. `building-ai-agents` is the last part of the series' address in the app. If the series isn't there yet, add `--create "Building AI agents"`.
+Without `--dry-run` it does the work. `building-ai-agents` is the last part of the series' address in the app. Newer addresses end in four characters, like `building-ai-agents-k3f9`; the name without them finds the series too, unless two of yours start the same way. If the series isn't there yet, add `--create "Building AI agents"`: it gets an ending of its own, and the command prints the whole address.
 
 - **Order:** by file name, with 2 before 10. The title is the file name without its number: `03 - What tools are.mp4` becomes "What tools are".
 - **Taken:** mp4, webm, mov, m4a, mp3 and wav. Other files and folders inside the folder are left alone.

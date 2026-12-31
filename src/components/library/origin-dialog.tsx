@@ -147,8 +147,8 @@ function OriginForm({ episode, alone, onSaved }: { episode: Episode; alone: bool
         )}
         <DialogFooter>
           <CopyButton text={prompt} label="Copy prompt" />
-          <Button type="submit" disabled={pending}>
-            {pending ? t('Saving…') : t('Save')}
+          <Button type="submit" pending={pending}>
+            {t('Save')}
           </Button>
         </DialogFooter>
       </FieldGroup>

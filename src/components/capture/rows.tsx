@@ -2,7 +2,7 @@
 
 import type { Phrase } from '@/lib/i18n'
 import { useT } from '@/components/shell/words'
-import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { Ellipsis, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { memo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -86,14 +86,18 @@ export const NoteRow = memo(function NoteRow({
   picture,
   frame,
   onRetryFrame,
+  fresh = false,
 }: RowProps<Note> & {
   /** Where its picture is. */
   picture?: string
   frame?: FrameState
   onRetryFrame?: (id: string) => void
+  /** A frame just saved: its box opens at once, empty. */
+  fresh?: boolean
 }) {
   const t = useT()
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(fresh)
+  const [empty] = useState(fresh)
   const menu = useRef<HTMLButtonElement>(null)
   /** Choosing "Edit" must not give the focus back to the button of the menu. */
   const toBox = useRef(false)
@@ -111,6 +115,8 @@ export const NoteRow = memo(function NoteRow({
           <TextBox
             label={t('Note at {time}', { time })}
             text={note.body}
+            startEmpty={empty && editing}
+            placeholder={empty ? 'What this picture shows' : undefined}
             typing={typing}
             onChange={(body, options) => store.put({ ...note, body }, options)}
             onDone={(how) => {
@@ -184,11 +190,13 @@ export const MarkRow = memo(function MarkRow({
   episodeTitle,
   explaining,
   onExplain,
+  onAgain,
 }: RowProps<Mark> & {
   /** Where the list is about more than one episode. */
   episodeTitle?: string
   explaining: boolean
   onExplain: (id: string | undefined) => void
+  onAgain?: (at: number) => void
 }) {
   const t = useT()
   const words = useRef<HTMLButtonElement>(null)
@@ -220,6 +228,17 @@ export const MarkRow = memo(function MarkRow({
           >
             <span className="sr-only">{mark.reason ? t('Change why: ') : t('Add why: ')}</span>
             {mark.reason || <span className="text-muted-foreground">{t('No reason added')}</span>}
+          </Button>
+        )}
+        {onAgain && !explaining && (
+          <Button
+            variant="ghost"
+            className="-mt-1 -ml-2 px-2 text-sm text-muted-foreground"
+            aria-label={t('Play that again, from 10 seconds before {time}', { time })}
+            onClick={() => onAgain(mark.at)}
+          >
+            <RotateCcw data-icon="inline-start" />
+            {t('Play that again')}
           </Button>
         )}
         {!explaining && <ListenButton text={mark.reason} what={t('the moment at {time}', { time })} className="mb-2" />}

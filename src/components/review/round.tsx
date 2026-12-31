@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FormMessage } from '@/components/form-message'
 import { ListenButton } from '@/components/listen-button'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { useSave } from '@/hooks/use-save'
@@ -188,6 +189,9 @@ function Question({
                   )}
                 >
                   <span className="min-w-0 flex-1 wrap-anywhere">{text}</span>
+                  {pending && chosen === place && (
+                    <Spinner aria-hidden="true" role={undefined} aria-label={undefined} />
+                  )}
                   {right && <Check className="text-good" aria-hidden="true" />}
                   {wrong && <X className="text-destructive" aria-hidden="true" />}
                   {right && <span className="sr-only">{t(', the right answer')}</span>}
@@ -252,6 +256,12 @@ function InWords({
   const t = useT()
   const [text, setText] = useState('')
   const [shown, setShown] = useState(false)
+  /** The button that was pressed, while its answer is on its way. */
+  const [judged, setJudged] = useState<boolean>()
+  const judge = (hadIt: boolean) => {
+    setJudged(hadIt)
+    onJudged(written, hadIt)
+  }
   const model = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (shown) model.current?.focus()
@@ -301,10 +311,21 @@ function InWords({
             {t('Did you have it?')}
           </p>
           <div className="flex flex-wrap gap-2.5">
-            <Button variant="outline" disabled={pending} focusableWhenDisabled onClick={() => onJudged(written, false)}>
+            <Button
+              variant="outline"
+              disabled={pending}
+              pending={pending && judged === false}
+              focusableWhenDisabled
+              onClick={() => judge(false)}
+            >
               {t('Not quite')}
             </Button>
-            <Button disabled={pending} focusableWhenDisabled onClick={() => onJudged(written, true)}>
+            <Button
+              disabled={pending}
+              pending={pending && judged === true}
+              focusableWhenDisabled
+              onClick={() => judge(true)}
+            >
               {t('I had it')}
             </Button>
           </div>

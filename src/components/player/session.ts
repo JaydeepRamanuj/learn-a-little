@@ -168,6 +168,9 @@ export class WatchSession {
     this.speedTimer = setTimeout(() => this.sendSpeed(), 600)
   }
 
+  /** 2× while a finger is held on the picture, without making it one's speed. */
+  readonly hold = (held: boolean) => this.player?.setRate(held ? Math.max(2, this.rate) : this.rate)
+
   /** What is on the screen now, and when that is. Null while there is no picture. */
   readonly frame = (): { at: number; picture: Promise<Blob> } | null => {
     const now = this.player?.picture

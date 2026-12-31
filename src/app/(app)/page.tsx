@@ -4,13 +4,14 @@ import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { rewatchFrom } from '@/lib/capture/items'
 import { ContinueWatching } from '@/components/library/continue'
-import { Drawing } from '@/components/library/drawing'
+import { PictureOr } from '@/components/library/drawing'
 import { Reorderable } from '@/components/library/reorder'
 import { SeriesDialog } from '@/components/library/series-dialog'
 import { Numbers } from '@/components/library/numbers'
 import { DueForReview } from '@/components/review/due'
+import { InstallCard } from '@/components/shell/install'
 import { LogoMark } from '@/components/shell/logo'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
@@ -19,7 +20,7 @@ import { listSeries, type SeriesSummary } from '@/server/library'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
 import { capturedIn, latestUnclear, unclearCount, type UnclearMoment } from '@/server/capture'
-import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
+import { currentSettings, requirePerson } from '@/server/person'
 import { dueQuestions, nextDueOn, today } from '@/server/questions'
 import { reorderSeries } from '@/server/series'
 import { secondsThisWeek } from '@/server/week'
@@ -27,8 +28,10 @@ import { secondsThisWeek } from '@/server/week'
 export default async function LibraryPage() {
   const t = await getT()
   const person = await requirePerson()
-  const [series, isOwner] = await Promise.all([listSeries(), isAppOwner()])
+  const series = await listSeries()
   const next = continueWatching(series)
+  const own = series.filter(({ isOwn }) => isOwn)
+  const others = series.filter(({ isOwn }) => !isOwn)
   const [captured, unclear, unclearTotal, due, dueNext, day, week, { weeklyGoalMinutes }] = await Promise.all([
     next ? capturedIn(next.episode.id, person.id) : [],
     latestUnclear(),
@@ -39,7 +42,7 @@ export default async function LibraryPage() {
     secondsThisWeek(),
     currentSettings(),
   ])
-  const newSeries = isOwner && (
+  const newSeries = (
     <SeriesDialog
       trigger={
         <Button
@@ -61,7 +64,7 @@ export default async function LibraryPage() {
       {episodes.length > 0 && (
         <Numbers
           t={t}
-          due={isOwner ? due.length : null}
+          due={due.length}
           unclear={unclearTotal}
           seconds={week}
           goal={weeklyGoalMinutes}
@@ -70,11 +73,12 @@ export default async function LibraryPage() {
         />
       )}
       {episodes.length > 0 && (
-        <div className={cn('mb-9 grid gap-3.5 md:mb-13 md:gap-5', isOwner && 'md:grid-cols-2')}>
-          {isOwner && <DueForReview t={t} questions={due} nextDueOn={dueNext} today={day} />}
+        <div className="mb-9 grid gap-3.5 md:mb-13 md:grid-cols-2 md:gap-5">
+          <DueForReview t={t} questions={due} nextDueOn={dueNext} today={day} />
           <StillUnclear t={t} moments={unclear} />
         </div>
       )}
+      <InstallCard />
       {series.length === 0 ? (
         <Empty className="rounded-xl border border-dashed bg-card py-16">
           <EmptyHeader>
@@ -83,32 +87,55 @@ export default async function LibraryPage() {
             </EmptyMedia>
             <EmptyTitle className="text-xl font-semibold">{t('Your library is empty')}</EmptyTitle>
             <EmptyDescription className="text-base">
-              {isOwner
-                ? t('Make a series, then add its episodes. They will be here, ready to continue where you stopped.')
-                : t(
-                    'Nothing is shared with you right now. When someone invites you to a series, open the link they send.',
-                  )}
+              {t(
+                'Make a series, then add its episodes. They will be here, ready to continue where you stopped. Or find one that others shared in Discover.',
+              )}
             </EmptyDescription>
           </EmptyHeader>
-          {newSeries && <EmptyContent>{newSeries}</EmptyContent>}
+          <EmptyContent className="flex-row flex-wrap justify-center">
+            {newSeries}
+            <Link href="/discover" className={cn(buttonVariants({ variant: 'outline' }))}>
+              Discover
+            </Link>
+          </EmptyContent>
         </Empty>
       ) : (
-        <section aria-labelledby="your-series">
-          <Reorderable
-            heading={<h2 id="your-series">{isOwner ? t('Your series') : t('Shared with you')}</h2>}
-            action={newSeries}
-            items={series.filter(({ isOwn }) => isOwn).map(({ id, title }) => ({ id, title }))}
-            save={reorderSeries}
-          >
-            <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">
-              {series.map((one) => (
-                <li key={one.id}>
-                  <SeriesCard t={t} series={one} />
-                </li>
-              ))}
-            </ul>
-          </Reorderable>
-        </section>
+        <>
+          <section aria-labelledby="your-series">
+            <Reorderable
+              heading={<h2 id="your-series">{t('Your series')}</h2>}
+              action={newSeries}
+              items={own.map(({ id, title }) => ({ id, title }))}
+              save={reorderSeries}
+            >
+              {own.length ? (
+                <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">
+                  {own.map((one) => (
+                    <li key={one.id}>
+                      <SeriesCard t={t} series={one} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground">{t('None yet. Make a series to add videos of your own.')}</p>
+              )}
+            </Reorderable>
+          </section>
+          {others.length > 0 && (
+            <section aria-labelledby="shared-with-you" className="mt-9 md:mt-13">
+              <div className="mb-3.5 flex min-h-(--control) items-center md:mb-5">
+                <h2 id="shared-with-you">{t('Shared with you')}</h2>
+              </div>
+              <ul className="grid gap-3.5 md:grid-cols-3 md:gap-5.5">
+                {others.map((one) => (
+                  <li key={one.id}>
+                    <SeriesCard t={t} series={one} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </>
   )
@@ -172,10 +199,11 @@ function SeriesCard({ t, series }: { t: T; series: SeriesSummary }) {
       className="group grid h-full grid-cols-[7.75rem_minmax(0,1fr)] items-center gap-3.5 overflow-hidden rounded-xl border bg-card p-3 transition-colors hover:border-ring md:flex md:flex-col md:items-stretch md:gap-0 md:p-0"
     >
       <div className="aspect-4/3 overflow-hidden rounded-lg md:aspect-16/9 md:rounded-none">
-        <Drawing id={series.id} />
+        <PictureOr url={series.coverUrl} id={series.id} />
       </div>
       <div className="md:p-4">
         <h3 className="mb-0.75 line-clamp-3 text-xl wrap-anywhere">{series.title}</h3>
+        {series.sharer && <p className="text-sm wrap-anywhere">{t('by {name}', { name: series.sharer })}</p>}
         <p className="text-sm text-muted-foreground">{countOf(t, series)}</p>
         {progress !== null && (
           <Progress

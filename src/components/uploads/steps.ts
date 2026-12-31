@@ -1,6 +1,7 @@
 import { drawFrame } from '@/lib/uploads/frame'
 import type { QueueSteps } from '@/lib/uploads/queue'
 import { NotSaved, sendFile, UploadRefused } from '@/lib/uploads/send'
+import { shrinkFile } from '@/lib/uploads/shrink'
 import { saveEpisode } from '@/server/episodes'
 import { SIGNED_OUT, TRY_AGAIN } from '@/server/result'
 
@@ -44,6 +45,7 @@ const WORKS_LATER: string[] = [TRY_AGAIN.message, SIGNED_OUT.message]
 
 export const browserSteps: QueueSteps = {
   send: sendFile,
+  shrink: shrinkFile,
   picture: async (file, signal) =>
     sendFile(await captureFrame(file), { kind: 'image', contentType: 'image/jpeg' }, { signal }),
   async save(input) {

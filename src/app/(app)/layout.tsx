@@ -16,6 +16,7 @@ import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { NoticeTimeZone } from '@/components/shell/time-zone'
 import { Toaster } from '@/components/ui/sonner'
 import { AddEpisodesButton, UploadsProvider } from '@/components/uploads/uploads'
+import { storage } from '@/lib/storage'
 import { listSeries } from '@/server/library'
 import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
 import { dueCount, today } from '@/server/questions'
@@ -23,7 +24,7 @@ import { dueCount, today } from '@/server/questions'
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const t = await getT()
   const person = await requirePerson()
-  const [series, { timeZone, prefs, displayName, avatar }, due, day, isOwner, jar] = await Promise.all([
+  const [series, { timeZone, prefs, displayName, avatar }, due, day, runsApp, jar] = await Promise.all([
     listSeries(),
     currentSettings(),
     dueCount(),
@@ -37,6 +38,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <PrefsProvider prefs={prefs}>
       <OnDeviceProvider personId={person.id}>
         <UploadsProvider
+          runsApp={runsApp}
+          mediaLimit={storage.limits.mediaBytes}
           series={series.filter(({ isOwn }) => isOwn).map(({ id, slug, title }) => ({ id, slug, title }))}
         >
           <SearchProvider>
@@ -55,7 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               >
                 {t('Skip to content')}
               </a>
-              <AppSidebar due={due} isOwner={isOwner} series={series.map(({ slug, title }) => ({ slug, title }))} />
+              <AppSidebar due={due} series={series.map(({ slug, title }) => ({ slug, title }))} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur-md max-md:has-[~main_[data-watching]]:hidden">
                   <div className="flex min-h-14 items-center gap-2 px-4 py-1.5 md:px-6">
@@ -81,7 +84,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                       <span className="max-md:hidden">
                         <ThemeSwitch />
                       </span>
-                      {isOwner && <AddEpisodesButton inTopBar />}
+                      <AddEpisodesButton inTopBar />
                       <UserMenu name={displayName} email={person.email} avatar={avatar} />
                     </div>
                   </div>
@@ -94,7 +97,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   {children}
                 </main>
               </div>
-              <Dock due={due} isOwner={isOwner} />
+              <Dock due={due} />
               {timeZone ? <NewDay timeZone={timeZone} day={day} /> : <NoticeTimeZone />}
               <Toaster position="bottom-center" mobileOffset={{ bottom: '92px' }} />
             </SidebarProvider>

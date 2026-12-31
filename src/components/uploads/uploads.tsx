@@ -14,9 +14,24 @@ import { browserSteps } from './steps'
 
 const Uploads = createContext<{ open: () => void; left: number } | null>(null)
 
+/** Opens the file picker for new episodes, as the Add episodes button does. */
+export const useAddEpisodes = () => use(Uploads)!.open
+
 /** Holds the uploads above the pages, so that they go on while someone looks around in the app. */
-export function UploadsProvider({ series, children }: { series: TargetSeries[]; children: ReactNode }) {
-  const [queue] = useState(() => new UploadQueue(browserSteps))
+export function UploadsProvider({
+  series,
+  runsApp,
+  mediaLimit,
+  children,
+}: {
+  series: TargetSeries[]
+  /** The largest video or recording that can be sent as it is. Larger ones are made smaller first. */
+  mediaLimit: number
+  /** The admin is asked before storage gets full, and told the laptop command for a file that is too large. */
+  runsApp: boolean
+  children: ReactNode
+}) {
+  const [queue] = useState(() => new UploadQueue(browserSteps, mediaLimit))
   const items = useSyncExternalStore(
     queue.subscribe,
     () => queue.items,
@@ -25,7 +40,7 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
   const [open, setOpen] = useState(false)
   // Counts the times it was opened, so that each time starts fresh.
   const [visit, setVisit] = useState(0)
-  const room = useRoomCheck(queue, () => setOpen(true))
+  const room = useRoomCheck(queue, () => setOpen(true), { asks: runsApp })
   const path = usePathname()
   const { busy } = queue
 
@@ -64,7 +79,7 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
           setVisit(visit + 1)
           setOpen(true)
         },
-        left: items.filter(({ status }) => status === 'waiting' || status === 'sending' || status === 'saving').length,
+        left: items.filter(({ status }) => ['waiting', 'sending', 'shrinking', 'saving'].includes(status)).length,
       }}
     >
       {children}
@@ -77,6 +92,8 @@ export function UploadsProvider({ series, children }: { series: TargetSeries[]; 
         queue={queue}
         items={items}
         room={room}
+        runsApp={runsApp}
+        mediaLimit={mediaLimit}
       />
     </Uploads>
   )

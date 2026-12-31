@@ -13,7 +13,8 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSave } from '@/hooks/use-save'
-import { ACCEPT } from '@/lib/uploads/files'
+import { ACCEPT, mediaKindOf } from '@/lib/uploads/files'
+import type { CannotShrinkReason } from '@/lib/uploads/plan'
 import type { QueueItem, TargetSeries, UploadQueue } from '@/lib/uploads/queue'
 import { formatCredits, formatMegabytes } from '@/lib/uploads/size'
 import { cn } from '@/lib/utils'
@@ -30,6 +31,8 @@ export function AddEpisodesDialog({
   queue,
   items,
   room,
+  runsApp,
+  mediaLimit,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -39,6 +42,8 @@ export function AddEpisodesDialog({
   queue: UploadQueue
   items: readonly QueueItem[]
   room: RoomCheck
+  runsApp: boolean
+  mediaLimit: number
 }) {
   const t = useT()
   const [target, setTarget] = useState<TargetSeries | typeof NEW | undefined>(here ?? (series.length ? undefined : NEW))
@@ -52,7 +57,7 @@ export function AddEpisodesDialog({
     if (files?.length && ready) room.add([...files], ready)
   }
   const done = items.filter((item) => item.status === 'done').length
-  const sendable = items.filter((item) => item.status !== 'too-large' && item.status !== 'refused').length
+  const sendable = items.filter((item) => !['too-large', 'refused', 'large'].includes(item.status)).length
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -109,7 +114,9 @@ export function AddEpisodesDialog({
             <Upload className="mb-2 size-6.5 text-brand-text" />
             Choose videos or audio
             <span className="text-sm font-normal text-muted-foreground">
-              {ready ? 'Or drop them here. Up to 100 MB each' : 'Choose a series first'}
+              {ready
+                ? `Or drop them here. Over ${formatMegabytes(mediaLimit)}, they can be made smaller here`
+                : 'Choose a series first'}
             </span>
           </Button>
         )}
@@ -140,6 +147,8 @@ export function AddEpisodesDialog({
                 item={item}
                 queue={queue}
                 showSeries={items.some((other) => other.series.id !== item.series.id)}
+                runsApp={runsApp}
+                mediaLimit={mediaLimit}
               />
             ))}
           </ul>
@@ -150,7 +159,9 @@ export function AddEpisodesDialog({
         <DialogFooter>
           {queue.busy && (
             <p className="mr-auto self-center text-sm text-muted-foreground">
-              You can close this and look around. Keep the app open until it is done.
+              {items.some((item) => item.status === 'shrinking')
+                ? 'You can close this and look around. Keep this tab open until it is done: making a file smaller happens here, in this tab.'
+                : 'You can close this and look around. Keep the app open until it is done.'}
             </p>
           )}
           <DialogClose render={<Button variant="outline" />}>{t('Close')}</DialogClose>
@@ -204,8 +215,8 @@ function NewSeries({ onMade }: { onMade: (series: TargetSeries) => void }) {
         </FieldLabel>
         <div className="flex gap-2">
           <Input id="new-series" name="title" maxLength={300} required autoComplete="off" />
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Making…' : 'Create'}
+          <Button type="submit" pending={pending}>
+            Create
           </Button>
         </div>
       </Field>
@@ -213,11 +224,26 @@ function NewSeries({ onMade }: { onMade: (series: TargetSeries) => void }) {
   )
 }
 
+/** Why this browser couldn't make a file smaller. */
+function cannotSay(reason: CannotShrinkReason | undefined, what: string) {
+  switch (reason) {
+    case 'unreadable':
+      return `This browser can’t read this ${what}.`
+    case 'would-lose-picture':
+      return 'This browser can’t make the picture of this video smaller. It would be left out.'
+    case 'would-lose-sound':
+      return `This browser can’t make the sound of this ${what} smaller. It would be left out.`
+    default:
+      return `This browser can’t make a ${what} smaller.`
+  }
+}
+
 function stateOf(item: QueueItem): string {
   switch (item.status) {
     case 'waiting':
       return `Waiting, ${formatMegabytes(item.bytes)}`
     case 'sending':
+    case 'shrinking':
       return `${Math.floor(item.progress * 100)}%`
     case 'saving':
       return 'Saving…'
@@ -225,17 +251,34 @@ function stateOf(item: QueueItem): string {
       return 'Added'
     case 'failed':
       return 'Not added'
-    case 'too-large':
+    case 'large':
       return formatMegabytes(item.bytes)
+    case 'too-large':
+      return 'Not added'
     case 'refused':
       return 'Not added'
   }
 }
 
-function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQueue; showSeries: boolean }) {
+function QueueRow({
+  item,
+  queue,
+  showSeries,
+  runsApp,
+  mediaLimit,
+}: {
+  item: QueueItem
+  queue: UploadQueue
+  showSeries: boolean
+  runsApp: boolean
+  mediaLimit: number
+}) {
   const t = useT()
-  const { status } = item
-  const underway = status === 'waiting' || status === 'sending'
+  const { status, step } = item
+  const underway = status === 'waiting' || status === 'sending' || status === 'shrinking'
+  const what = mediaKindOf(item.name, '')?.kind === 'audio' ? 'recording' : 'video'
+  // The button that was pressed goes away; this one stays.
+  const cancel = useRef<HTMLButtonElement>(null)
   const command = `pnpm ingest ./downloads --series ${item.series.slug}`
   return (
     <li className="py-2" aria-label={item.name}>
@@ -269,6 +312,7 @@ function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQ
           variant="ghost"
           size="icon"
           className="text-muted-foreground"
+          ref={cancel}
           disabled={status === 'saving'}
           aria-label={underway ? `Cancel ${item.name}` : `Take ${item.name} off this list`}
           onClick={() => queue.remove(item.id)}
@@ -280,11 +324,44 @@ function QueueRow({ item, queue, showSeries }: { item: QueueItem; queue: UploadQ
       {status === 'sending' && (
         <Progress value={item.progress * 100} aria-label={`${item.name}, sent`} className="mt-1" />
       )}
+      {status === 'shrinking' && (
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {step
+              ? `${step.doing === 'making' ? 'Making' : 'Sending'} part ${step.part} of ${step.parts}`
+              : 'Starting…'}
+          </p>
+          <Progress value={item.progress * 100} aria-label={`${item.name}, done`} className="mt-1" />
+        </>
+      )}
+      {status === 'large' && (
+        <div className="mt-1 flex flex-col items-start gap-2">
+          <p className="text-sm text-muted-foreground">
+            Over {formatMegabytes(mediaLimit)}. It can be made smaller here, in parts. That takes a while, about a third
+            of its length on a fast computer, and this tab has to stay open until it is done.
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => {
+              cancel.current?.focus()
+              queue.shrink(item.id)
+            }}
+          >
+            Make it smaller
+          </Button>
+        </div>
+      )}
       {item.message && <p className="mt-1 text-sm text-destructive">{item.message}</p>}
-      {status === 'too-large' && (
+      {status === 'too-large' && <p className="mt-1 text-sm text-destructive">{cannotSay(item.cannot, what)}</p>}
+      {status === 'too-large' && !runsApp && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          Try Chrome or Edge on a computer, or make it smaller than {formatMegabytes(mediaLimit)} with another program.
+        </p>
+      )}
+      {status === 'too-large' && runsApp && (
         <>
           <p className="mt-1 mb-2 text-sm text-muted-foreground">
-            Too large to upload here. Run this on your laptop, with the folder the file is in, to shrink and upload it:
+            Run this on your laptop, with the folder the file is in, to shrink and upload it:
           </p>
           <div className="flex items-start gap-2">
             <code className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2.5 font-sans text-base wrap-anywhere">

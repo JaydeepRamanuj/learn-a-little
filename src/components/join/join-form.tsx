@@ -69,8 +69,8 @@ export function JoinForm({ token, email, hasAccount }: { token: string; email: s
               : t('At least 10 characters. You sign in with it next time.')}
           </FieldDescription>
         </Field>
-        <Button type="submit" disabled={pending}>
-          {pending ? t('One moment…') : hasAccount ? t('Sign in and watch') : t('Start watching')}
+        <Button type="submit" pending={pending}>
+          {hasAccount ? t('Sign in and watch') : t('Start watching')}
         </Button>
       </FieldGroup>
     </form>
@@ -83,8 +83,8 @@ export function JoinSignedIn({ token }: { token: string }) {
   return (
     <>
       <FormMessage>{message}</FormMessage>
-      <Button disabled={pending} onClick={() => go(() => joinSignedIn(token))}>
-        {pending ? t('One moment…') : t('Start watching')}
+      <Button pending={pending} onClick={() => go(() => joinSignedIn(token))}>
+        {t('Start watching')}
       </Button>
     </>
   )

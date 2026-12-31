@@ -52,7 +52,6 @@ export function ClaudeAccess({ tokens, address, prompt }: { tokens: Token[]; add
                 }
                 title={`Revoke “${token.name}”?`}
                 action="Revoke"
-                busy="Revoking…"
                 returnFocusTo={returnTo}
                 onDelete={() => revokeToken(token.id)}
                 onDeleted={() => {
@@ -94,8 +93,8 @@ export function ClaudeAccess({ tokens, address, prompt }: { tokens: Token[]; add
               required
             />
           </Field>
-          <Button type="submit" variant={tokens.length > 0 ? 'outline' : 'default'} disabled={pending}>
-            {pending ? 'Making it…' : 'Make a token'}
+          <Button type="submit" variant={tokens.length > 0 ? 'outline' : 'default'} pending={pending}>
+            Make a token
           </Button>
         </div>
         <FormMessage>{message}</FormMessage>

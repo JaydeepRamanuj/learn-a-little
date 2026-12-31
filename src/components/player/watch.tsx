@@ -8,8 +8,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import { connect, deviceStorage, send } from '@/components/capture/connect'
-import { followKeyboard } from '@/components/capture/keyboard'
 import { LastRecap, RecapDialog } from '@/components/capture/recap'
+import { MarkDialog, type MarkAnswer } from '@/components/capture/mark-dialog'
 import { Panel, type PanelTab } from '@/components/capture/panel'
 import { keepHabits } from '@/components/offline/device'
 import { keepUp } from '@/components/offline/keep-up'
@@ -18,6 +18,7 @@ import { OriginButton } from '@/components/library/origin-dialog'
 import { usePrefs } from '@/components/shell/prefs'
 import type { Lines } from '@/components/transcript/transcript'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { usePhone } from '@/hooks/use-phone'
 import { Draft } from '@/lib/capture/draft'
 import { Frames } from '@/lib/capture/frames'
 import { markNear, type Mark } from '@/lib/capture/items'
@@ -33,11 +34,13 @@ import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
 import { Caption, CaptionButton } from './captions'
 import { Controls } from './controls'
+import { FullControls } from './full-controls'
+import { useFullScreen } from './full-screen'
 import { nowOpen } from './here'
 import { showOnLockScreen } from './lock-screen'
 import { Pins } from './pins'
 import { WatchSession } from './session'
-import { isElsewhere, nextSpeed, shortcutFor } from './shortcuts'
+import { isElsewhere, nextSpeed, shortcutFor, SKIP_SECONDS } from './shortcuts'
 import { ShortcutsDialog } from './shortcuts-dialog'
 import { Stage } from './stage'
 import { Timeline } from './timeline'
@@ -60,6 +63,8 @@ export function Watch({
   start,
   speed,
   pauseWhileTyping,
+  runsApp = false,
+  mayAsk = false,
   offline,
 }: {
   personId: string
@@ -69,6 +74,10 @@ export function Watch({
   start: number
   speed: number
   pauseWhileTyping: boolean
+  /** Shown the laptop command that makes a transcript, which only the admin can run. */
+  runsApp?: boolean
+  /** May use the admin's Gemini key: Transcribe. */
+  mayAsk?: boolean
   /** For a downloaded copy: what needs the server isn't there. */
   offline?: {
     /** Keeps a place on the device until it can be sent. */
@@ -127,13 +136,25 @@ export function Watch({
     setCaptions(!captions)
     if (!offline) void savePrefs({ captions: !captions }).catch(() => {})
   }
+  /** On a phone the note is written in a sheet. */
+  const [writing, setWriting] = useState(false)
+  /** The note of a frame just saved, whose box opens at once. */
+  const [opening, setOpening] = useState<string>()
+  const phone = usePhone()
+  /** The stage, and what goes over it, in full screen. */
+  const [screenView, setScreenView] = useState<HTMLDivElement | null>(null)
+  const { full, enter, leave } = useFullScreen(screenView)
+  /** The controls over the picture in full screen. */
+  const [controlsShown, setControlsShown] = useState(false)
+  if (!full && controlsShown) setControlsShown(false)
+  const portal = full ? screenView : undefined
   const [tab, setTab] = useState<PanelTab>('notes')
+  // The box opens at once only right after the frame: back from another tab, the note shows what was written.
+  if (tab !== 'notes' && opening) setOpening(undefined)
   /** The unclear moment whose reason is being written. */
   const [explaining, setExplaining] = useState<string>()
   const media = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
-  /** The message that asks why something was unclear. */
-  const asked = useRef<string>('')
 
   useEffect(() => {
     session.open(media.current!)
@@ -141,7 +162,6 @@ export function Watch({
     const stopKeepingUp = keepUp(device, id, store, session)
     draft.open()
     recapDraft.open()
-    const forgetKeyboard = followKeyboard()
     const ask = (event: BeforeUnloadEvent) => frames.busy && event.preventDefault()
     window.addEventListener('beforeunload', ask)
     // Otherwise reloading would go back to that moment instead of to where one is now.
@@ -149,10 +169,7 @@ export function Watch({
       window.history.replaceState(null, '', window.location.pathname)
     return () => {
       stopKeepingUp()
-      forgetKeyboard()
       window.removeEventListener('beforeunload', ask)
-      // "Add why" needs this page. A deleted note can still be brought back from the next one.
-      toast.dismiss(asked.current)
       // The page one goes to was made before the last save, and pages one goes back to long before.
       // A picture on its way joins its note when it arrives, and then the note is saved again.
       const { isSending } = frames
@@ -190,34 +207,65 @@ export function Watch({
   )
 
   const write = useCallback(() => {
-    // The box is there only after the tab is.
-    flushSync(() => setTab('notes'))
+    // A message at the bottom of a phone would stand over the sheet.
+    if (phone || full) toast.dismiss()
+    // The box is there only after the tab is, or the sheet.
+    flushSync(() => {
+      setTab('notes')
+      if (phone || full) setWriting(true)
+    })
     box.current?.focus()
-  }, [])
+  }, [phone, full])
+
+  /** The unclear moment being asked about, and whether the video was playing when it was saved. */
+  const [asking, setAsking] = useState<{ mark: Mark; wasPlaying: boolean }>()
+
+  /** 10 seconds before a moment, playing. */
+  const again = useCallback(
+    (at: number) => {
+      session.seek(Math.max(0, at - SKIP_SECONDS))
+      session.play()
+    },
+    [session],
+  )
 
   const mark = useCallback(() => {
-    const explain = (one: Mark) => {
-      toast.dismiss(one.id)
-      flushSync(() => {
-        setTab('unclear')
-        setExplaining(one.id)
-      })
-    }
+    // The time of the press, not of the end of the question.
     const at = Math.round(session.getState().seconds * 1000) / 1000
     const before = markNear(store.getState().marks, at)
-    if (before) return explain(before)
+    if (before)
+      return flushSync(() => {
+        setTab('unclear')
+        setExplaining(before.id)
+      })
     const made: Mark = { type: 'mark', id: crypto.randomUUID(), episodeId: id, at, reason: '', cleared: false }
     store.put(made)
+    const { status, shown } = session.getState()
+    const wasPlaying = status === 'playing' || (status === 'loading' && shown)
+    session.pause()
     // Someone in the middle of a note stays there.
     if (!draft.getState().text) setTab('unclear')
-    asked.current = made.id
-    toast(t('Saved {time} to come back to', { time: formatTime(at) }), {
-      id: made.id,
-      duration: 8000,
-      action: { label: t('Add why'), onClick: () => explain(made) },
-      cancel: { label: t('Undo'), onClick: () => store.remove(made) },
-    })
-  }, [session, store, draft, id, t])
+    setAsking({ mark: made, wasPlaying })
+  }, [session, store, draft, id])
+
+  const answer = useCallback(
+    (answer: MarkAnswer) => {
+      if (!asking) return
+      const { mark: made, wasPlaying } = asking
+      setAsking(undefined)
+      if (answer.how === 'undo') store.remove(made)
+      else {
+        if (answer.how === 'save') store.put({ ...made, reason: answer.reason })
+        toast(`Saved ${formatTime(made.at)} to come back to`, {
+          id: made.id,
+          duration: 8000,
+          action: { label: 'Play that again', onClick: () => again(made.at) },
+        })
+      }
+      if (wasPlaying) session.play()
+    },
+    [asking, store, session, again],
+  )
 
   // A picture can't wait on the device, only words can. And it would use the storage of the owner.
   const noFrames = audio || isOffline || !isOwn
@@ -228,11 +276,15 @@ export function Watch({
     const { at } = taken
     try {
       const picture = await taken.picture
+      const noteId = crypto.randomUUID()
+      flushSync(() => {
+        setOpening(noteId)
+        setTab('notes')
+      })
       frames.add(
-        { type: 'note', id: crypto.randomUUID(), episodeId: id, kind: 'note', at, body: t('Saved frame'), frame: null },
+        { type: 'note', id: noteId, episodeId: id, kind: 'note', at, body: t('Saved frame'), frame: null },
         picture,
       )
-      setTab('notes')
       toast(t('Frame at {time} added to your notes', { time: formatTime(at) }))
     } catch {
       toast.error(t('This picture couldn’t be taken. Reload the page, then try again.'))
@@ -265,37 +317,64 @@ export function Watch({
     // The page's own header makes room for the video on a phone when it sees this.
     <div data-watching="" className="xl:grid xl:grid-cols-[minmax(0,1fr)_25.25rem] xl:items-start xl:gap-7">
       <div className="mx-auto w-full md:max-w-[max(32rem,calc((100dvh-15.5rem)*16/9))]">
-        <div className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:rounded-2xl md:border md:bg-card md:p-3">
-          <Stage
-            media={media}
-            session={session}
-            state={state}
-            episode={episode}
-            asking={!answered}
-            goTo={offline?.goTo}
+        <div
+          data-player=""
+          className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:rounded-2xl md:border md:bg-card md:p-3"
+        >
+          <div
+            ref={setScreenView}
+            data-full={full ? '' : undefined}
+            className={cn('relative', full && 'fixed inset-0 z-60 bg-stage')}
           >
-            {captions && <Caption lines={transcript} seconds={state.seconds} />}
-          </Stage>
-          <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
-            <Pins store={store} duration={state.duration} onSeek={go} />
-          </Timeline>
-          <Controls
-            session={session}
-            state={state}
-            onMark={mark}
-            onFrame={noFrames ? undefined : frame}
-            captions={<CaptionButton lines={transcript} on={captions} onToggle={toggleCaptions} />}
-          />
-          <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
-            {state.failing
-              ? t("Your place isn't being saved right now. Trying again.")
-              : state.caughtUp === 'place'
-                ? t('Moved to {time}, where you last watched. Press play to go on.', {
-                    time: formatTime(state.seconds),
-                  })
-                : state.caughtUp === 'finished' &&
-                  t('You have finished this episode somewhere else. Press play to go on here.')}
-          </p>
+            <Stage
+              media={media}
+              session={session}
+              state={state}
+              episode={episode}
+              asking={!answered}
+              goTo={offline?.goTo}
+              onTap={full ? () => setControlsShown((shown) => !shown) : undefined}
+            >
+              {captions && <Caption lines={transcript} seconds={state.seconds} />}
+            </Stage>
+            {full && !state.over && (
+              <FullControls
+                session={session}
+                state={state}
+                // Paused, they stay.
+                shown={controlsShown || state.status === 'paused' || state.status === 'idle'}
+                onShown={setControlsShown}
+                onMark={mark}
+                onNote={write}
+                onLeave={leave}
+              />
+            )}
+          </div>
+          {/* Put away on a phone while someone types, so that the box fits beneath the video. */}
+          <div data-player-tools="">
+            <Timeline seconds={state.seconds} duration={state.duration} onSeek={session.seek}>
+              <Pins store={store} duration={state.duration} onSeek={go} />
+            </Timeline>
+            <Controls
+              session={session}
+              state={state}
+              onMark={mark}
+              onNote={phone ? write : undefined}
+              onFull={() => void enter()}
+              onFrame={noFrames ? undefined : frame}
+              captions={<CaptionButton lines={transcript} on={captions} onToggle={toggleCaptions} />}
+            />
+            <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
+              {state.failing
+                ? t("Your place isn't being saved right now. Trying again.")
+                : state.caughtUp === 'place'
+                  ? t('Moved to {time}, where you last watched. Press play to go on.', {
+                      time: formatTime(state.seconds),
+                    })
+                  : state.caughtUp === 'finished' &&
+                    t('You have finished this episode somewhere else. Press play to go on here.')}
+            </p>
+          </div>
         </div>
         {episode.lastRecap && <LastRecap {...episode.lastRecap} />}
         {offline ? (
@@ -376,7 +455,16 @@ export function Watch({
         pictures={pictures}
         frames={frames}
         transcript={transcript}
-        transcribe={isOwn ? `pnpm transcribe --series ${series.slug} --episode ${episode.number}` : undefined}
+        adding={
+          isOwn && !offline
+            ? {
+                episodeId: id,
+                parts: episode.parts,
+                canListen: mayAsk,
+                command: runsApp ? `pnpm transcribe --series ${series.slug} --episode ${episode.number}` : undefined,
+              }
+            : undefined
+        }
         session={session}
         onGo={go}
         store={store}
@@ -387,6 +475,11 @@ export function Watch({
         explaining={explaining}
         onExplain={setExplaining}
         pauseWhileTyping={pauseWhileTyping}
+        writing={writing}
+        onWriting={setWriting}
+        opening={opening}
+        onAgain={again}
+        portal={portal}
       />
       <RecapDialog
         asking={state.over && !answered}
@@ -412,6 +505,7 @@ export function Watch({
         }}
         onDone={() => setAnswered(true)}
       />
+      <MarkDialog at={asking?.mark.at} container={portal} onAnswer={answer} />
       <ShortcutsDialog open={help} onOpenChange={setHelp} audio={noFrames} />
     </div>
   )

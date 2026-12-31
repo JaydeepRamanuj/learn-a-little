@@ -21,7 +21,8 @@ const tabsListVariants = cva(
     variants: {
       variant: {
         default: 'bg-muted',
-        line: 'w-full justify-start gap-1 overflow-x-auto border-b bg-transparent p-0',
+        // Swiped or scrolled sideways when they don't fit, without a bar under them.
+        line: 'w-full justify-start gap-1 overflow-x-auto [scrollbar-width:none] border-b bg-transparent p-0 [&::-webkit-scrollbar]:hidden',
       },
     },
     defaultVariants: {

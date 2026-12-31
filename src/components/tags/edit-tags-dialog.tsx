@@ -81,8 +81,8 @@ function TagRow({ tag, onGone }: { tag: UsedTag; onGone: () => void }) {
             autoFocus
             className="flex-1 max-sm:basis-full"
           />
-          <Button type="submit" disabled={pending}>
-            {pending ? t('Saving…') : t('Save')}
+          <Button type="submit" pending={pending}>
+            {t('Save')}
           </Button>
           <Button type="button" variant="outline" onClick={close}>
             {t('Cancel')}

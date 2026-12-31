@@ -23,6 +23,30 @@
 | 15 Share | Invitations, viewer access, phase check | phase 5 | |
 | 16 Release | Full review, deployment guide, pull request, **stop** | all | nothing: `main` exists |
 
+## Phases 6 to 8: several people
+
+Added on 30 December 2026. Same way of working, on `claude/gallant-meitner-xdq93h`. No pull request unless the owner asks.
+
+| Session | Delivers | Spec | Needs from the owner |
+|---|---|---|---|
+| 17 Shrink trial | Whether the browser can shrink and split large videos | phase 8 | nothing |
+| 18 Accounts | Profiles, invite codes, registering, passwords, People screen, disabling | phase 6 | nothing |
+| 19 Own libraries | Everyone can make and fill series; Ask switch; unique addresses; phase check | phase 6 | |
+| 20 Sharing and Discover | Share by username or with everyone, Discover, phase check | phase 7 | |
+| 21 Large uploads | Videos over 100 MB without a laptop | phase 8 | |
+| 22 Transcripts | Subtitle files and transcribing in the app, phase check | phase 8 | Gemini key (optional) |
+| 22b Watching and writing | Full screen, gestures, writing on a phone | phase 9 | a look on a real phone |
+| 22c Polish | Installing, pictures, menus, sign out, spinners, phase check | phase 9 | |
+| 23 Second release | Full review, deployment guide for the upgrade, **stop** | all | |
+
+### Review focus for phases 6 to 8
+
+1. **Someone else's data shows up** in library, search, export, MCP or a download once many people exist. Sessions 19, 20.
+2. **A way in without a code**: an email invitation by a non-admin, Supabase's own sign-up, the last use of a code taken twice. Sessions 18, 20.
+3. **A disabled or removed person still reads** with a session, token or download they already have. Sessions 18, 20.
+4. **A long conversion is interrupted** (tab closed, phone locked, memory full): no half episode, no orphan files. Session 21.
+5. **The owner's deployed data survives the upgrade**: migrations run over existing series, members and settings. Sessions 18, 19, 23.
+
 ## Order
 
 Each session relies on the ones before it, so they run in number order and never at the same time. Sessions may be split (`07b`) when one runs long; they are not merged.

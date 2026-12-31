@@ -1,7 +1,7 @@
 'use client'
 
 import { useT } from '@/components/shell/words'
-import { Camera, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
+import { Camera, Maximize, NotebookPen, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -15,12 +15,17 @@ export function Controls({
   session,
   state,
   onMark,
+  onNote,
+  onFull,
   onFrame,
   captions,
 }: {
   session: WatchSession
   state: SessionState
   onMark: () => void
+  /** On a phone, where the box for a note is in a sheet. */
+  onNote?: () => void
+  onFull: () => void
   /** Left out for audio, which has no picture. */
   onFrame?: () => void
   captions?: ReactNode
@@ -69,26 +74,36 @@ export function Controls({
         <span className="font-semibold">{formatTime(state.seconds)}</span>{' '}
         <span className="text-muted-foreground">/ {formatTime(state.duration)}</span>
       </p>
-      <div className="ml-auto flex items-center gap-0.5">
-        {captions}
-        <Select value={state.rate} onValueChange={(speed) => speed !== null && session.setSpeed(speed)}>
-          <SelectTrigger
-            aria-label={t('Playback speed')}
-            className="border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
-          >
-            <SelectValue>{speedLabel}</SelectValue>
-          </SelectTrigger>
-          <SelectContent align="end" alignItemWithTrigger={false} side="top">
-            {SPEEDS.map((speed) => (
-              <SelectItem key={speed} value={speed} className="tabular-nums">
-                {speedLabel(speed)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      {/* On a phone these two have a row of their own, with the larger one first. */}
-      <div className="flex gap-1.5 max-md:mt-1.5 max-md:w-full max-md:flex-row-reverse">
+      <div className="ml-auto flex items-center">{captions}</div>
+      <Button variant="ghost" size="icon" className="md:order-last" aria-label={t('Full screen')} onClick={onFull}>
+        <Maximize />
+      </Button>
+      <Select value={state.rate} onValueChange={(speed) => speed !== null && session.setSpeed(speed)}>
+        <SelectTrigger
+          aria-label={t('Playback speed')}
+          className="border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
+        >
+          <SelectValue>{speedLabel}</SelectValue>
+        </SelectTrigger>
+        <SelectContent align="end" alignItemWithTrigger={false} side="top">
+          {SPEEDS.map((speed) => (
+            <SelectItem key={speed} value={speed} className="tabular-nums">
+              {speedLabel(speed)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {/* On a phone these have a row of their own, with the larger one first. */}
+      <div className="flex gap-1.5 max-md:mt-1.5 max-md:w-full">
+        <Button variant="mark" className="max-md:flex-1 md:order-last" onClick={onMark}>
+          {t("Didn't get this")}
+        </Button>
+        {onNote && (
+          <Button variant="outline" onClick={onNote}>
+            <NotebookPen data-icon="inline-start" />
+            {t('Note')}
+          </Button>
+        )}
         {onFrame && (
           <Button
             variant="outline"
@@ -102,9 +117,6 @@ export function Controls({
             <span aria-hidden="true" className="icon-label md:hidden!" data-label={t('Frame')} />
           </Button>
         )}
-        <Button variant="mark" className="max-md:flex-1" onClick={onMark}>
-          {t("Didn't get this")}
-        </Button>
       </div>
     </div>
   )

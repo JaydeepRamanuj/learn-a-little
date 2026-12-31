@@ -48,7 +48,7 @@ pnpm docs:check              handoffs complete, links work, no secrets
 
 ## Git
 
-- Work on `claude/cool-fermat-4pidmx` and push there only. Never push to `main`.
+- Work on `claude/gallant-meitner-xdq93h` and push there only. Never push to `main`.
 - Small commits, present tense, saying what changed for the person using it.
-- No pull request until session 16.
+- No pull request unless the owner asks.
 - **Never deploy.** No Vercel project, hosted Supabase project or domain is created by a session. Deployment is the owner's step.

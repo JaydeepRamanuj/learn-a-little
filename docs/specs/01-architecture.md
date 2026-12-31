@@ -46,7 +46,7 @@ src/lib/gemini/          asking Google: vectors, and answers from given pieces (
 src/lib/export/          a series as markdown (pure)
 src/lib/share/           the token in an invitation (no database)
 src/lib/mcp/             for Claude: the token, pages of an answer, checking a quiz, the instructions (no database)
-src/lib/uploads/         sending files, and pictures taken from a video
+src/lib/uploads/         sending files, pictures taken from a video, and making a file over the limit smaller in a worker (D149, D171 to D175)
 src/lib/offline/         downloads in the browser's database, and sending what was kept without a connection
 src/app/sw.ts            the service worker: the app's own files and /offline, nothing else
 src/lib/progress/        when to save a place, what to continue with, whose day it is, time zones
@@ -86,6 +86,7 @@ export interface StorageUsage {
   bandwidthBytes: number            // rolling 30 days
 }
 export interface StorageDriver {
+  readonly limits: Limits          // LIMITS, or lower for the local driver (LOCAL_MEDIA_BYTES)
   createUploadTicket(input: { kind: AssetKind; contentType: string; bytes: number }): Promise<UploadTicket>
   /** Asks the provider, never trusts the browser. Throws AssetNotFoundError, or FileTooLargeError for the real size. */
   confirmUpload(storageId: StorageId): Promise<AssetInfo>
@@ -141,15 +142,16 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 - Mutations are server actions. Route handlers exist only for: upload tickets, progress saves (needs `sendBeacon`), notes and unclear moments (must survive a closing page, D51), the room left before an upload (actions wait for each other, and the provider can be slow), search (D68), asking a series (an answer takes a while), what a device keeps (`/api/offline`), export, the daily job, MCP and dev storage.
 - Every request that saves a note, an unclear moment or a place says whose it is (`?person=`), and is refused with 401 when someone else is signed in (D121).
 - Every action validates input with zod and returns `{ ok: true, data } | { ok: false, message }`. `message` is written for the person using the app.
-- The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance and scripts. Each query there filters by `owner_id` explicitly, except in the daily job, which works for everyone.
+- The admin client (secret key) is imported only by upload tickets, file deletion, the daily job, the MCP server, invitation acceptance, making accounts (`register`), the People screen, password resets and scripts. Each query there filters by `owner_id` explicitly, except in the daily job and the list of people, which are about everyone. Where it acts for a signed-in person it first checks that their account is active (D153).
 
 ## Database rules
 
-- Every table: `id uuid`, `owner_id uuid not null default auth.uid()`, `created_at`. Exceptions keyed by owner alone: `user_settings`, `storage_usage`.
+- Every table: `id uuid`, `owner_id uuid not null default auth.uid()`, `created_at`. Exceptions keyed by owner alone: `user_settings`, `storage_usage`, `profiles`.
 - Row-level security on every table, with explicit `grant`s in the migration; do not rely on new tables being exposed by default.
+- Every table also has the restrictive policy `only while active` (`(select public.is_active())`), so a disabled account gets nothing with a token that is still valid. Every definer's function that signed-in people can call asks `public.is_active()` itself (D152).
 - On personal tables (`progress`, `notes`, `marks`, `attempts`, `review_items`, `watch_log`) the owner is the person who made the record, not the owner of the series.
-- Policies go through `can_view_series(series_id)` and `owns_series(series_id)`, `security definer` SQL functions with `set search_path = ''`. `owns_series` means the owner. `can_view_series` also lets in people who accepted an invitation and weren't removed.
-- Invited people have accounts but no library. What only the owner of the app may do (series, tags, tokens for Claude, storage reports, upload tickets) asks `is_app_owner()`, or `isAppOwner()` on the server. Nobody can change `user_settings.is_owner` through the API.
+- Policies go through `can_view_series(series_id)` and `owns_series(series_id)`, `security definer` SQL functions with `set search_path = ''`. `owns_series` means the owner. `can_view_series` also lets in people who accepted an invitation or were shared with by username and weren't removed, and every active person while the series is public and its owner's account is on (D166). Being allowed to see a public series puts it nowhere: the library, continue watching and `search_all` go through `in_my_library` (own, shared by name, or added with `series_saves`).
+- Every active account has a library of its own: series, tags, tokens for Claude and upload tickets need only that (session 19). `is_app_owner()`, or `isAppOwner()` on the server, means the admin, who runs the app: storage reports, invite codes, people, invitations by email, and the laptop commands shown in the app. Nobody can change `user_settings.is_owner` through the API. Series addresses are unique across everyone (D147, D162).
 - On `notes` a person may read their own, and those the owner of the series shows them. Every query for "my notes" therefore names `owner_id`.
 - A child row's policy checks its parent, so nobody can attach a row to someone else's episode.
 
@@ -165,6 +167,7 @@ The claim in step 2 is a security rule, not only bookkeeping. File ids are visib
 | `CRON_SECRET` | server | 16 or more random characters. Vercel sends it as `Authorization: Bearer …`. Without it the daily job refuses everyone |
 | `INGEST_OWNER_EMAIL` | laptop | whose library the script writes to |
 | `GEMINI_API_KEY` | laptop, server | transcripts and asking; optional |
+| `LOCAL_MEDIA_BYTES` | browser tests | only with the local driver: a lower limit for videos and recordings (D172). Never above 100 MB |
 
 `src/lib/env.ts` parses them with zod. A missing optional key hides its feature; it never crashes a page.
 

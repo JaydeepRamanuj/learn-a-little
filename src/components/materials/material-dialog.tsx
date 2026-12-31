@@ -264,8 +264,8 @@ function MaterialForm({ beside, material, onUnsaved, onDone }: FormProps) {
         )}
         <DialogFooter>
           <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
-          <Button type="submit" disabled={pending}>
-            {material ? (pending ? t('Saving…') : t('Save')) : pending ? 'Adding…' : t('Add')}
+          <Button type="submit" pending={pending}>
+            {material ? t('Save') : t('Add')}
           </Button>
         </DialogFooter>
       </FieldGroup>

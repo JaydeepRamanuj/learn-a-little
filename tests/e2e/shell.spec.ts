@@ -8,7 +8,7 @@ test('an empty library says so, and the shell fits the screen', async ({ page },
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
   page.on('pageerror', (error) => problems.push(error.message))
   await signIn(page)
-  await expect(page.getByText('Your library is empty')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Your library is empty')).toBeVisible()
 
   // One navigation at a time: the top bar on a laptop, the dock on a phone.
   const navigation = page.getByRole('navigation', { name: 'Main' })

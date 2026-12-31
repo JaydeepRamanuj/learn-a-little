@@ -6,6 +6,7 @@ import { AssetNotFoundError, storage } from '@/lib/storage'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatTime } from '@/lib/timeline'
 import type { Segment } from '@/lib/transcript/segments'
+import { fitLines } from '@/lib/transcript/fit'
 import { readSubtitles } from '@/lib/transcript/subtitles'
 import { linesFrom, type Word } from '@/lib/transcript/words'
 import { FileProblem, probe, takeSound } from '../ingest/ffmpeg'
@@ -33,8 +34,6 @@ export interface TranscribeOptions {
 }
 export type Outcome = 'done' | 'skipped' | 'failed'
 
-/** Subtitles often end a little after the video does. More than this, and they are for another one. */
-const PAST_THE_END = 5
 const SAMPLES = 5
 
 /** Gives the episodes of a series a transcript. One that has one is left alone. */
@@ -172,15 +171,10 @@ async function listen(
   }
 }
 
-/** Refuses lines that can't belong to an episode of this length, and keeps the rest inside it. */
 function within(lines: Segment[], duration: number): Segment[] {
-  const last = Math.max(...lines.map((line) => line.start), 0)
-  if (last > duration + PAST_THE_END)
-    throw new FileProblem(
-      `The lines go on to ${formatTime(last)}, but the episode ends at ${formatTime(duration)}. Are they for another one?`,
-    )
-  if (!lines.length) throw new FileProblem('No words were heard in it.')
-  return lines.map(({ start, end, text }) => ({ start: Math.min(start, duration), end: Math.min(end, duration), text }))
+  const fitted = fitLines(lines, duration)
+  if ('problem' in fitted) throw new FileProblem(fitted.problem)
+  return fitted.lines
 }
 
 /** Some of them, from the beginning to the end: a time that drifts shows at the end. */

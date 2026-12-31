@@ -25,9 +25,12 @@ export function NoteList({
   status,
   pictures,
   frames,
+  opening,
   ...rest
 }: ListProps & {
   notes: Note[]
+  /** A frame just saved, whose box opens at once. */
+  opening?: string
   /** Addresses, by storage id. */
   pictures: Record<string, string>
   /** Pictures taken during this visit. */
@@ -48,6 +51,7 @@ export function NoteList({
           picture={taken[note.id]?.url ?? (note.frame ? pictures[note.frame] : undefined)}
           frame={taken[note.id]}
           onRetryFrame={frames?.retry}
+          fresh={note.id === opening}
           {...rest}
         />
       ))}
@@ -62,6 +66,7 @@ export function MarkList({
   titles,
   explaining,
   onExplain,
+  onAgain,
   status,
   ...rest
 }: ListProps & {
@@ -71,6 +76,8 @@ export function MarkList({
   titles?: Record<string, string>
   explaining?: string
   onExplain: (id: string | undefined) => void
+  /** On the page of the episode: plays again from 10 seconds before a moment. */
+  onAgain?: (at: number) => void
 }) {
   const t = useT()
   const [all, setAll] = useState(false)
@@ -86,6 +93,7 @@ export function MarkList({
           episodeTitle={titles?.[mark.episodeId]}
           explaining={explaining === mark.id}
           onExplain={onExplain}
+          onAgain={onAgain}
           {...rest}
         />
       ))}

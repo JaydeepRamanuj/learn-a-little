@@ -20,6 +20,12 @@ class TypingPause implements Typing {
 
   readonly left = () => void setTimeout(this.goOn)
 
+  /** The sheet with the box is gone: nothing being pressed can be the play button now. */
+  readonly closed = () => {
+    this.pressed = false
+    setTimeout(this.goOn)
+  }
+
   /** Leaving the box by pressing something: that comes first, because it may be the play button. */
   readonly press = () => void (this.pressed = true)
   readonly release = () =>
@@ -32,7 +38,8 @@ class TypingPause implements Typing {
     if (!this.waiting || this.pressed) return
     this.waiting = false
     const { status, over } = this.session.getState()
-    if (status === 'paused' && !over) this.session.play()
+    // It may be waiting for the picture after the pause, which it was asked to do: it goes on all the same.
+    if ((status === 'paused' || status === 'loading') && !over) this.session.play()
   }
 }
 
