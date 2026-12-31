@@ -14,7 +14,9 @@ if (process.env.STORAGE_DRIVER === 'local' && process.env.VERCEL)
 let local: LocalDriver | undefined
 /** For the `/api/dev-storage` routes, which don't exist with any other driver. */
 export const devStorage = (): LocalDriver | null =>
-  env().STORAGE_DRIVER === 'local' ? (local ??= createLocalDriver(join(process.cwd(), '.local-storage'))) : null
+  env().STORAGE_DRIVER === 'local'
+    ? (local ??= createLocalDriver(join(process.cwd(), '.local-storage'), { mediaBytes: env().LOCAL_MEDIA_BYTES }))
+    : null
 
 function createDriver(): StorageDriver {
   const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: apiSecret } = env()
@@ -30,6 +32,9 @@ const driver = () => (chosen ??= devStorage() ?? createDriver())
 
 /** Chosen on first use, not on import, so that building the app needs no keys. */
 export const storage: StorageDriver = {
+  get limits() {
+    return driver().limits
+  },
   createUploadTicket: async (input) => driver().createUploadTicket(input),
   confirmUpload: async (storageId) => driver().confirmUpload(storageId),
   playbackUrl: (storageId) => driver().playbackUrl(storageId),

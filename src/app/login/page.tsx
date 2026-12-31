@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LoginForm } from '@/components/login/login-form'
 import { Logo } from '@/components/shell/logo'
@@ -9,7 +10,8 @@ import { currentPerson } from '@/server/person'
 export const metadata: Metadata = { title: 'Sign in' }
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
-  const next = safeNext((await searchParams).next)
+  const asked = await searchParams
+  const next = safeNext(asked.next)
   if (await currentPerson()) redirect(next)
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-4 py-10">
@@ -19,7 +21,16 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       <Card className="text-base shadow-raised [--card-spacing:--spacing(6)]">
         <CardContent className="flex flex-col gap-6">
           <h1 className="text-[1.75rem]">Sign in</h1>
-          <LoginForm next={next} />
+          <LoginForm next={next} disabled={asked.disabled !== undefined} />
+          <p className="text-center text-muted-foreground">
+            New here?{' '}
+            <Link
+              href="/register"
+              className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              I have a code
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>

@@ -13,6 +13,7 @@ const LIST: [keys: string[], does: string][] = [
   [['M'], 'Save this moment as unclear'],
   [['/'], 'Search notes, episodes and transcripts'],
   [['?'], 'Show this list'],
+  [['Ctrl', 'Enter'], 'Save what you are writing (⌘ Enter on a Mac). Enter adds a line'],
 ]
 
 export function ShortcutsDialog({

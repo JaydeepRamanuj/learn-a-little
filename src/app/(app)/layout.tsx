@@ -9,13 +9,14 @@ import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { NoticeTimeZone } from '@/components/shell/time-zone'
 import { Toaster } from '@/components/ui/sonner'
 import { AddEpisodesButton, UploadsProvider } from '@/components/uploads/uploads'
+import { storage } from '@/lib/storage'
 import { listSeries } from '@/server/library'
 import { currentSettings, isAppOwner, requirePerson } from '@/server/person'
 import { dueCount, today } from '@/server/questions'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const person = await requirePerson()
-  const [series, { timeZone }, due, day, isOwner] = await Promise.all([
+  const [series, { timeZone }, due, day, runsApp] = await Promise.all([
     listSeries(),
     currentSettings(),
     dueCount(),
@@ -24,7 +25,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ])
   return (
     <OnDeviceProvider personId={person.id}>
-      <UploadsProvider series={series.filter(({ isOwn }) => isOwn).map(({ id, slug, title }) => ({ id, slug, title }))}>
+      <UploadsProvider
+        runsApp={runsApp}
+        mediaLimit={storage.limits.mediaBytes}
+        series={series.filter(({ isOwn }) => isOwn).map(({ id, slug, title }) => ({ id, slug, title }))}
+      >
         <SearchProvider>
           <a
             href="#main"
@@ -41,16 +46,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               >
                 <Logo />
               </Link>
-              <TopNavigation due={due} isOwner={isOwner} />
+              <TopNavigation due={due} />
               <div className="ml-auto flex min-w-0">
                 <SearchButton />
                 <ThemeSwitch />
                 <SignOut />
-                {isOwner && (
-                  <span className="ml-1.5 flex">
-                    <AddEpisodesButton inTopBar />
-                  </span>
-                )}
+                <span className="ml-1.5 flex">
+                  <AddEpisodesButton inTopBar />
+                </span>
               </div>
             </div>
           </header>
@@ -61,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           >
             {children}
           </main>
-          <Dock due={due} isOwner={isOwner} />
+          <Dock due={due} />
           {timeZone ? <NewDay timeZone={timeZone} day={day} /> : <NoticeTimeZone />}
           <Toaster position="bottom-center" mobileOffset={{ bottom: '92px' }} />
         </SearchProvider>

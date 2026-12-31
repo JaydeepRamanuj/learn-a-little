@@ -64,6 +64,12 @@ test('a frame saved while the video plays is in a note at the right time, also a
   if (isPhone(info)) await saveFrame(page).tap()
   else await page.keyboard.press('f')
   await isPlaying(page)
+  // Its note opens at once, to say what the picture shows. Left empty, it says what it is.
+  const words = page.getByRole('textbox', { name: /^Note at 0:0\d$/ })
+  await expect(words).toBeFocused()
+  await expect(words).toHaveValue('')
+  await expect(words).toHaveAttribute('placeholder', 'What this picture shows')
+  await page.keyboard.press('Escape')
   const row = page.getByRole('tabpanel', { name: 'Notes' }).getByRole('listitem')
   await expect(row).toContainText('Saved frame')
   await expect.poll(async () => (await notesOf(person))[0]?.frame_storage_id).toBeTruthy()
@@ -83,6 +89,34 @@ test('a frame saved while the video plays is in a note at the right time, also a
   await expect(page.getByRole('dialog').getByRole('img')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: /^Open the picture/ })).toBeFocused()
+})
+
+test('what is written in a saved frame’s note is kept with the picture, on several lines', async ({
+  page,
+  person,
+}, info) => {
+  const { ids } = await series(person)
+  await page.goto(`/watch/${ids[0]}`)
+  await isPlaying(page)
+  await reaches(page, 1)
+  await saveFrame(page).click()
+  const words = page.getByRole('textbox', { name: /^Note at 0:0\d$/ })
+  await expect(words).toBeFocused()
+  await page.keyboard.type('A loop')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('of tools')
+  if (isPhone(info)) await tab(page, 'Notes').tap()
+  else await page.keyboard.press('Control+Enter')
+  await expect(words).toBeHidden()
+  await expect.poll(async () => (await notesOf(person)).map((note) => note.body_md)).toEqual(['A loop\nof tools'])
+  await expect.poll(async () => (await notesOf(person))[0]?.frame_storage_id).toBeTruthy()
+
+  // Back from another tab, the note shows its words, and its box doesn't open again empty.
+  await tab(page, 'Materials').click()
+  await tab(page, 'Notes').click()
+  const row = page.getByRole('tabpanel', { name: 'Notes' }).getByRole('listitem')
+  await expect(row).toContainText('A loop')
+  await expect(words).toBeHidden()
 })
 
 test('a frame saved while jumping is never the old picture with the new time', async ({ page, person }, info) => {
@@ -116,6 +150,9 @@ test('when a frame can’t be sent the note stays, and trying again sends the sa
   await reaches(page, 1)
   await page.route('**/api/dev-storage', (route) => route.abort())
   await saveFrame(page).click()
+  // Nothing to say about it: on a phone the timeline is put away while the box is open.
+  await expect(page.getByRole('textbox', { name: /^Note at/ })).toBeFocused()
+  await page.keyboard.press('Escape')
   await expect(page.getByText('The picture wasn’t saved.')).toBeVisible()
   await expect.poll(async () => (await notesOf(person)).map((note) => note.frame_storage_id)).toEqual([null])
   const [note] = await notesOf(person)
@@ -173,7 +210,8 @@ test('a recording has no frame to save', async ({ page, person }, info) => {
   await expect(saveFrame(page)).toHaveCount(0)
   await page.keyboard.press('f')
   await page.keyboard.press('m')
-  await expect(page.getByText(/to come back to/)).toBeVisible()
+  await page.getByRole('dialog', { name: 'What wasn’t clear?' }).getByRole('button', { name: 'Skip' }).click()
+  await expect(page.getByText(/^Saved \d+:\d+ to come back to$/)).toBeVisible()
   expect(await notesOf(person)).toEqual([])
   await page.keyboard.press('?')
   await expect(page.getByRole('dialog')).toContainText('Write a note')

@@ -26,6 +26,14 @@ export async function ownerOfToken(authorization: string | null): Promise<string
     .maybeSingle()
   if (error) throw error
   if (!data) return null
+  // The secret key skips the database's own check of disabled accounts.
+  const { data: profile, error: unread } = await supabase
+    .from('profiles')
+    .select('disabled_at')
+    .eq('owner_id', data.owner_id)
+    .maybeSingle()
+  if (unread) throw unread
+  if (!profile || profile.disabled_at) return null
   // One conversation asks many times. A minute is close enough.
   if (!data.last_used_at || Date.now() - Date.parse(data.last_used_at) > 60_000) {
     const { error: notNoted } = await supabase

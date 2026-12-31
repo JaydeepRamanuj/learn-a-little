@@ -18,7 +18,7 @@ const DAY = 86_400_000
 const NAMES: Record<AssetKind, string> = { video: 'video', audio: 'recording', image: 'picture', pdf: 'PDF' }
 
 const tooLarge = (kind: AssetKind) =>
-  `This ${NAMES[kind]} is over ${limitFor(kind) / 1_000_000} MB, which is the most that can be stored.`
+  `This ${NAMES[kind]} is over ${limitFor(kind, storage.limits) / 1_000_000} MB, which is the most that can be stored.`
 
 /** Remembers the file before anyone can send it, so that an upload nobody saves is deleted a day later. */
 export async function createUpload(ownerId: string, input: UploadRequest): Promise<Result<UploadTicket>> {

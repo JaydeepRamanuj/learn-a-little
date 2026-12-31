@@ -21,33 +21,41 @@ import { useDevice } from './on-device'
 
 const LONGEST_WAIT = 4000
 
-/** Signs out on this device, and removes everything it kept. Says so first when something would be lost. */
+/**
+ * Signs out on this device, and removes everything it kept. Always asks first, in one dialog that also says what would
+ * be lost. While it is open, what waits is sent if it can be, and the dialog says what is still left.
+ */
 export function SignOut() {
   const device = useDevice()
-  const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [losing, setLosing] = useState<ReturnType<typeof wouldLose>>()
+  const sending = useRef<Promise<unknown>>(undefined)
   const button = useRef<HTMLButtonElement>(null)
 
+  /** Most of what waits can still be saved. Never waits longer than LONGEST_WAIT. */
+  const sendWhatWaits = () =>
+    Promise.race([sendKept(device).catch(() => {}), new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT))])
+
+  const ask = () => {
+    setLosing(wouldLose(device))
+    setAsking(true)
+    const sent = sendWhatWaits()
+    sending.current = sent
+    void sent.then(() => sending.current === sent && setLosing(wouldLose(device)))
+  }
   const leave = async () => {
-    setBusy(true)
+    setLeaving(true)
+    await sending.current
     try {
       await signOut()
     } catch {
-      setBusy(false)
+      setLeaving(false)
       return void toast.error(NO_CONNECTION)
     }
     await forgetEverything(device)
     // A full load, so that nothing kept in memory is left either.
     window.location.replace('/login')
-  }
-  const press = async () => {
-    setBusy(true)
-    // Most of what waits can still be saved.
-    await Promise.race([sendKept(device).catch(() => {}), new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT))])
-    const now = wouldLose(device)
-    if (!now.downloads && !now.unsent && !now.others) return leave()
-    setBusy(false)
-    setLosing(now)
   }
   return (
     <>
@@ -57,21 +65,21 @@ export function SignOut() {
         size="icon"
         className="text-muted-foreground"
         aria-label="Sign out"
-        disabled={busy}
-        onClick={press}
+        onClick={ask}
       >
         <LogOut />
       </Button>
-      <AlertDialog open={!!losing} onOpenChange={(open) => !open && setLosing(undefined)}>
+      <AlertDialog open={asking} onOpenChange={(open) => !leaving && setAsking(open)}>
         <AlertDialogContent finalFocus={button}>
           <AlertDialogHeader>
             <AlertDialogTitle>Sign out on this device?</AlertDialogTitle>
             <AlertDialogDescription>
               {[
-                losing?.downloads &&
-                  (losing.downloads === 1
+                losing?.downloads
+                  ? losing.downloads === 1
                     ? 'The downloaded episode is removed from it.'
-                    : `The ${losing.downloads} downloaded episodes are removed from it.`),
+                    : `The ${losing.downloads} downloaded episodes are removed from it.`
+                  : 'Anything kept here for watching offline is removed from it.',
                 losing?.unsent &&
                   `${losing.unsent === 1 ? 'One thing' : `${losing.unsent} things`} you wrote or watched here ${losing.unsent === 1 ? 'isn’t' : 'aren’t'} saved yet, and would be lost.`,
                 losing?.others &&
@@ -82,9 +90,9 @@ export function SignOut() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Stay signed in</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={busy} onClick={leave}>
-              {busy ? 'Signing out…' : 'Sign out'}
+            <AlertDialogCancel disabled={leaving}>Stay signed in</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" pending={leaving} onClick={leave}>
+              Sign out
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

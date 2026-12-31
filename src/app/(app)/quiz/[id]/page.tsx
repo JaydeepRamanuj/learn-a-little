@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { Round } from '@/components/review/round'
 import { buttonVariants } from '@/components/ui/button'
-import { isAppOwner, requirePerson } from '@/server/person'
+import { requirePerson } from '@/server/person'
 import { currentQuiz, episodeTitle, today } from '@/server/questions'
 
 const titleFor = cache(episodeTitle)
@@ -19,7 +19,6 @@ export async function generateMetadata({ params }: PageProps<'/quiz/[id]'>): Pro
 export default async function QuizPage({ params }: PageProps<'/quiz/[id]'>) {
   await requirePerson()
   // Quizzes are written from the owner's own notes, for the owner.
-  if (!(await isAppOwner())) notFound()
   const { id } = await params
   const [title, questions, day] = await Promise.all([titleFor(id), currentQuiz(id), today()])
   if (title === null) notFound()

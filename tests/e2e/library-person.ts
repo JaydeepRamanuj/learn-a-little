@@ -62,7 +62,11 @@ export async function signIn(page: Page, person: Person) {
   await page.getByLabel('Password').fill(person.password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await page.getByRole('heading', { level: 1, name: 'Library' }).waitFor()
-  // Signing in loads the whole page. It can be seen before React has taken it over, and a press in between is lost.
+  await takenOver(page)
+}
+
+/** A page that was just loaded can be seen before React has taken it over, and a press in between is lost. */
+export async function takenOver(page: Page) {
   await page.waitForFunction(() => {
     const key = Object.keys(document).find((one) => one.startsWith('__reactContainer$'))
     if (!key) return false
@@ -83,3 +87,15 @@ export const test = base.extend<{ person: Person }>({
     await Promise.all(files.filter((file) => file.startsWith('local/')).map((file) => stored.remove(file)))
   },
 })
+
+/**
+ * Presses one of the owner's buttons at the top of a series page: on a laptop the button itself, on a phone the item in
+ * the menu that holds them.
+ */
+export async function seriesAction(page: Page, name: 'Add episodes' | 'Share' | 'Export notes' | 'Edit' | 'Delete') {
+  if (page.viewportSize()!.width < 768) {
+    await page.getByRole('button', { name: 'More for this series' }).click()
+    await page.getByRole('menuitem', { name }).click()
+  } else if (name === 'Export notes') await page.getByRole('main').getByRole('link', { name }).click()
+  else await page.getByRole('main').getByRole('button', { name, exact: true }).first().click()
+}

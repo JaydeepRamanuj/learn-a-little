@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import type { Answer } from '@/lib/ask'
 import type { Result } from '@/server/result'
-import { admin, createEpisode, createSeries, must, type Person } from '../db/helpers'
+import { admin, createEpisode, createGuest, createSeries, must, removePerson, type Person } from '../db/helpers'
 import { makeVideo } from '../helpers/media'
 import { readyForQuestions } from '../helpers/ready'
-import { addEpisode, test } from './library-person'
+import { addEpisode, signIn, takenOver, test } from './library-person'
 import { seconds } from './watching'
 
 let folder: string
@@ -22,7 +22,16 @@ const pane = (page: Page) => page.getByRole('tabpanel', { name: 'Ask' })
 const box = (page: Page) => pane(page).getByRole('textbox', { name: 'Ask about this series' })
 const press = (page: Page) => pane(page).getByRole('button', { name: 'Ask', exact: true })
 const moments = (page: Page) => pane(page).getByRole('list', { name: 'Where this comes from' }).getByRole('link')
-const openTab = (page: Page) => page.getByRole('tab', { name: 'Ask' }).click()
+/**
+ * Right after loading, a press can come before React has taken the page over, and be lost. And once it has, the tab list
+ * scrolls its chosen tab into view when it has counted its tabs; on a phone the Ask tab sticks out past the edge, and a
+ * press in that moment begins on Ask and ends on Materials. Counted, one tab can be reached with Tab.
+ */
+async function openTab(page: Page) {
+  await takenOver(page)
+  await expect(page.getByRole('tablist').locator('[role="tab"][tabindex="0"]')).toHaveCount(1)
+  await page.getByRole('tab', { name: 'Ask' }).click()
+}
 
 /** Two episodes that can be asked about. */
 async function talks(person: Person) {
@@ -192,7 +201,38 @@ test('the tab says what is missing before one can ask, and what is left out', as
   await readyForQuestions(person.id, one, [[1, 0, 'A line']])
   await again()
   await expect(pane(page)).toContainText('1 of 2 transcripts aren’t ready')
+  await expect(pane(page).getByRole('button', { name: 'Prepare for questions' })).toBeVisible()
   await expect(box(page)).toBeVisible()
+})
+
+test('someone who may ask, but doesn’t run the app, is shown buttons and never a command', async ({ page }) => {
+  const guest = await createGuest('asker')
+  try {
+    must(await admin.from('profiles').update({ can_ask: true }).eq('owner_id', guest.id).select())
+    const series = await createSeries(guest, 'Agents')
+    const one = await createEpisode(guest, series.id, [60], 'One')
+    await createEpisode(guest, series.id, [60], 'Two')
+    must(
+      await admin.rpc('replace_transcript', {
+        p_owner_id: guest.id,
+        p_episode_id: one,
+        p_segments: [{ start_seconds: 1, end_seconds: 2, text: 'A line' }],
+      }),
+    )
+    await page.context().clearCookies()
+    await signIn(page, guest)
+    await page.goto(`/series/${series.slug}`)
+    await openTab(page)
+    await expect(pane(page)).toContainText('1 of 2 episodes have no transcript yet')
+    await expect(pane(page)).toContainText('Add one in the Transcript tab of each episode.')
+    await expect(pane(page)).toContainText('The transcripts aren’t ready for questions yet.')
+    await expect(pane(page)).not.toContainText('pnpm')
+    // The test's server has no real key, so Google refuses, or can't be reached; either way the person hears why.
+    await pane(page).getByRole('button', { name: 'Prepare for questions' }).click()
+    await expect(pane(page).getByRole('alert')).toBeVisible({ timeout: 70_000 })
+  } finally {
+    await removePerson(guest)
+  }
 })
 
 test('long and Devanagari questions and answers fit the screen, and every control a thumb', async ({

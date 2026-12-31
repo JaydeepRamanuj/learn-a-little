@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
+import { MEDIA_BYTES } from './tests/e2e/limits'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
@@ -25,7 +26,8 @@ export default defineConfig({
     command: `pnpm build && pnpm start --hostname 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}/login`,
     // Not a key, so that no test can ask Google anything. Answers are given by the test itself.
-    env: { STORAGE_DRIVER: 'local', GEMINI_API_KEY: 'not-a-key' },
+    // A lower limit for videos, so that one too large to send as it is is quick to make and to make smaller.
+    env: { STORAGE_DRIVER: 'local', GEMINI_API_KEY: 'not-a-key', LOCAL_MEDIA_BYTES: String(MEDIA_BYTES) },
     timeout: 180_000,
   },
 })

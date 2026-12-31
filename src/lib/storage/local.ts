@@ -1,12 +1,11 @@
 import { execFile } from 'node:child_process'
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import { createReadStream, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { copyFile, link, open, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFile, link, open, readdir, rm, stat, writeFile, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
-import { Readable } from 'node:stream'
 import { promisify } from 'node:util'
 import { checkSize, checkUpload, contentTypeForFormat, contentTypeOf, formatsFor, kindOf } from './formats'
-import { AssetNotFoundError, UnsupportedTypeError, type AssetKind, type StorageDriver } from './types'
+import { AssetNotFoundError, LIMITS, UnsupportedTypeError, type AssetKind, type StorageDriver } from './types'
 
 export interface LocalDriver extends StorageDriver {
   /** Stands in for the provider's upload address. */
@@ -31,7 +30,16 @@ const STARTS: Record<string, RegExp> = {
 const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT'
 
 /** Keeps files in a folder, for development and tests. Refuses what Cloudinary would refuse, wrong signatures too. */
-export function createLocalDriver(folder: string): LocalDriver {
+/**
+ * `mediaBytes` lowers the limit for videos and recordings, so that browser tests can make a file that is too large in a
+ * moment. It can't be raised above the real one.
+ */
+export function createLocalDriver(
+  folder: string,
+  { mediaBytes = LIMITS.mediaBytes }: { mediaBytes?: number } = {},
+): LocalDriver {
+  if (!(mediaBytes > 0 && mediaBytes <= LIMITS.mediaBytes)) throw new Error(`No limit of ${mediaBytes} bytes`)
+  const limits = { ...LIMITS, mediaBytes }
   // The comment keeps the build from packing the whole project beside this file.
   const inFolder = (name: string) => join(/* turbopackIgnore: true */ folder, name)
   let key: Buffer | undefined
@@ -123,8 +131,10 @@ export function createLocalDriver(folder: string): LocalDriver {
   }
 
   const driver: LocalDriver = {
+    limits,
+
     async createUploadTicket(input) {
-      const storageId = `local/${randomUUID()}.${checkUpload(input)}`
+      const storageId = `local/${randomUUID()}.${checkUpload(input, limits)}`
       return {
         storageId,
         url: '/api/dev-storage',
@@ -137,7 +147,7 @@ export function createLocalDriver(folder: string): LocalDriver {
       const found = await stat(path).catch((error) => {
         throw isMissing(error) ? new AssetNotFoundError('The file is not in storage') : error
       })
-      checkSize(kindOf(format), found.size)
+      checkSize(kindOf(format), found.size, limits)
       const inside = await inspect(path, kindOf(format))
       return { storageId, bytes: found.size, ...inside }
     },
@@ -148,7 +158,7 @@ export function createLocalDriver(folder: string): LocalDriver {
 
     async uploadFile({ path, kind, storageId }) {
       const input = { kind, contentType: contentTypeOf(kind, path), bytes: (await stat(path)).size }
-      checkUpload(input)
+      checkUpload(input, limits)
       const id = storageId ?? (await driver.createUploadTicket(input)).storageId
       await keep(id, (draft) => copyFile(path, draft))
       return driver.confirmUpload(id)
@@ -220,8 +230,7 @@ export function createLocalDriver(folder: string): LocalDriver {
       const range = readRange(request.headers.get('range'), size)
       if (range === 'outside') return refuse(416, { 'content-range': `bytes */${size}` })
       const { start, end } = range ?? { start: 0, end: size - 1 }
-      const body = Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream
-      return new Response(body, {
+      return new Response(readPart(path, start, end), {
         status: range ? 206 : 200,
         headers: {
           ...ANYWHERE,
@@ -234,6 +243,53 @@ export function createLocalDriver(folder: string): LocalDriver {
     },
   }
   return driver
+}
+
+const CHUNK = 256 * 1024
+
+/**
+ * Bytes `start` to `end` of a file, read only as fast as they are taken. A browser often drops a range request halfway;
+ * Node's own stream, turned into a web stream, then threw from a closed controller and brought down the request.
+ */
+function readPart(path: string, start: number, end: number): ReadableStream<Uint8Array> {
+  let file: FileHandle | undefined
+  let position = start
+  let cancelled = false
+  let reading = false
+  const finish = async () => {
+    const open = file
+    file = undefined
+    await open?.close()
+  }
+  return new ReadableStream(
+    {
+      async pull(controller) {
+        reading = true
+        try {
+          file ??= await open(path)
+          const length = Math.min(CHUNK, end + 1 - position)
+          const buffer = Buffer.alloc(Math.max(length, 0))
+          const { bytesRead } = length > 0 ? await file.read(buffer, 0, length, position) : { bytesRead: 0 }
+          // Closed while reading: the file is closed here, not under the read.
+          if (cancelled) return await finish()
+          if (!bytesRead) {
+            await finish()
+            return controller.close()
+          }
+          position += bytesRead
+          controller.enqueue(new Uint8Array(buffer.buffer, buffer.byteOffset, bytesRead))
+        } finally {
+          reading = false
+        }
+      },
+      async cancel() {
+        cancelled = true
+        if (!reading) await finish()
+      },
+      // Nothing is opened or read before someone asks: a response nobody reads leaves no file open.
+    },
+    { highWaterMark: 0 },
+  )
 }
 
 /** One range: `bytes=0-99`, `bytes=100-` or `bytes=-50`. Anything else is ignored, which HTTP allows. */

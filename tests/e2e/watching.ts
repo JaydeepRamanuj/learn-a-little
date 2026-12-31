@@ -39,3 +39,12 @@ export async function openPaused(page: Page, address: string) {
   await paused
   return fresh
 }
+/** The box for a new note: below the notes on a laptop, in a sheet opened by "Note" on a phone. */
+export async function noteBox(page: Page, info: { project: { name: string } }) {
+  const box = page.getByRole('textbox', { name: 'New note' })
+  if (info.project.name === 'phone') {
+    await page.getByRole('main').getByRole('button', { name: 'Note', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'New note' })).toBeVisible()
+  }
+  return box
+}

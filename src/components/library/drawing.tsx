@@ -182,3 +182,14 @@ export function Drawing({ id, className }: { id: string; className?: string }) {
     </svg>
   )
 }
+
+/** The picture chosen for a series or an episode, or its drawing when there is none. */
+export function PictureOr({ url, id, lazy = false }: { url: string | null; id: string; lazy?: boolean }) {
+  return url ? (
+    // Straight from storage: next/image would send it through our own server.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="" loading={lazy ? 'lazy' : undefined} className="size-full object-cover" />
+  ) : (
+    <Drawing id={id} />
+  )
+}

@@ -2,7 +2,8 @@
 
 import { Play, SendHorizontal } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import { deviceStorage } from '@/components/capture/connect'
 import { CopyButton } from '@/components/copy-button'
 import { FormMessage } from '@/components/form-message'
@@ -14,6 +15,7 @@ import { AskedBefore, stillThere, type Asked } from '@/lib/asked'
 import { formatTime } from '@/lib/timeline'
 import { cn } from '@/lib/utils'
 import type { Result } from '@/server/result'
+import { prepareForQuestions } from '@/server/transcribing'
 
 async function answerTo(seriesId: string, question: string): Promise<Result<Answer>> {
   try {
@@ -117,8 +119,13 @@ export function Ask({
               enterKeyHint="send"
               autoComplete="off"
             />
-            {/* Not disabled while waiting: that would take the focus away from it. */}
-            <Button type="submit" aria-disabled={!!waitingFor || !question.trim()} className="aria-disabled:opacity-50">
+            {/* While it waits it keeps the focus: a disabled button would lose it. */}
+            <Button
+              type="submit"
+              pending={!!waitingFor}
+              aria-disabled={!question.trim() || undefined}
+              className="aria-disabled:opacity-50"
+            >
               <SendHorizontal data-icon="inline-start" />
               Ask
             </Button>
@@ -212,38 +219,90 @@ function Answered({ asked, episodes }: { asked: Asked; episodes: { id: string; t
 }
 
 /** What has to be done before someone can ask, or before every episode is part of the answers. */
-function Missing({ askable: { hasKey, episodes, transcribed, ready }, slug }: { askable: Askable; slug: string }) {
+function Missing({
+  askable: { hasKey, episodes, transcribed, ready, unready, runsApp },
+  slug,
+}: {
+  askable: Askable
+  slug: string
+}) {
   if (!episodes) return <p className="py-4 text-muted-foreground">Add episodes first. Then you can ask about them.</p>
-  // Transcripts first, because they are made ready in the same go.
-  const [why, command] =
-    transcribed < episodes
-      ? [
-          transcribed
-            ? `${episodes - transcribed} of ${episodes} episodes have no transcript yet, so answers leave them out.`
-            : 'Answers come from the transcripts, and there are none yet.',
-          `pnpm transcribe --series ${slug}`,
-        ]
-      : ready < episodes
-        ? [
-            ready
-              ? `${episodes - ready} of ${episodes} transcripts aren’t ready for questions yet, so answers leave them out.`
-              : 'The transcripts aren’t ready for questions yet.',
-            `pnpm embed --series ${slug}`,
-          ]
-        : []
   return (
     <>
-      {!hasKey && (
-        <p className="pt-4 text-muted-foreground">
-          Asking needs a Gemini key, which is free. Set it for the app as <code>GEMINI_API_KEY</code>.
-        </p>
-      )}
-      {command && (
+      {!hasKey &&
+        (runsApp ? (
+          <p className="pt-4 text-muted-foreground">
+            Asking needs a Gemini key, which is free. Set it for the app as <code>GEMINI_API_KEY</code>.
+          </p>
+        ) : (
+          <p className="pt-4 text-muted-foreground">Asking isn’t set up on this app yet.</p>
+        ))}
+      {transcribed < episodes && (
         <div className="space-y-3 pt-4">
-          <p className="text-muted-foreground">{why} This changes that, on your laptop:</p>
-          <code className="block rounded-lg bg-muted p-3 text-sm wrap-anywhere">{command}</code>
-          <CopyButton text={command} label="Copy command" />
+          <p className="text-muted-foreground">
+            {transcribed
+              ? `${episodes - transcribed} of ${episodes} episodes have no transcript yet, so answers leave them out.`
+              : 'Answers come from the transcripts, and there are none yet.'}{' '}
+            Add one in the Transcript tab of each episode.
+          </p>
+          {runsApp && <Command text={`pnpm transcribe --series ${slug}`} />}
         </div>
+      )}
+      {transcribed > ready && hasKey && (
+        <div className="space-y-3 pt-4">
+          <p className="text-muted-foreground">
+            {ready
+              ? `${transcribed - ready} of ${transcribed} transcripts aren’t ready for questions yet, so answers leave them out.`
+              : 'The transcripts aren’t ready for questions yet.'}
+          </p>
+          <Prepare episodes={unready} />
+          {runsApp && <Command text={`pnpm embed --series ${slug}`} />}
+        </div>
+      )}
+    </>
+  )
+}
+
+function Command({ text }: { text: string }) {
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">Or on your laptop:</p>
+      <code className="block rounded-lg bg-muted p-3 text-sm wrap-anywhere">{text}</code>
+      <CopyButton text={text} label="Copy command" />
+    </>
+  )
+}
+
+/** Makes the transcripts ready one episode after the other, with the admin's key. */
+function Prepare({ episodes }: { episodes: string[] }) {
+  const router = useRouter()
+  const [done, setDone] = useState<number | null>(null)
+  const [problem, setProblem] = useState('')
+  const [, startRefresh] = useTransition()
+  const prepare = async () => {
+    setProblem('')
+    for (const [index, id] of episodes.entries()) {
+      setDone(index)
+      const result = await prepareForQuestions(id).catch(() => ({ ok: false as const, message: NO_CONNECTION }))
+      if (!result.ok) {
+        setProblem(result.message)
+        break
+      }
+    }
+    setDone(null)
+    startRefresh(() => router.refresh())
+  }
+  return (
+    <>
+      <Button variant="outline" pending={done !== null} onClick={() => void prepare()}>
+        {done === null
+          ? 'Prepare for questions'
+          : `Preparing${episodes.length > 1 ? ` ${done + 1} of ${episodes.length}` : ''}…`}
+      </Button>
+      {problem && (
+        <p role="alert" className="text-destructive">
+          {problem}
+        </p>
       )}
     </>
   )

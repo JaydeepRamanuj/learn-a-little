@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { Watch } from '@/components/player/watch'
 import { startAt } from '@/lib/progress/rules'
-import { currentSettings, requirePerson } from '@/server/person'
+import { currentSettings, isAppOwner, mayAsk, requirePerson } from '@/server/person'
 import { quizSummary } from '@/server/questions'
 import { getTranscript } from '@/server/transcript'
 import { getEpisode } from '@/server/watch'
@@ -17,11 +17,13 @@ export async function generateMetadata({ params }: PageProps<'/watch/[id]'>): Pr
 
 export default async function WatchPage({ params, searchParams }: PageProps<'/watch/[id]'>) {
   const person = await requirePerson()
-  const [episode, quiz, { speed, pauseWhileTyping }, { t }] = await Promise.all([
+  const [episode, quiz, { speed, pauseWhileTyping }, { t }, runsApp, canAsk] = await Promise.all([
     params.then(({ id }) => episodeFor(id)),
     params.then(({ id }) => quizSummary(id)),
     currentSettings(),
     searchParams,
+    isAppOwner(),
+    mayAsk(),
   ])
   if (!episode) notFound()
   return (
@@ -35,6 +37,8 @@ export default async function WatchPage({ params, searchParams }: PageProps<'/wa
       start={startAt({ t, ...episode })}
       speed={speed}
       pauseWhileTyping={pauseWhileTyping}
+      runsApp={runsApp}
+      mayAsk={canAsk}
     />
   )
 }

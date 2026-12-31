@@ -5,7 +5,7 @@ description: Use at the start of every build session, or when asked to continue 
 
 # Start a session
 
-1. `git fetch origin claude/cool-fermat-4pidmx`, then `git checkout -B claude/cool-fermat-4pidmx origin/claude/cool-fermat-4pidmx`. If there are local changes, stop and look at them first.
+1. `git fetch origin claude/gallant-meitner-xdq93h`, then `git checkout -B claude/gallant-meitner-xdq93h origin/claude/gallant-meitner-xdq93h`. If there are local changes, stop and look at them first.
 2. Read `docs/handoffs/README.md`. The current handoff is the one named in your prompt; otherwise the first that isn't **done**.
    - If the one before it isn't **done**, do that one instead.
    - If the current one is **in progress**, look at its "Outcome" and the recent commits. If another session pushed to it in the last hour, it may still be running: check with `list_sessions` and stop if it is.

@@ -66,7 +66,6 @@ export function OfflineEpisodes() {
               trigger={<Button variant="outline">Remove all</Button>}
               title="Remove all downloads?"
               action="Remove all"
-              busy="Removing…"
               onDelete={async () => {
                 await downloads.removeAll()
                 return { ok: true, data: undefined }

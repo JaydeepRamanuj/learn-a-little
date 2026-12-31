@@ -27,3 +27,9 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-27: Materials in downloads.
 - 2026-12-27: A new password for someone who forgot theirs. Nobody can reset one in the app now, neither the owner nor invited people; the owner can in Supabase's dashboard.
 - 2026-12-27: Search finds the notes an owner shows to someone.
+- 2026-12-30: After a file being made smaller stopped (connection lost, tab closed), go on from the parts already sent instead of from the beginning. They wait a day before they are deleted.
+- 2026-12-30: Make the next part while the one before is sent, instead of one after the other. Uses room for two parts on the device.
+- 2026-12-30: A lower picture rate for small or quiet pictures (a talk with slides), so parts get longer and fewer.
+- 2026-12-30: Replace a transcript from the Transcript tab (a new subtitle file, or Transcribe again), and edit single lines.
+- 2026-12-30: Transcribe several pieces at once, or the next piece's sound while one is being listened to.
+- 2026-12-30: Show messages (toasts) inside the browser's own full screen, where they are outside the full-screen element now: "Saved 0:42 to come back to" with Play that again.

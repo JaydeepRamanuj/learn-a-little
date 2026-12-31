@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { FormMessage } from '@/components/form-message'
 import {
   AlertDialog,
@@ -21,8 +21,6 @@ interface Props {
   /** What goes with it. */
   children: ReactNode
   action: string
-  /** On the button while it happens. */
-  busy?: string
   onDelete: () => Promise<Result>
   onDeleted?: () => void
 }
@@ -36,14 +34,13 @@ export function DeleteDialog({
   title,
   children,
   action,
-  busy = 'Deleting…',
   onDelete,
   onDeleted,
 }: Props & {
   trigger?: ReactElement
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  returnFocusTo?: RefObject<HTMLElement | null>
+  returnFocusTo?: ComponentProps<typeof AlertDialogContent>['finalFocus']
 }) {
   const [ownOpen, setOwnOpen] = useState(false)
   const { save, pending, message, clear } = useSave()
@@ -64,7 +61,7 @@ export function DeleteDialog({
           <AlertDialogCancel>Keep it</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            disabled={pending}
+            pending={pending}
             onClick={() =>
               save(onDelete, () => {
                 change(false)
@@ -72,7 +69,7 @@ export function DeleteDialog({
               })
             }
           >
-            {pending ? busy : action}
+            {action}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

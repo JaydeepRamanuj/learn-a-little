@@ -30,9 +30,14 @@ jobs:
       - run: ./scripts/session-setup.sh
       - run: pnpm check
 
+  # Split in two (D180): each half builds the app and starts its own Supabase, and runs half the tests.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,4 +51,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       - run: ./scripts/session-setup.sh
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - run: pnpm e2e --shard=${{ matrix.shard }}/2

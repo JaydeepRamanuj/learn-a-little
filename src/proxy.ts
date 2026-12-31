@@ -26,10 +26,11 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
 
   const { pathname, search } = request.nextUrl
-  // Whoever opens an invitation may have no account yet.
-  const isInvitation = pathname.startsWith('/join/')
+  // Whoever opens an invitation, has a code or sets a new password may have no account yet, or not be signed in. A
+  // disabled account is banned, so its token no longer counts as signed in here, and it still has to be signed out.
+  const isOpen = ['/login', '/register', '/signed-out'].includes(pathname) || /^\/(join|reset)\//.test(pathname)
   // Route handlers answer for themselves; a redirect to a page would only confuse whoever called them.
-  if (data?.claims || pathname === '/login' || pathname.startsWith('/api/') || isInvitation) return response
+  if (data?.claims || isOpen || pathname.startsWith('/api/')) return response
 
   const login = new URL('/login', request.url)
   if (pathname !== '/' || search) login.searchParams.set('next', pathname + search)

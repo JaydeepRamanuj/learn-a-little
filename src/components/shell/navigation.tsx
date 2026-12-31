@@ -1,6 +1,6 @@
 'use client'
 
-import { History, MonitorPlay, Settings } from 'lucide-react'
+import { Compass, History, MonitorPlay, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Fragment } from 'react'
@@ -10,15 +10,13 @@ import { cn } from '@/lib/utils'
 /** Only screens that exist. */
 const SCREENS = [
   { href: '/', label: 'Library', icon: MonitorPlay, inside: ['/series', '/watch', '/quiz'] },
+  { href: '/discover', label: 'Discover', icon: Compass, inside: [] as string[] },
   { href: '/review', label: 'Review', icon: History, inside: [] as string[] },
   { href: '/settings', label: 'Settings', icon: Settings, inside: [] as string[] },
 ]
 
 const isCurrent = (path: string, screen: (typeof SCREENS)[number]) =>
   path === screen.href || screen.inside.some((start) => path === start || path.startsWith(`${start}/`))
-
-/** Questions come from the owner's own notes, so invited people never have any. */
-const screensFor = (isOwner: boolean) => SCREENS.filter(({ href }) => isOwner || href !== '/review')
 
 /** How many questions came back. */
 function Due({ count, className }: { count: number; className?: string }) {
@@ -40,11 +38,11 @@ function Due({ count, className }: { count: number; className?: string }) {
 }
 
 /** In the top bar, from tablet size up. */
-export function TopNavigation({ due, isOwner }: { due: number; isOwner: boolean }) {
+export function TopNavigation({ due }: { due: number }) {
   const path = usePathname()
   return (
     <nav aria-label="Main" className="hidden gap-1 md:flex">
-      {screensFor(isOwner).map((screen) => (
+      {SCREENS.map((screen) => (
         <Link
           key={screen.href}
           href={screen.href}
@@ -66,7 +64,7 @@ const IN_DOCK =
   'relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium text-muted-foreground aria-[current=page]:text-brand-text'
 
 /** Along the bottom of a phone, within reach of a thumb. */
-export function Dock({ due, isOwner }: { due: number; isOwner: boolean }) {
+export function Dock({ due }: { due: number }) {
   const path = usePathname()
   return (
     <nav
@@ -74,7 +72,7 @@ export function Dock({ due, isOwner }: { due: number; isOwner: boolean }) {
       data-dock=""
       className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t bg-card px-1.5 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden"
     >
-      {screensFor(isOwner).map((screen) => (
+      {SCREENS.map((screen) => (
         <Fragment key={screen.href}>
           {screen.href === '/settings' && <DockSearch className={cn(IN_DOCK, 'h-auto px-0')} />}
           <Link href={screen.href} aria-current={isCurrent(path, screen) ? 'page' : undefined} className={IN_DOCK}>

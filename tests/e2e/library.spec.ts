@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { admin, createEpisode, createPerson, createSeries, must, removePerson } from '../db/helpers'
 import { makeAudio, makeVideo } from '../helpers/media'
-import { filesOf, stored, test } from './library-person'
+import { filesOf, seriesAction, stored, test } from './library-person'
 
 let folder: string
 test.beforeAll(() => {
@@ -40,12 +40,13 @@ test('a library is made from nothing: a series, two videos, and one that is too 
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
   page.on('pageerror', (error) => problems.push(error.message))
 
-  await expect(page.getByText('Your library is empty')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Your library is empty')).toBeVisible()
   await page.getByRole('main').getByRole('button', { name: 'New series' }).click()
   await page.getByLabel('Title').fill('Building AI agents')
   await page.getByLabel('What it is about').fill('Tools and memory.')
   await page.getByRole('button', { name: 'Create series' }).click()
-  await expect(page).toHaveURL('/series/building-ai-agents')
+  // Addresses are unique across everyone, so a new one has an ending.
+  await expect(page).toHaveURL(/\/series\/building-ai-agents-[a-z2-9]{4}$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Building AI agents' })).toBeVisible()
   await expect(page.getByText('Tools and memory.')).toBeVisible()
 
@@ -63,7 +64,8 @@ test('a library is made from nothing: a series, two videos, and one that is too 
   const files = dialog.getByRole('list', { name: 'Files' }).getByRole('listitem')
   await expect(files).toHaveCount(3)
   await expect(files.nth(1)).toContainText('142 MB')
-  await expect(files.nth(1)).toContainText('pnpm ingest ./downloads --series building-ai-agents')
+  // Made smaller only when asked, so nothing happens to it here.
+  await expect(files.nth(1)).toContainText('It can be made smaller here')
 
   // Closing the dialog stops nothing.
   await dialog.getByRole('button', { name: 'Close' }).last().click()
@@ -105,15 +107,15 @@ test('deleting a series says what goes with it, and its files leave storage', as
   const files = await filesOf(person)
   expect(files).toHaveLength(3)
 
-  await page.getByRole('main').getByRole('button', { name: 'Delete' }).click()
+  await seriesAction(page, 'Delete')
   const question = page.getByRole('alertdialog', { name: 'Delete “Short lived”?' })
   await expect(question).toContainText('Its 2 episodes are deleted too')
   await question.getByRole('button', { name: 'Keep it' }).click()
   await expect(question).toBeHidden()
-  await page.getByRole('main').getByRole('button', { name: 'Delete' }).click()
+  await seriesAction(page, 'Delete')
   await question.getByRole('button', { name: 'Delete series' }).click()
   await expect(page).toHaveURL('/')
-  await expect(page.getByText('Your library is empty')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Your library is empty')).toBeVisible()
   await expect.poll(() => filesOf(person)).toEqual([])
   for (const file of files) await expect(stored.confirmUpload(file)).rejects.toThrow()
 })
@@ -194,7 +196,7 @@ test('a series can be made from the add dialog, before there is any', async ({ p
   await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: 'इतिहास' }).click()
-  await expect(page).toHaveURL(/\/series\/series-[a-z0-9]{8}$/)
+  await expect(page).toHaveURL(/\/series\/series-[a-z2-9]{4}$/)
   await expect(rows(page)).toHaveCount(1)
   expect(must(await admin.from('series').select('title').eq('owner_id', person.id))).toEqual([{ title: 'इतिहास' }])
 })
@@ -271,13 +273,17 @@ test('an order that can’t be saved goes back, and says so', async ({ page, per
   await moveDown(page, 'First is now 2 of 2.')
   await page.keyboard.press('Space')
   await expect.poll(order).toEqual(['Second', 'First'])
+  // Until it is saved the test isn't over: deleting the person meanwhile can deadlock with the reorder.
+  const saved = async () =>
+    must(await admin.from('series').select('title').eq('owner_id', person.id).order('position')).map((row) => row.title)
+  await expect.poll(saved).toEqual(['Second', 'First'])
 })
 
 test('a series and an episode can be renamed, and an episode deleted', async ({ page, person }) => {
   const series = await createSeries(person, 'Old name')
   for (const title of ['Keep', 'Drop']) await createEpisode(person, series.id, [60], title)
   await page.goto(`/series/${series.slug}`)
-  await page.getByRole('main').getByRole('button', { name: 'Edit' }).click()
+  await seriesAction(page, 'Edit')
   await page.getByLabel('Title').fill('New name')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'New name' })).toBeVisible()

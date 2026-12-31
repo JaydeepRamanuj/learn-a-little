@@ -1,0 +1,173 @@
+/// <reference lib="webworker" />
+// Makes a video or recording that is too large into smaller parts that fit, one at a time (D149, D150). Each part is its
+// own conversion, written to the origin private file system, never held in memory. The page reads the part from there,
+// sends it, deletes it, and then asks for the next.
+import {
+  ALL_FORMATS,
+  BlobSource,
+  canEncodeAudio,
+  Conversion,
+  Input,
+  Mp4OutputFormat,
+  Output,
+  Quality,
+  StreamTarget,
+  type InputAudioTrack,
+  type InputVideoTrack,
+} from 'mediabunny'
+import {
+  AUDIO_BITS_PER_SECOND,
+  heightFor,
+  planParts,
+  shorterPart,
+  splitEvenly,
+  VIDEO_BITS_PER_SECOND,
+  type CannotShrinkReason,
+  type Span,
+} from './plan'
+import type { FromPage, FromWorker } from './shrink-messages'
+
+declare const self: DedicatedWorkerGlobalScope
+
+const tell = (message: FromWorker) => self.postMessage(message)
+
+let asked: () => void = () => {}
+self.onmessage = ({ data }: MessageEvent<FromPage>) => {
+  if (data.type === 'start')
+    void shrink(data.file, data.limit, data.folder).catch((error: unknown) =>
+      error instanceof Refused
+        ? tell({ type: 'cannot', reason: error.reason })
+        : tell({ type: 'failed', message: error instanceof Error ? error.message : String(error) }),
+    )
+  if (data.type === 'next') asked()
+}
+
+class Refused extends Error {
+  constructor(readonly reason: CannotShrinkReason) {
+    super(reason)
+  }
+}
+
+/** The tracks to keep, as they are shown. Throws when the file can't be read at all. */
+async function tracksOf(input: Input) {
+  try {
+    const [video, audio, seconds] = await Promise.all([
+      input.getPrimaryVideoTrack(),
+      input.getPrimaryAudioTrack(),
+      input.computeDuration(),
+    ])
+    if ((!video && !audio) || !(seconds > 0)) throw new Refused('unreadable')
+    return { video, audio, seconds }
+  } catch (error) {
+    throw error instanceof Refused ? error : new Refused('unreadable')
+  }
+}
+
+/** Even, as H.264 needs, at most 720 lines high, never enlarged. */
+function sizeFor(video: InputVideoTrack) {
+  const height = heightFor(video.displayHeight)
+  return { width: Math.max(2, Math.round((video.displayWidth * height) / video.displayHeight / 2) * 2), height }
+}
+
+const audioFor = (audio: InputAudioTrack) => ({
+  codec: 'aac' as const,
+  quality: new Quality({ bitrate: AUDIO_BITS_PER_SECOND }),
+  forceTranscode: true,
+  // The encoders know these well.
+  ...(audio.numberOfChannels > 2 && { numberOfChannels: 2 }),
+  ...(![44_100, 48_000].includes(audio.sampleRate) && { sampleRate: 48_000 }),
+})
+
+async function shrink(file: File, limit: number, folderName: string) {
+  // Only workers have this, and Safari only since 15.2.
+  if (!('createSyncAccessHandle' in FileSystemFileHandle.prototype)) throw new Refused('no-browser')
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS })
+  const { video, audio, seconds } = await tracksOf(input)
+  // Chromium on Linux, and others, have no AAC encoder of their own. This one is about 1 MB.
+  if (audio && !(await canEncodeAudio('aac'))) (await import('@mediabunny/aac-encoder')).registerAacEncoder()
+
+  const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle(folderName, { create: true })
+  const ending = video ? 'mp4' : 'm4a'
+  let spans = planParts(seconds, limit, { video: !!video })
+  for (let index = 0; index < spans.length; index++) {
+    const span = spans[index]!
+    const name = `part-${index + 1}.${ending}`
+    const bytes = await makePart(input, { video, audio }, span, folder, name, (made) =>
+      tell({ type: 'progress', part: index + 1, parts: spans.length, made }),
+    )
+    if (bytes > limit) {
+      // Encoders keep to a rate only roughly. Made again shorter, and the rest planned anew.
+      await folder.removeEntry(name)
+      spans = [
+        ...spans.slice(0, index),
+        ...splitEvenly({ start: span.start, end: seconds }, shorterPart(span, bytes, limit)),
+      ]
+      index--
+      continue
+    }
+    const next = new Promise<void>((resolve) => (asked = resolve))
+    tell({
+      type: 'part',
+      name,
+      part: index + 1,
+      parts: spans.length,
+      kind: video ? 'video' : 'audio',
+      contentType: video ? 'video/mp4' : 'audio/mp4',
+    })
+    await next
+  }
+  input.dispose()
+  tell({ type: 'done' })
+}
+
+/** One part, from `span` of the file, into `name`. Gives its size. */
+async function makePart(
+  input: Input,
+  { video, audio }: { video: InputVideoTrack | null; audio: InputAudioTrack | null },
+  span: Span,
+  folder: FileSystemDirectoryHandle,
+  name: string,
+  onProgress: (made: number) => void,
+) {
+  const handle = await folder.getFileHandle(name, { create: true })
+  const access = await handle.createSyncAccessHandle()
+  try {
+    access.truncate(0)
+    const output = new Output({
+      // The index goes at the front, in room kept for it, so the file plays before it is all there.
+      format: new Mp4OutputFormat({ fastStart: 'reserve' }),
+      target: new StreamTarget(
+        new WritableStream({ write: (chunk) => void access.write(chunk.data, { at: chunk.position }) }),
+      ),
+    })
+    const conversion = await Conversion.init({
+      input,
+      output,
+      tracks: 'primary',
+      trim: span,
+      video: video
+        ? {
+            ...sizeFor(video),
+            fit: 'fill',
+            codec: 'avc',
+            quality: new Quality({ bitrate: VIDEO_BITS_PER_SECOND }),
+            forceTranscode: true,
+          }
+        : undefined,
+      audio: audio ? audioFor(audio) : undefined,
+      showWarnings: false,
+    })
+    // Mediabunny leaves out a track it can't read or encode, and succeeds all the same (D150).
+    for (const { track } of conversion.discardedTracks) {
+      if (track.id === video?.id) throw new Refused('would-lose-picture')
+      if (track.id === audio?.id) throw new Refused('would-lose-sound')
+    }
+    if (!conversion.isValid) throw new Refused('unreadable')
+    conversion.onProgress = (made) => onProgress(made)
+    await conversion.execute()
+    access.flush()
+    return access.getSize()
+  } finally {
+    access.close()
+  }
+}

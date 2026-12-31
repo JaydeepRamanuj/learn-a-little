@@ -1,5 +1,6 @@
-import { limitFor } from '@/lib/storage/types'
+import { LIMITS } from '@/lib/storage/types'
 import { byName, mediaKindOf, titleFrom, type MediaKind } from './files'
+import { CannotShrink, type CannotShrinkReason } from './plan'
 import { NotSaved, UploadRefused } from './send'
 
 export interface TargetSeries {
@@ -12,56 +13,100 @@ export interface QueueItem {
   name: string
   bytes: number
   series: TargetSeries
-  /** `too-large` and `refused` were never sent. `failed` can be tried again. */
-  status: 'waiting' | 'sending' | 'saving' | 'done' | 'failed' | 'too-large' | 'refused'
-  /** From 0 to 1. */
+  /**
+   * `large` is over the limit, and waits until someone asks for it to be made smaller; `shrinking` is being made smaller
+   * and sent in parts. `too-large` and `refused` were never sent. `failed` can be tried again.
+   */
+  status: 'waiting' | 'sending' | 'shrinking' | 'saving' | 'done' | 'failed' | 'large' | 'too-large' | 'refused'
+  /** From 0 to 1. For a file made smaller, of the whole file. */
   progress: number
+  /** Which part of a file made smaller is being made or sent. */
+  step?: { doing: 'making' | 'sending'; part: number; parts: number }
+  /** Why this browser couldn't make it smaller. */
+  cannot?: CannotShrinkReason
   message?: string
 }
 export interface SaveInput {
   seriesId: string
   title: string
   kind: MediaKind
-  storageId: string
+  /** The parts, in order. One, unless the file was made smaller in parts. */
+  storageIds: string[]
   posterStorageId?: string
   /** The episode this one should stand in front of. */
   before?: string
 }
+/** How far making one part is. */
+export interface ShrinkProgress {
+  part: number
+  parts: number
+  /** From 0 to 1. */
+  made: number
+}
+/** A part of a file made smaller, ready to be sent. */
+export interface ShrunkPart {
+  file: Blob
+  kind: MediaKind
+  contentType: string
+  part: number
+  /** May grow while it is made: a part that came out too large is made again shorter. */
+  parts: number
+}
+
 /** What the queue needs done. Given to it, so that it can be tested without a browser. */
 export interface QueueSteps {
   /** Sends the file and gives its storage id. */
   send(
-    file: File,
+    file: Blob,
     as: { kind: MediaKind; contentType: string },
     options: { signal: AbortSignal; onProgress: (part: number) => void },
   ): Promise<string>
   /** Takes and sends a picture of a video. Gives its storage id. */
   picture(file: File, signal: AbortSignal): Promise<string | undefined>
+  /**
+   * Makes a file that is too large into parts that fit, one at a time. A part is deleted when the next one is asked for,
+   * and when the queue stops early. Throws `CannotShrink` before making anything when this browser can't.
+   */
+  shrink(
+    file: File,
+    options: { limit: number; signal: AbortSignal; onProgress: (progress: ShrinkProgress) => void },
+  ): AsyncIterable<ShrunkPart>
   /** Gives the id of the new episode. */
   save(input: SaveInput): Promise<string>
 }
 
 const AT_ONCE = 2
+/** Making a file smaller takes most of what the computer has. */
+const SHRINKING_AT_ONCE = 1
+/** Of the time for one part, about this share is making it, the rest sending it. */
+const MAKING_SHARE = 0.8
 
 /** What will happen to a file, before anything is done with it. */
-function judge(file: File): { as: Work['as'] } | 'refused' | 'too-large' {
+function judge(file: File, limit: number): { as: Work['as']; large: boolean } | 'refused' {
   const as = mediaKindOf(file.name, file.type)
   if (!as) return 'refused'
-  return file.size > limitFor(as.kind) ? 'too-large' : { as }
+  return { as, large: file.size > limit }
 }
 
-/** How much of these files would really be sent. */
+/**
+ * About how much of these files would really be sent. A file made smaller is counted as it is: more than will be sent,
+ * which warns a little early at worst.
+ */
 export const bytesToSend = (files: File[]) =>
-  files.reduce((sum, file) => sum + (typeof judge(file) === 'object' ? file.size : 0), 0)
+  files.reduce((sum, file) => sum + (mediaKindOf(file.name, file.type) ? file.size : 0), 0)
 
 interface Work {
   file: File
   as: { kind: MediaKind; contentType: string }
+  /** Over the limit: made smaller in parts. */
+  large: boolean
   stop?: AbortController
   /** Kept when only saving failed, so that trying again doesn't send the file again. */
-  sent?: { storageId: string; posterStorageId?: string }
+  sent?: { storageIds: string[]; kind: MediaKind; posterStorageId?: string }
   episodeId?: string
 }
+
+const UNDERWAY = new Set<QueueItem['status']>(['waiting', 'sending', 'shrinking', 'saving'])
 
 /** Sends files to storage, two at a time, and saves each as an episode in the order of their names. */
 export class UploadQueue {
@@ -72,7 +117,11 @@ export class UploadQueue {
   private saving: Promise<unknown> = Promise.resolve()
   private count = 0
 
-  constructor(private readonly steps: QueueSteps) {}
+  constructor(
+    private readonly steps: QueueSteps,
+    /** Of a video or recording that can be sent as it is. */
+    private readonly limit: number = LIMITS.mediaBytes,
+  ) {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -81,25 +130,22 @@ export class UploadQueue {
 
   /** True while leaving the page would lose something. */
   get busy() {
-    return this.items.some(({ status }) => status === 'waiting' || status === 'sending' || status === 'saving')
+    return this.items.some(({ status }) => UNDERWAY.has(status))
   }
 
   /** What is still to come from the files that are on their way. */
   get unsavedBytes() {
-    return this.items
-      .filter(({ status }) => status === 'waiting' || status === 'sending' || status === 'saving')
-      .reduce((sum, item) => sum + item.bytes, 0)
+    return this.items.filter(({ status }) => UNDERWAY.has(status)).reduce((sum, item) => sum + item.bytes, 0)
   }
 
   add(files: File[], series: TargetSeries) {
     const added = files.map((file): QueueItem => {
       const id = `upload-${++this.count}`
       const item = { id, name: file.name, bytes: file.size, series, progress: 0 }
-      const verdict = judge(file)
+      const verdict = judge(file, this.limit)
       if (verdict === 'refused') return { ...item, status: 'refused', message: "This type of file can't be added." }
-      if (verdict === 'too-large') return { ...item, status: 'too-large' }
-      this.work.set(id, { file, as: verdict.as })
-      return { ...item, status: 'waiting' }
+      this.work.set(id, { file, ...verdict })
+      return { ...item, status: verdict.large ? 'large' : 'waiting' }
     })
     const all = [...this.items, ...added]
     const seriesIds = [...new Set(all.map((item) => item.series.id))]
@@ -109,9 +155,16 @@ export class UploadQueue {
     this.next()
   }
 
+  /** Starts making a file that is too large smaller. It waits its turn. */
+  shrink(id: string) {
+    if (this.find(id)?.status !== 'large') return
+    this.change(id, { status: 'waiting' })
+    this.next()
+  }
+
   retry(id: string) {
     if (this.find(id)?.status !== 'failed') return
-    this.change(id, { status: 'waiting', progress: 0, message: undefined })
+    this.change(id, { status: 'waiting', progress: 0, step: undefined, message: undefined })
     this.next()
   }
 
@@ -147,11 +200,14 @@ export class UploadQueue {
   }
 
   private next() {
+    const count = (status: QueueItem['status']) => this.items.filter((item) => item.status === status).length
     for (;;) {
-      if (this.items.filter((item) => item.status === 'sending').length >= AT_ONCE) return
-      const item = this.items.find((one) => one.status === 'waiting')
+      const room = { small: count('sending') < AT_ONCE, large: count('shrinking') < SHRINKING_AT_ONCE }
+      const item = this.items.find(
+        (one) => one.status === 'waiting' && room[this.work.get(one.id)!.large ? 'large' : 'small'],
+      )
       if (!item) return
-      this.change(item.id, { status: 'sending' })
+      this.change(item.id, { status: this.work.get(item.id)!.large ? 'shrinking' : 'sending' })
       void this.run(item)
     }
   }
@@ -161,20 +217,17 @@ export class UploadQueue {
     const { signal } = (work.stop = new AbortController())
     try {
       if (!work.sent) {
-        const onProgress = (progress: number) => {
-          if (!signal.aborted) this.change(id, { progress })
-        }
-        const [storageId, posterStorageId] = await Promise.all([
-          this.steps.send(work.file, work.as, { signal, onProgress }),
+        const [{ storageIds, kind }, posterStorageId] = await Promise.all([
+          work.large ? this.sendSmaller(id, work, signal) : this.sendWhole(id, work, signal),
           work.as.kind === 'video' ? this.steps.picture(work.file, signal).catch(() => undefined) : undefined,
         ])
-        work.sent = { storageId, posterStorageId }
+        work.sent = { storageIds, kind, posterStorageId }
       }
       if (signal.aborted) return
-      this.change(id, { status: 'saving', progress: 1 })
+      this.change(id, { status: 'saving', progress: 1, step: undefined })
       this.next()
 
-      const input = { seriesId: series.id, title: titleFrom(name), kind: work.as.kind, ...work.sent }
+      const input = { seriesId: series.id, title: titleFrom(name), ...work.sent! }
       // One at a time, because the place of an episode depends on the ones already saved.
       const saved = this.saving.then(() => this.steps.save({ ...input, before: this.savedAfter(id) }))
       this.saving = saved.catch(() => {})
@@ -182,6 +235,10 @@ export class UploadQueue {
       this.change(id, { status: 'done' })
     } catch (error) {
       if (signal.aborted) return
+      if (error instanceof CannotShrink) {
+        this.change(id, { status: 'too-large', progress: 0, step: undefined, cannot: error.reason })
+        return this.next()
+      }
       const refused = error instanceof UploadRefused
       // The stored file is of no use then. What nobody saves is deleted after a day.
       if (refused) work.sent = undefined
@@ -194,6 +251,37 @@ export class UploadQueue {
       })
       this.next()
     }
+  }
+
+  private async sendWhole(id: string, work: Work, signal: AbortSignal) {
+    const onProgress = (progress: number) => {
+      if (!signal.aborted) this.change(id, { progress })
+    }
+    return { storageIds: [await this.steps.send(work.file, work.as, { signal, onProgress })], kind: work.as.kind }
+  }
+
+  /** Each part is sent before the next is made, and given its own ticket just before. */
+  private async sendSmaller(id: string, work: Work, signal: AbortSignal) {
+    const show = (doing: 'making' | 'sending', part: number, parts: number, share: number) => {
+      if (signal.aborted) return
+      const done = doing === 'making' ? share * MAKING_SHARE : MAKING_SHARE + share * (1 - MAKING_SHARE)
+      this.change(id, { step: { doing, part, parts }, progress: (part - 1 + done) / parts })
+    }
+    const storageIds: string[] = []
+    // A video file may hold only sound.
+    let made = work.as.kind
+    const parts = this.steps.shrink(work.file, {
+      limit: this.limit,
+      signal,
+      onProgress: ({ part, parts: count, made }) => show('making', part, count, made),
+    })
+    for await (const { file, kind, contentType, part, parts: count } of parts) {
+      made = kind
+      show('sending', part, count, 0)
+      const onProgress = (share: number) => show('sending', part, count, share)
+      storageIds.push(await this.steps.send(file, { kind, contentType }, { signal, onProgress }))
+    }
+    return { storageIds, kind: made }
   }
 
   /** The first saved episode that comes after this file by name, in the same series. */

@@ -217,24 +217,68 @@
   :root:has([data-no-dock]) {
     --above-dock: env(safe-area-inset-bottom);
   }
-  /* While someone types beside a video, the keyboard leaves room for the video and the box, and nothing else.
-     --keyboard is set by src/components/capture/keyboard.ts. */
-  :root:has([data-watching] textarea:focus) {
+  /* While someone types, the keyboard leaves room for what is typed in, and the dock goes.
+     --keyboard and data-typing are set by src/components/shell/keyboard.ts. */
+  :root[data-typing] {
     --above-dock: var(--keyboard, 0px);
   }
-  :root:has([data-watching] textarea:focus) [data-dock] {
+  :root[data-typing] [data-dock] {
     display: none;
   }
-  /* Free of the list, which may begin below what is left of the screen. */
-  [data-composer]:has(textarea:focus) {
-    position: fixed;
-    inset-inline: 1rem;
-    bottom: calc(var(--above-dock) + 0.5rem);
+}
+/* While a keyboard is up beside a video, only the picture stays, smaller, so that the box fits beneath it on any phone.
+   Android's keyboard makes the page short; Safari's is measured (data-keyboard). A box that has focus without a
+   keyboard leaves the player alone. */
+@media (width < 48rem) and (height < 36rem) {
+  :root[data-typing='watching'] [data-player-tools] {
+    display: none;
   }
-  /* Above the box for a new note. */
-  :root:has([data-composer]) [data-sonner-toaster] {
-    --mobile-offset-bottom: calc(9.5rem + env(safe-area-inset-bottom)) !important;
+  :root[data-typing='watching'] [data-player] [data-status] {
+    aspect-ratio: auto;
+    height: min(56.25vw, calc(var(--seen, 100dvh) * 0.3));
   }
+}
+@media (width < 48rem) {
+  :root[data-typing='watching'][data-keyboard] [data-player-tools] {
+    display: none;
+  }
+  :root[data-typing='watching'][data-keyboard] [data-player] [data-status] {
+    aspect-ratio: auto;
+    height: min(56.25vw, calc(var(--seen, 100dvh) * 0.3));
+  }
+}
+
+/* A dialog stands in the middle of what the keyboard leaves of the screen, and no taller. Outside any layer, so that
+   this wins over the classes in ui/dialog.tsx and ui/alert-dialog.tsx. */
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'] {
+  top: calc(var(--pushed, 0px) + var(--seen, 100dvh) / 2);
+  max-height: min(calc(var(--seen, 100dvh) - 1.5rem), 780px);
+  overflow-y: auto;
+}
+/* Full screen: the stage takes all of it, and nothing of the page is above it or scrolls behind it. Where the browser
+   has no full screen of its own, as on iPhone, this is all there is. */
+[data-full] > [data-status] {
+  aspect-ratio: auto;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+:root:has([data-full]) {
+  overflow: hidden;
+}
+:root:has([data-full]) [data-dock] {
+  display: none;
+}
+[data-player]:has([data-full]) {
+  z-index: 60;
+}
+
+/* A sheet from the bottom sits on the keyboard. */
+[data-slot='sheet-content'][data-side='bottom'] {
+  bottom: var(--keyboard, 0px);
+  max-height: var(--seen, 100dvh);
+  overflow-y: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

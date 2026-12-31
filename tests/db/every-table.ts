@@ -1,7 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import { afterAll } from 'vitest'
 import { hashOf } from '@/lib/token-hash'
-import { admin, createEpisode, createSeries, invite, must, pendingUpload, sql, type Person } from './helpers'
+import {
+  admin,
+  createEpisode,
+  createGuest,
+  createSeries,
+  invite,
+  must,
+  pendingUpload,
+  removePerson,
+  sql,
+  type Person,
+} from './helpers'
 
 /**
  * Reads the list of tables from the database, so a new table is tested as soon as it exists.
@@ -18,6 +30,10 @@ export interface Case {
   standsAlone?: true
   /** Only the server touches this table, so not even the owner can read it through the API. */
   serverOnly?: true
+  /** Everyone signed in reads these columns of everyone's rows, and no other column of anyone's. */
+  columns?: string
+  /** Only the admin keeps rows here: what runs the app, not what is in a library. */
+  adminOnly?: true
 }
 export type Row = Record<string, unknown>
 export interface Made {
@@ -38,6 +54,18 @@ export const cases: Record<string, Case> = {
     another: async (owner_id) => ({ owner_id, title: 'Another', slug: `s-${randomUUID()}` }),
     change: { title: 'Taken' },
     standsAlone: true,
+  },
+  series_saves: {
+    // Nobody saves their own series, so this is one of someone else's, shared with everyone.
+    row: async (owner) => {
+      const series_id = await somePublicSeries()
+      // makeEverything may be called twice for one person, and a series is added once.
+      const saved = must(await owner.client.from('series_saves').select('id').eq('series_id', series_id))
+      if (!saved.length) must(await owner.client.from('series_saves').insert({ series_id }).select())
+    },
+    another: async (owner_id, made) => ({ owner_id, series_id: made.seriesId }),
+    // There is nothing to change in a save: it is there or it isn't.
+    change: {},
   },
   episodes: {
     row: async () => {},
@@ -246,6 +274,8 @@ export const cases: Record<string, Case> = {
       token_hash: hashOf(randomUUID()),
     }),
     change: { show_owner_notes: true },
+    // Inviting by email is the admin's; people will share by username.
+    adminOnly: true,
   },
   user_settings: {
     // Made with the account.
@@ -265,6 +295,34 @@ export const cases: Record<string, Case> = {
     another: async (owner_id) => ({ owner_id, payload: {}, fetched_at: new Date().toISOString() }),
     change: { payload: {} },
     standsAlone: true,
+    adminOnly: true,
+  },
+  profiles: {
+    // Made with the account.
+    row: async () => {},
+    another: async (owner_id) => ({ owner_id, username: `x_${randomUUID().slice(0, 8)}` }),
+    change: { username: 'taken_name' },
+    standsAlone: true,
+    columns: 'owner_id, username',
+  },
+  invite_codes: {
+    row: async (owner) => must(await owner.client.from('invite_codes').insert(code()).select()),
+    another: async (owner_id) => ({ owner_id, ...code() }),
+    change: { revoked_at: '2026-01-05T00:00:00Z' },
+    standsAlone: true,
+    adminOnly: true,
+  },
+  password_resets: {
+    row: async (owner) =>
+      must(
+        await admin
+          .from('password_resets')
+          .insert({ owner_id: owner.id, token_hash: hashOf(randomUUID()) })
+          .select(),
+      ),
+    another: async (owner_id) => ({ owner_id, token_hash: hashOf(randomUUID()) }),
+    change: { used_at: '2026-01-05T00:00:00Z' },
+    serverOnly: true,
   },
   storage_deletions: {
     row: async (owner) => pendingUpload(owner.id),
@@ -286,10 +344,30 @@ const chunk = (owner_id: string, episode_id: string) => ({
   text: 'Said',
   embedding: JSON.stringify(Array.from({ length: 768 }, () => 0.1)),
 })
+const code = () => ({
+  code_hash: hashOf(randomUUID()),
+  max_uses: 1,
+  expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+})
 const token = (name: string) => ({
   name,
   token_hash: hashOf(randomUUID()),
   last_four: 'abcd',
+})
+
+let publisher: Promise<{ person: Person; seriesId: string }> | undefined
+/** A series of someone else's that everyone with an account may watch and add. One for each test file. */
+export async function somePublicSeries() {
+  publisher ??= (async () => {
+    const person = await createGuest('publisher')
+    const series = await createSeries(person, `Public ${randomUUID()}`)
+    must(await person.client.from('series').update({ visibility: 'public' }).eq('id', series.id).select('id'))
+    return { person, seriesId: series.id }
+  })()
+  return (await publisher).seriesId
+}
+afterAll(async () => {
+  if (publisher) await removePerson((await publisher).person)
 })
 
 export const DENIED = '42501' // the database's own code for "not allowed", from a missing grant or a policy
@@ -307,8 +385,8 @@ type Untyped = ReturnType<typeof createClient>
 export const untyped = (client: unknown) => client as Untyped
 export const all = untyped(admin)
 
-/** A series of this person with a row in every table. */
-export async function makeEverything(owner: Person): Promise<Made> {
+/** A series of this person with a row in every table, or in every table but the admin's when `asAdmin` is false. */
+export async function makeEverything(owner: Person, asAdmin = true): Promise<Made> {
   const series = await createSeries(owner)
   const episodeId = await createEpisode(owner, series.id)
   const question = { owner_id: owner.id, episode_id: episodeId, kind: 'short', answer: 'Yes', explanation: 'Because' }
@@ -335,6 +413,6 @@ export async function makeEverything(owner: Person): Promise<Made> {
         .single(),
     ).id,
   }
-  for (const item of Object.values(cases)) await item.row(owner, made)
+  for (const item of Object.values(cases)) if (asAdmin || !item.adminOnly) await item.row(owner, made)
   return made
 }

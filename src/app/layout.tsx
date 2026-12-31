@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Anek_Latin } from 'next/font/google'
+import Script from 'next/script'
+import { CATCH_INSTALL_OFFER } from '@/components/shell/install-offer'
+import { FollowKeyboard } from '@/components/shell/keyboard'
 import { ThemeProvider } from '@/components/shell/theme-provider'
 import './globals.css'
 
@@ -14,7 +17,7 @@ export const metadata: Metadata = {
 // "cover" lets the dock reach the bottom edge of a phone and keep clear of its home bar.
 export const viewport: Viewport = {
   viewportFit: 'cover',
-  // The keyboard makes the page shorter instead of covering its end. Safari doesn't know this; see capture/keyboard.ts.
+  // The keyboard makes the page shorter instead of covering its end. Safari doesn't know this; see shell/keyboard.ts.
   interactiveWidget: 'resizes-content',
   // The bar above the installed app, in the colour of --background.
   themeColor: [
@@ -29,6 +32,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={anek.variable} suppressHydrationWarning>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
+        <FollowKeyboard />
+        <Script id="install-offer" strategy="beforeInteractive">
+          {CATCH_INSTALL_OFFER}
+        </Script>
       </body>
     </html>
   )

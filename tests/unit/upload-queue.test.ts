@@ -1,5 +1,6 @@
-import { expect, test, vi } from 'vitest'
-import { UploadQueue, type QueueSteps, type SaveInput } from '@/lib/uploads/queue'
+import { describe, expect, test, vi } from 'vitest'
+import { CannotShrink } from '@/lib/uploads/plan'
+import { UploadQueue, type QueueSteps, type SaveInput, type ShrinkProgress } from '@/lib/uploads/queue'
 import { NotSaved, UploadRefused } from '@/lib/uploads/send'
 
 const series = { id: 'series-1', slug: 'agents', title: 'Agents' }
@@ -13,8 +14,10 @@ function setUp(steps: Partial<QueueSteps> = {}) {
   >()
   const saved: SaveInput[] = []
   const send = vi.fn<QueueSteps['send']>(
-    (sent, _, { signal, onProgress }) =>
+    (blob, _, { signal, onProgress }) =>
       new Promise((resolve, reject) => {
+        // Files here, and parts made smaller are named after them.
+        const sent = blob as File
         signal.addEventListener('abort', () => reject(new DOMException('Stopped', 'AbortError')))
         sending.set(sent.name, {
           done: () => (sending.delete(sent.name), resolve(`stored/${sent.name}`)),
@@ -27,6 +30,9 @@ function setUp(steps: Partial<QueueSteps> = {}) {
   const queue = new UploadQueue({
     send,
     picture: async () => undefined,
+    shrink: () => {
+      throw new Error('Not in this test')
+    },
     save: async (input) => {
       saved.push(input)
       return `episode ${input.title}`
@@ -62,7 +68,7 @@ test('puts each episode in name order, whatever finishes first', async () => {
     ['3', undefined],
     ['1', 'episode 2'],
   ])
-  expect(saved[0]).toMatchObject({ seriesId: 'series-1', kind: 'video', storageId: 'stored/2.mp4' })
+  expect(saved[0]).toMatchObject({ seriesId: 'series-1', kind: 'video', storageIds: ['stored/2.mp4'] })
 })
 
 test('saves one at a time, so that the order is right when two finish together', async () => {
@@ -94,12 +100,12 @@ test('files for different series don’t affect each other’s order', async () 
   expect(saved[1]).toMatchObject({ seriesId: 'series-2', before: undefined })
 })
 
-test('a file over the limit is never sent, and one at the limit is', async () => {
+test('a file over the limit is never sent as it is, and one at the limit is', async () => {
   const { queue, send, states } = setUp()
   queue.add([file('big.mp4', 100_000_001), file('fits.mp4', 100_000_000)], series)
   await settle()
-  expect(states()).toEqual({ 'big.mp4': 'too-large', 'fits.mp4': 'sending' })
-  expect(send.mock.calls.map(([sent]) => sent.name)).toEqual(['fits.mp4'])
+  expect(states()).toEqual({ 'big.mp4': 'large', 'fits.mp4': 'sending' })
+  expect(send.mock.calls.map(([sent]) => (sent as File).name)).toEqual(['fits.mp4'])
   expect(queue.busy).toBe(true)
 })
 
@@ -257,7 +263,7 @@ test('finished files can be cleared, and the rest stay', async () => {
   sending.get('1.mp4')!.done()
   await settle()
   queue.clearDone()
-  expect(states()).toEqual({ '2.mp4': 'sending', 'big.mp4': 'too-large' })
+  expect(states()).toEqual({ '2.mp4': 'sending', 'big.mp4': 'large' })
 })
 
 test('closing it down stops everything', async () => {
@@ -268,4 +274,148 @@ test('closing it down stops everything', async () => {
   queue.stop()
   expect(signals.map((signal) => signal.aborted)).toEqual([true, true])
   expect(queue.items).toEqual([])
+})
+
+/** Makes a large file into `count` parts, each of which waits in `send` until the test lets it go. */
+function shrinkInto(count: number) {
+  const made: string[] = []
+  const deleted: string[] = []
+  let stopped: AbortSignal | undefined
+  let report: (step: ShrinkProgress) => void = () => {}
+  const shrink: QueueSteps['shrink'] = async function* (large, { signal, onProgress }) {
+    stopped = signal
+    report = onProgress
+    for (let part = 1; part <= count; part++) {
+      const name = `${large.name} part ${part}`
+      made.push(name)
+      try {
+        yield { file: new File(['x'], name), kind: 'video', contentType: 'video/mp4', part, parts: count }
+      } finally {
+        deleted.push(name)
+      }
+    }
+  }
+  return { shrink, made, deleted, signal: () => stopped, report: (step: ShrinkProgress) => report(step) }
+}
+
+describe('a file over the limit', () => {
+  const large = () => file('long talk.mp4', 300_000_000)
+
+  test('is offered to be made smaller, and nothing is done until that is asked for', async () => {
+    const parts = shrinkInto(3)
+    const { queue, send, states } = setUp({ shrink: parts.shrink })
+    queue.add([large()], series)
+    await settle()
+    expect(states()).toEqual({ 'long talk.mp4': 'large' })
+    expect(parts.made).toEqual([])
+    expect(send).not.toHaveBeenCalled()
+    expect(queue.busy).toBe(false)
+  })
+
+  test('is made smaller in parts, each sent and deleted in turn, and saved once as one episode', async () => {
+    const parts = shrinkInto(3)
+    const { queue, sending, send, saved, states } = setUp({ shrink: parts.shrink })
+    queue.add([large()], series)
+    queue.shrink(queue.items[0]!.id)
+    for (const part of [1, 2, 3]) {
+      const name = `long talk.mp4 part ${part}`
+      await vi.waitFor(() => expect(sending.has(name)).toBe(true))
+      expect(states()).toEqual({ 'long talk.mp4': 'shrinking' })
+      // The part before was deleted before this one was made.
+      expect(parts.deleted).toEqual(parts.made.slice(0, -1))
+      expect(saved).toEqual([])
+      sending.get(name)!.done()
+    }
+    await vi.waitFor(() => expect(states()).toEqual({ 'long talk.mp4': 'done' }))
+    expect(parts.deleted).toEqual(parts.made)
+    expect(send.mock.calls.map(([, as]) => as)).toEqual(Array(3).fill({ kind: 'video', contentType: 'video/mp4' }))
+    expect(saved).toEqual([
+      expect.objectContaining({
+        title: 'long talk',
+        kind: 'video',
+        storageIds: ['stored/long talk.mp4 part 1', 'stored/long talk.mp4 part 2', 'stored/long talk.mp4 part 3'],
+      }),
+    ])
+  })
+
+  test('shows which part is being made or sent, and how far the whole file is', async () => {
+    const parts = shrinkInto(2)
+    const { queue, sending } = setUp({ shrink: parts.shrink })
+    queue.add([large()], series)
+    queue.shrink(queue.items[0]!.id)
+    await vi.waitFor(() => expect(sending.has('long talk.mp4 part 1')).toBe(true))
+    expect(queue.items[0]).toMatchObject({ step: { doing: 'sending', part: 1, parts: 2 } })
+    sending.get('long talk.mp4 part 1')!.progress(0.5)
+    const halfSent = queue.items[0]!.progress
+    expect(halfSent).toBeGreaterThan(0)
+    expect(halfSent).toBeLessThan(0.5)
+    sending.get('long talk.mp4 part 1')!.done()
+    await settle()
+    parts.report({ part: 2, parts: 2, made: 0.5 })
+    expect(queue.items[0]).toMatchObject({ step: { doing: 'making', part: 2, parts: 2 } })
+    expect(queue.items[0]!.progress).toBeGreaterThan(halfSent)
+    expect(queue.items[0]!.progress).toBeLessThan(1)
+  })
+
+  test('cancelled halfway, stops making it smaller, deletes what was made, and saves nothing', async () => {
+    const parts = shrinkInto(3)
+    const { queue, sending, saved } = setUp({ shrink: parts.shrink })
+    queue.add([large()], series)
+    queue.shrink(queue.items[0]!.id)
+    await vi.waitFor(() => expect(sending.has('long talk.mp4 part 1')).toBe(true))
+    sending.get('long talk.mp4 part 1')!.done()
+    await vi.waitFor(() => expect(sending.has('long talk.mp4 part 2')).toBe(true))
+    queue.remove(queue.items[0]!.id)
+    await settle()
+    expect(parts.signal()?.aborted).toBe(true)
+    expect(parts.deleted).toEqual(parts.made)
+    expect(parts.made).toHaveLength(2)
+    expect(queue.items).toEqual([])
+    expect(saved).toEqual([])
+  })
+
+  test('that this browser can’t make smaller says why, and sends nothing', async () => {
+    const { queue, send, states } = setUp({
+      shrink: async function* () {
+        throw new CannotShrink('would-lose-sound')
+      },
+    })
+    queue.add([large()], series)
+    queue.shrink(queue.items[0]!.id)
+    await vi.waitFor(() => expect(states()).toEqual({ 'long talk.mp4': 'too-large' }))
+    expect(queue.items[0]!.cannot).toBe('would-lose-sound')
+    expect(send).not.toHaveBeenCalled()
+    expect(queue.busy).toBe(false)
+  })
+
+  test('is made smaller one at a time, while small files go on being sent', async () => {
+    const parts = shrinkInto(1)
+    const { queue, sending, states } = setUp({ shrink: parts.shrink })
+    queue.add([file('a.mp4', 300_000_000), file('b.mp4', 300_000_000), file('c.mp4')], series)
+    for (const item of queue.items.filter(({ status }) => status === 'large')) queue.shrink(item.id)
+    await vi.waitFor(() => expect(sending.has('a.mp4 part 1')).toBe(true))
+    expect(states()).toEqual({ 'a.mp4': 'shrinking', 'b.mp4': 'waiting', 'c.mp4': 'sending' })
+    expect(queue.busy).toBe(true)
+    sending.get('a.mp4 part 1')!.done()
+    await vi.waitFor(() => expect(sending.has('b.mp4 part 1')).toBe(true))
+    expect(states()).toMatchObject({ 'a.mp4': 'done', 'b.mp4': 'shrinking' })
+  })
+
+  test('that failed on the way can be tried again from the start', async () => {
+    const parts = shrinkInto(2)
+    const { queue, sending, saved, states } = setUp({ shrink: parts.shrink })
+    queue.add([large()], series)
+    queue.shrink(queue.items[0]!.id)
+    await vi.waitFor(() => expect(sending.has('long talk.mp4 part 1')).toBe(true))
+    sending.get('long talk.mp4 part 1')!.fail(new TypeError('Failed to fetch'))
+    await vi.waitFor(() => expect(states()).toEqual({ 'long talk.mp4': 'failed' }))
+    expect(parts.deleted).toEqual(parts.made)
+    queue.retry(queue.items[0]!.id)
+    for (const part of [1, 2]) {
+      await vi.waitFor(() => expect(sending.has(`long talk.mp4 part ${part}`)).toBe(true))
+      sending.get(`long talk.mp4 part ${part}`)!.done()
+    }
+    await vi.waitFor(() => expect(states()).toEqual({ 'long talk.mp4': 'done' }))
+    expect(saved.map((one) => one.storageIds)).toEqual([['stored/long talk.mp4 part 1', 'stored/long talk.mp4 part 2']])
+  })
 })

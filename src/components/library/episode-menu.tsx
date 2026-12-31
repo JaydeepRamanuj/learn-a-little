@@ -1,10 +1,11 @@
 'use client'
 
-import { CircleX, Download, Ellipsis, Info, Pencil, Tags, Trash2 } from 'lucide-react'
+import { CircleX, Download, Ellipsis, ImageMinus, ImagePlus, Info, Pencil, Tags, Trash2 } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { FormMessage } from '@/components/form-message'
 import { DeleteDialog } from '@/components/library/delete-dialog'
+import { usePictureChoice } from '@/components/library/picture'
 import { OriginDialog } from '@/components/library/origin-dialog'
 import { DownloadDialog, useDownload } from '@/components/offline/download'
 import { useDevice } from '@/components/offline/on-device'
@@ -19,7 +20,7 @@ import { useSave } from '@/hooks/use-save'
 import { deleteEpisode, renameEpisode } from '@/server/episodes'
 import type { EpisodeSummary } from '@/server/library'
 
-type Episode = Pick<EpisodeSummary, 'id' | 'title' | 'origin' | 'tags' | 'bytes'>
+type Episode = Pick<EpisodeSummary, 'id' | 'title' | 'origin' | 'tags' | 'bytes' | 'posterUrl'>
 interface DialogProps {
   episode: Episode
   open: boolean
@@ -43,7 +44,7 @@ export function EpisodeMenu({
   alone: boolean
   /** Someone who was invited can only download it. */
   mayChange: boolean
-  /** People who were invited may have notes in it. */
+  /** Others keep notes in it. */
   othersToo: boolean
 }) {
   const { downloads } = useDevice()
@@ -51,6 +52,7 @@ export function EpisodeMenu({
   const [dialog, setDialog] = useState<'download' | 'rename' | 'tags' | 'origin' | 'delete'>()
   const button = useRef<HTMLButtonElement>(null)
   const { edit } = useTagFilter()
+  const picture = usePictureChoice('episode', episode.id)
   const propsFor = (name: typeof dialog): Omit<DialogProps, 'returnFocusTo'> => ({
     episode,
     open: dialog === name,
@@ -105,6 +107,16 @@ export function EpisodeMenu({
                 <Tags />
                 Tags
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={picture.choose} disabled={picture.busy}>
+                <ImagePlus />
+                Change picture
+              </DropdownMenuItem>
+              {episode.posterUrl && (
+                <DropdownMenuItem onClick={picture.remove} disabled={picture.busy}>
+                  <ImageMinus />
+                  Remove picture
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => setDialog('origin')}>
                 <Info />
                 Where this came from
@@ -120,6 +132,7 @@ export function EpisodeMenu({
       <DownloadDialog {...propsFor('download')} episode={{ ...about(episode), series }} returnFocusTo={button} />
       {mayChange && (
         <>
+          {picture.input}
           <RenameDialog {...propsFor('rename')} returnFocusTo={button} />
           <TagPicker
             episode={episode}
@@ -145,7 +158,7 @@ export function EpisodeMenu({
             }}
           >
             Its file, its materials, your progress, your notes and where it came from are deleted too.
-            {othersToo && ' So are the notes of the people you invited.'} This can&apos;t be undone.
+            {othersToo && ' So are the notes and unclear moments that others keep in it.'} This can&apos;t be undone.
           </DeleteDialog>
         </>
       )}
@@ -185,8 +198,8 @@ function RenameDialog({ episode, open, onOpenChange, returnFocusTo }: DialogProp
             </Field>
             <DialogFooter>
               <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={pending}>
-                {pending ? 'Saving…' : 'Save'}
+              <Button type="submit" pending={pending}>
+                Save
               </Button>
             </DialogFooter>
           </FieldGroup>

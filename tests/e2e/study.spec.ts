@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { makeVideo } from '../helpers/media'
-import { test } from './library-person'
-import { button, isPlaying, reaches, seconds } from './watching'
+import { seriesAction, test } from './library-person'
+import { button, isPlaying, noteBox, reaches, seconds } from './watching'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
@@ -17,7 +17,7 @@ test.afterAll(() => rmSync(folder, { recursive: true, force: true }))
 test('an episode is studied without another app: watched, written about, found again and taken out', async ({
   page,
   person,
-}) => {
+}, info) => {
   test.setTimeout(60_000)
   expect(person.id).toBeTruthy()
   const problems: string[] = []
@@ -37,11 +37,15 @@ test('an episode is studied without another app: watched, written about, found a
 
   await isPlaying(page)
   await reaches(page, 2)
-  await page.getByRole('textbox', { name: 'New note' }).fill('A tool has a **name** and a schema')
+  await (await noteBox(page, info)).fill('A tool has a **name** and a schema')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await button(page, 'Save frame to notes').click()
   await expect(page.getByRole('tabpanel', { name: 'Notes' }).getByRole('listitem')).toHaveCount(2)
+  // Nothing to say about the picture.
+  await expect(page.getByRole('textbox', { name: /^Note at/ })).toBeFocused()
+  await page.keyboard.press('Escape')
   await button(page, "Didn't get this").click()
+  await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('tab', { name: /Unclear/ })).toContainText('1')
   await button(page, 'Pause').click()
 
@@ -58,7 +62,7 @@ test('an episode is studied without another app: watched, written about, found a
 
   await page.getByRole('link', { name: 'Building AI agents' }).click()
   const saving = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Export notes' }).click()
+  await seriesAction(page, 'Export notes')
   const text = readFileSync(await (await saving).path(), 'utf8')
   for (const part of [
     '# Building AI agents',

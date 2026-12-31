@@ -6,6 +6,7 @@ import { answerFrom } from '@/lib/gemini/answer'
 import { asQuestion, embed } from '@/lib/gemini/embed'
 import { askOnce, GeminiProblem } from '@/lib/gemini/request'
 import { createClient } from '@/lib/supabase/server'
+import { isAppOwner, mayAsk } from './person'
 import { no, TRY_AGAIN, type Result } from './result'
 
 const PIECES = 8
@@ -16,6 +17,8 @@ const PIECES = 8
 const TOO_FAR = 0.6
 /** Someone is waiting for it. */
 const PATIENCE = 40_000
+
+export const NOT_SWITCHED_ON = 'Asking isn’t switched on for you. The admin can do that.'
 
 const NOTHING: Answer = { text: '', moments: [] }
 
@@ -28,6 +31,8 @@ export const questionInput = z.object({
 export async function askSeries({ seriesId, question }: z.infer<typeof questionInput>): Promise<Result<Answer>> {
   const key = env().GEMINI_API_KEY
   if (!key) return no('Asking needs a Gemini key. It isn’t set yet.')
+  // It runs on the admin's key (D144).
+  if (!(await mayAsk())) return no(NOT_SWITCHED_ON)
   try {
     const supabase = await createClient()
     // Before Google is asked: a question costs some of the owner's free limit.
@@ -77,13 +82,15 @@ export async function askSeries({ seriesId, question }: z.infer<typeof questionI
   }
 }
 
-/** What the tab needs to know before someone asks. */
-export async function askable(seriesId: string): Promise<Askable> {
+/** What the tab needs to know before someone asks. Null when they may not ask, so there is no tab. */
+export async function askable(seriesId: string): Promise<Askable | null> {
+  if (!(await mayAsk())) return null
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('episodes')
-    .select('transcript_segments (id), transcript_chunks (id)')
+    .select('id, transcript_segments (id), transcript_chunks (id)')
     .eq('series_id', seriesId)
+    .order('position')
     .limit(1, { referencedTable: 'transcript_segments' })
     .limit(1, { referencedTable: 'transcript_chunks' })
   if (error) throw error
@@ -92,5 +99,9 @@ export async function askable(seriesId: string): Promise<Askable> {
     episodes: data.length,
     transcribed: data.filter((episode) => episode.transcript_segments.length).length,
     ready: data.filter((episode) => episode.transcript_chunks.length).length,
+    unready: data
+      .filter((episode) => episode.transcript_segments.length && !episode.transcript_chunks.length)
+      .map(({ id }) => id),
+    runsApp: await isAppOwner(),
   }
 }

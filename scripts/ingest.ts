@@ -1,13 +1,12 @@
 // pnpm ingest <folder> --series <slug> [--create "<title>"] [--dry-run]
 // Adds a folder of downloads to a series. Shrinks and splits what is too large to store. Safe to run again.
 // For the person who uses it: docs/guides/ingest.md
-import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { env } from '@/lib/env'
-import { freeSlug, slugFrom } from '@/lib/library/slug'
+import { findByAddress, newSlug } from '@/lib/library/slug'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { missingPrograms } from './ingest/ffmpeg'
 import { table } from './ingest/plan'
@@ -84,23 +83,30 @@ async function findSeries(admin: Admin, ownerId: string, args: ReturnType<typeof
     .eq('owner_id', ownerId)
     .order('position')
   if (error) throw new Stop(`Couldn't read your series: ${error.message}`)
-  const found = all.find((one) => (slug ? one.slug === slug : one.title === title))
+  const { found, several } = slug ? findByAddress(all, slug) : { found: all.find((one) => one.title === title) }
   if (found) return found
+  if (several) throw new Stop(`"${slug}" could be any of these: ${several.join(', ')}. Give the whole address.`)
   const taken = all.map((one) => one.slug)
   if (!title)
     throw new Stop(
       `You have no series "${slug}". ${taken.length ? `Yours are: ${taken.join(', ')}` : 'You have none yet'}.\n` +
         'To make it, add --create "<title>".',
     )
-  const made = { title, slug: slug ?? freeSlug(slugFrom(title, randomUUID().slice(0, 8)), taken) }
-  if (dryRun) return { ...made, id: null }
-  const { data, error: problem } = await admin
-    .from('series')
-    .insert({ ...made, owner_id: ownerId })
-    .select('id, slug, title')
-    .single()
-  if (problem) throw new Stop(`The series wasn't made: ${problem.message}`)
-  return data
+  // Addresses are unique across everyone, so a new one gets an ending, as in the app.
+  if (dryRun) return { title, slug: newSlug(slug ?? title), id: null }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data, error: problem } = await admin
+      .from('series')
+      .insert({ title, slug: newSlug(slug ?? title), owner_id: ownerId })
+      .select('id, slug, title')
+      .single()
+    if (data) {
+      console.log(`Made the series "${data.title}". Its address is ${data.slug}: use that next time.`)
+      return data
+    }
+    if (problem.code !== '23505') throw new Stop(`The series wasn't made: ${problem.message}`)
+  }
+  throw new Stop("The series wasn't made. Run the same command again.")
 }
 
 async function main() {
