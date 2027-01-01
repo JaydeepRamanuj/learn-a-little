@@ -22,7 +22,7 @@ The pictures show made-up sample data.
 - **Ask** a series a question and get an answer with the moments it comes from.
 - **Without a connection:** download an episode, and write notes on the train.
 - **Share** a series by username or with everyone, and find others' in Discover. Whoever watches keeps notes of their own and sees nothing else.
-- **Add** videos of any size in the app: one too large is made smaller in the browser and sent in parts that play as one. Add subtitles, or have the words written down.
+- **Add** videos of any size in the app: one over 100 MB is sent in parts that play as one: up to 300 MB it is split in the browser without losing quality, and a larger one can be made smaller there. Add subtitles, or have the words written down.
 - **Install** it on a phone or a laptop, like an app.
 
 It is built to run on free plans: Next.js on Vercel, Supabase for the data and sign-in, Cloudinary for the files, and Gemini, which is optional, for transcripts and answers.

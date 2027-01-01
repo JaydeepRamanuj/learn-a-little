@@ -19,7 +19,9 @@ The container has only Chromium. Safari and phones stay unproven. **Go** if 1 an
 
 ## Large videos (session 21, if go)
 
-- A file over the limit is no longer refused with a command. The app offers to make it smaller and says it takes a while and the tab has to stay open.
+- A file over the limit is no longer refused with a command.
+- Up to three times the limit (300 MB), it is split as it is and sent, without asking (D202): a `Conversion` per part that only copies (`copy: { mode: 'forced' }`), cut at key frames, each part under the limit. Only 8-bit H.264 with AAC.
+- A larger file, or one that can't be split like that: the app offers to make it smaller and says it loses some quality, takes a while and the tab has to stay open.
 - Nearly the script's rules: at most 720 lines, never enlarged, sound AAC 96 kbit/s. Browsers can't encode at a constant quality, so the picture gets a fixed 1.5 Mbit/s (D149). Parts are planned from that rate: about 7½ minutes each under 100 MB. A file that fits whole stays one part. Conversion runs in a worker.
 - Each part is its own conversion (`trim`) into a file in the origin private file system (`fastStart: 'reserve'`), which is sent from there and then deleted. Never into memory. (In a private window Chromium keeps that file system in memory, so memory there grows by what is written.)
 - Before starting, check what would be left out (`discardedTracks`, D150). No picture or no sound that the original has: refuse with the laptop command. Load the AAC extension only when the browser has no AAC encoder.

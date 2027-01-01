@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { heightFor, planParts, shorterPart } from '@/lib/uploads/plan'
+import { canKeep, heightFor, planCuts, planParts, shorterPart } from '@/lib/uploads/plan'
 
 const MB = 1_000_000
 const lengths = (parts: { start: number; end: number }[]) => parts.map(({ start, end }) => end - start)
@@ -44,4 +44,52 @@ test('the picture is at most 720 lines high, never enlarged, and an even number 
   expect(heightFor(720)).toBe(720)
   expect(heightFor(481)).toBe(480)
   expect(heightFor(360)).toBe(360)
+})
+
+/** Ten second stretches that each begin at a key frame. */
+const stretches = (...bytes: number[]) => bytes.map((size, index) => ({ start: index * 10, bytes: size * MB }))
+
+test('a video split as it is is cut only at key frames, into as few parts as fit', () => {
+  const parts = planCuts(stretches(30, 30, 30, 30, 30, 30), 60, 100 * MB)
+  expect(parts).toEqual([
+    { start: 0, end: 30 },
+    { start: 30, end: 60 },
+  ])
+})
+
+test('those parts are about equal in size, not one full and one nearly empty', () => {
+  expect(planCuts(stretches(...Array<number>(12).fill(10)), 120, 100 * MB)).toEqual([
+    { start: 0, end: 60 },
+    { start: 60, end: 120 },
+  ])
+})
+
+test('sizes decide where to cut, not time', () => {
+  expect(planCuts(stretches(90, 10, 10, 90), 40, 100 * MB)).toEqual([
+    { start: 0, end: 10 },
+    { start: 10, end: 30 },
+    { start: 30, end: 40 },
+  ])
+})
+
+test('no part is planned within 5 % of the limit, for what a file holds besides', () => {
+  expect(planCuts(stretches(48, 48), 20, 100 * MB)).toHaveLength(2)
+  expect(planCuts(stretches(47, 47), 20, 100 * MB)).toHaveLength(1)
+})
+
+test('a video whose key frames are too far apart can’t be split as it is', () => {
+  expect(planCuts(stretches(20, 120, 20), 30, 100 * MB)).toBeNull()
+})
+
+test('only what every browser plays is kept as it is', () => {
+  expect(canKeep({ video: 'avc1.64001f', audio: 'mp4a.40.2' })).toBe(true)
+  expect(canKeep({ audio: 'mp4a.40.2' })).toBe(true)
+  expect(canKeep({ video: 'avc1.42e01e' })).toBe(true)
+  // HEVC, 10-bit H.264, AC-3 and PCM.
+  expect(canKeep({ video: 'hvc1.1.6.L93.B0', audio: 'mp4a.40.2' })).toBe(false)
+  expect(canKeep({ video: 'avc1.6e0028', audio: 'mp4a.40.2' })).toBe(false)
+  expect(canKeep({ video: 'avc1.64001f', audio: 'ac-3' })).toBe(false)
+  expect(canKeep({ audio: 'pcm-s16' })).toBe(false)
+  // A codec nobody could name.
+  expect(canKeep({ video: null })).toBe(false)
 })

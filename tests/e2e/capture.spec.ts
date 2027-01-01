@@ -555,6 +555,9 @@ test('everything about notes fits the screen and a thumb, whatever is written', 
   const fits = async (shown: Locator) => {
     // Until React takes the page over, a phone has the laptop's note box (`usePhone` is false on the server).
     await takenOver(page)
+    // The phone's layout comes in the drawing after that one. Its note box is in a sheet, not on the page.
+    if (test.info().project.name === 'phone')
+      await expect(page.getByRole('main').getByRole('textbox', { name: 'New note' })).toHaveCount(0)
     // A tab that was left is still there for a moment, and would go away in the middle of measuring.
     await expect(shown).toBeVisible()
     await expect.poll(() => page.getByRole('tabpanel').count()).toBeLessThanOrEqual(1)

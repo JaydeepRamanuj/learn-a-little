@@ -14,7 +14,7 @@ import { Progress } from '@/components/ui/progress'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSave } from '@/hooks/use-save'
 import { ACCEPT, mediaKindOf } from '@/lib/uploads/files'
-import type { CannotShrinkReason } from '@/lib/uploads/plan'
+import { SPLIT_UP_TO, type CannotShrinkReason } from '@/lib/uploads/plan'
 import type { QueueItem, TargetSeries, UploadQueue } from '@/lib/uploads/queue'
 import { formatCredits, formatMegabytes } from '@/lib/uploads/size'
 import { cn } from '@/lib/utils'
@@ -115,7 +115,7 @@ export function AddEpisodesDialog({
             Choose videos or audio
             <span className="text-sm font-normal text-muted-foreground">
               {ready
-                ? `Or drop them here. Over ${formatMegabytes(mediaLimit)}, they can be made smaller here`
+                ? `Or drop them here. Over ${formatMegabytes(mediaLimit)}, they are added in parts`
                 : 'Choose a series first'}
             </span>
           </Button>
@@ -160,7 +160,7 @@ export function AddEpisodesDialog({
           {queue.busy && (
             <p className="mr-auto self-center text-sm text-muted-foreground">
               {items.some((item) => item.status === 'shrinking')
-                ? 'You can close this and look around. Keep this tab open until it is done: making a file smaller happens here, in this tab.'
+                ? 'You can close this and look around. Keep this tab open until it is done: a large file is made into parts here, in this tab.'
                 : 'You can close this and look around. Keep the app open until it is done.'}
             </p>
           )}
@@ -224,9 +224,13 @@ function NewSeries({ onMade }: { onMade: (series: TargetSeries) => void }) {
   )
 }
 
-/** Why this browser couldn't make a file smaller. */
+/** Why this browser couldn't split a file or make it smaller. */
 function cannotSay(reason: CannotShrinkReason | undefined, what: string) {
   switch (reason) {
+    case 'needs-converting':
+      return `This ${what} can’t be split as it is: it has to be converted to play everywhere.`
+    case 'cannot-cut':
+      return `This ${what} can’t be cut into small enough parts as it is.`
     case 'unreadable':
       return `This browser can’t read this ${what}.`
     case 'would-lose-picture':
@@ -328,7 +332,7 @@ function QueueRow({
         <>
           <p className="mt-1 text-sm text-muted-foreground">
             {step
-              ? `${step.doing === 'making' ? 'Making' : 'Sending'} part ${step.part} of ${step.parts}`
+              ? `${step.doing === 'sending' ? 'Sending' : item.splitting ? 'Splitting off' : 'Making'} part ${step.part} of ${step.parts}`
               : 'Starting…'}
           </p>
           <Progress value={item.progress * 100} aria-label={`${item.name}, done`} className="mt-1" />
@@ -337,8 +341,9 @@ function QueueRow({
       {status === 'large' && (
         <div className="mt-1 flex flex-col items-start gap-2">
           <p className="text-sm text-muted-foreground">
-            Over {formatMegabytes(mediaLimit)}. It can be made smaller here, in parts. That takes a while, about a third
-            of its length on a fast computer, and this tab has to stay open until it is done.
+            {item.cannot ? cannotSay(item.cannot, what) : `Over ${formatMegabytes(mediaLimit * SPLIT_UP_TO)}.`} It can
+            be made smaller here, in parts. That loses some quality and takes a while, about a third of its length on a
+            fast computer, and this tab has to stay open until it is done.
           </p>
           <Button
             variant="outline"
