@@ -1,9 +1,9 @@
 import type { MediaKind } from './files'
 import type { CannotShrinkReason } from './plan'
 
-/** What the page tells the worker that makes files smaller. */
+/** What the page tells the worker that makes large files into parts. */
 export type FromPage =
-  | { type: 'start'; file: File; limit: number; folder: string }
+  | { type: 'start'; file: File; limit: number; folder: string; copy: boolean }
   /** The part was sent and deleted: make the next. */
   | { type: 'next' }
 

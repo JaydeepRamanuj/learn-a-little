@@ -1,12 +1,13 @@
 /// <reference lib="webworker" />
-// Makes a video or recording that is too large into smaller parts that fit, one at a time (D149, D150). Each part is its
-// own conversion, written to the origin private file system, never held in memory. The page reads the part from there,
-// sends it, deletes it, and then asks for the next.
+// Makes a video or recording that is too large into parts that fit, one at a time: split as it is, with nothing encoded
+// anew (D184), or made smaller (D149, D150). Each part is its own conversion, written to the origin private file system,
+// never held in memory. The page reads the part from there, sends it, deletes it, and then asks for the next.
 import {
   ALL_FORMATS,
   BlobSource,
   canEncodeAudio,
   Conversion,
+  EncodedPacketSink,
   Input,
   Mp4OutputFormat,
   Output,
@@ -17,7 +18,9 @@ import {
 } from 'mediabunny'
 import {
   AUDIO_BITS_PER_SECOND,
+  canKeep,
   heightFor,
+  planCuts,
   planParts,
   shorterPart,
   splitEvenly,
@@ -34,7 +37,7 @@ const tell = (message: FromWorker) => self.postMessage(message)
 let asked: () => void = () => {}
 self.onmessage = ({ data }: MessageEvent<FromPage>) => {
   if (data.type === 'start')
-    void shrink(data.file, data.limit, data.folder).catch((error: unknown) =>
+    void makeParts(data).catch((error: unknown) =>
       error instanceof Refused
         ? tell({ type: 'cannot', reason: error.reason })
         : tell({ type: 'failed', message: error instanceof Error ? error.message : String(error) }),
@@ -78,24 +81,64 @@ const audioFor = (audio: InputAudioTrack) => ({
   ...(![44_100, 48_000].includes(audio.sampleRate) && { sampleRate: 48_000 }),
 })
 
-async function shrink(file: File, limit: number, folderName: string) {
+/** The file from one key frame to the next, with what each such stretch weighs, sound included. */
+async function stretchesOf(video: InputVideoTrack | null, audio: InputAudioTrack | null) {
+  const stretches: { start: number; bytes: number }[] = []
+  if (video)
+    for await (const packet of new EncodedPacketSink(video).packets(undefined, undefined, { metadataOnly: true })) {
+      if (packet.type === 'key' || !stretches.length) stretches.push({ start: packet.timestamp, bytes: 0 })
+      stretches.at(-1)!.bytes += packet.byteLength
+    }
+  if (audio) {
+    let at = 0
+    for await (const packet of new EncodedPacketSink(audio).packets(undefined, undefined, { metadataOnly: true })) {
+      // A recording can be cut before any of its packets.
+      if (!video) stretches.push({ start: packet.timestamp, bytes: packet.byteLength })
+      else {
+        while (at + 1 < stretches.length && stretches[at + 1]!.start <= packet.timestamp) at++
+        stretches[at]!.bytes += packet.byteLength
+      }
+    }
+  }
+  if (stretches[0]) stretches[0].start = 0
+  return stretches
+}
+
+/** Where to cut a file that is split as it is. Refuses what wouldn't play everywhere, or can't be cut small enough. */
+async function cutsFor(
+  { video, audio, seconds }: Awaited<ReturnType<typeof tracksOf>>,
+  limit: number,
+): Promise<Span[]> {
+  const codecs = {
+    video: video ? await video.getCodecParameterString() : undefined,
+    audio: audio ? await audio.getCodecParameterString() : undefined,
+  }
+  if (!canKeep(codecs)) throw new Refused('needs-converting')
+  const spans = planCuts(await stretchesOf(video, audio), seconds, limit)
+  if (!spans) throw new Refused('cannot-cut')
+  return spans
+}
+
+async function makeParts({ file, limit, folder: folderName, copy }: Extract<FromPage, { type: 'start' }>) {
   // Only workers have this, and Safari only since 15.2.
   if (!('createSyncAccessHandle' in FileSystemFileHandle.prototype)) throw new Refused('no-browser')
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS })
-  const { video, audio, seconds } = await tracksOf(input)
+  const tracks = await tracksOf(input)
+  const { video, audio, seconds } = tracks
   // Chromium on Linux, and others, have no AAC encoder of their own. This one is about 1 MB.
-  if (audio && !(await canEncodeAudio('aac'))) (await import('@mediabunny/aac-encoder')).registerAacEncoder()
+  if (!copy && audio && !(await canEncodeAudio('aac'))) (await import('@mediabunny/aac-encoder')).registerAacEncoder()
 
   const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle(folderName, { create: true })
   const ending = video ? 'mp4' : 'm4a'
-  let spans = planParts(seconds, limit, { video: !!video })
+  let spans = copy ? await cutsFor(tracks, limit) : planParts(seconds, limit, { video: !!video })
   for (let index = 0; index < spans.length; index++) {
     const span = spans[index]!
     const name = `part-${index + 1}.${ending}`
-    const bytes = await makePart(input, { video, audio }, span, folder, name, (made) =>
+    const bytes = await makePart(input, { video, audio }, span, folder, name, copy, (made) =>
       tell({ type: 'progress', part: index + 1, parts: spans.length, made }),
     )
     if (bytes > limit) {
+      if (copy) throw new Refused('cannot-cut')
       // Encoders keep to a rate only roughly. Made again shorter, and the rest planned anew.
       await folder.removeEntry(name)
       spans = [
@@ -127,6 +170,7 @@ async function makePart(
   span: Span,
   folder: FileSystemDirectoryHandle,
   name: string,
+  copy: boolean,
   onProgress: (made: number) => void,
 ) {
   const handle = await folder.getFileHandle(name, { create: true })
@@ -145,22 +189,27 @@ async function makePart(
       output,
       tracks: 'primary',
       trim: span,
-      video: video
-        ? {
-            ...sizeFor(video),
-            fit: 'fill',
-            codec: 'avc',
-            quality: new Quality({ bitrate: VIDEO_BITS_PER_SECOND }),
-            forceTranscode: true,
-          }
-        : undefined,
-      audio: audio ? audioFor(audio) : undefined,
+      // Without `forced`, a track that can't be copied would be encoded anew without a word.
+      ...(copy
+        ? { copy: { mode: 'forced' as const } }
+        : {
+            video: video
+              ? {
+                  ...sizeFor(video),
+                  fit: 'fill' as const,
+                  codec: 'avc' as const,
+                  quality: new Quality({ bitrate: VIDEO_BITS_PER_SECOND }),
+                  forceTranscode: true,
+                }
+              : undefined,
+            audio: audio ? audioFor(audio) : undefined,
+          }),
       showWarnings: false,
     })
     // Mediabunny leaves out a track it can't read or encode, and succeeds all the same (D150).
     for (const { track } of conversion.discardedTracks) {
-      if (track.id === video?.id) throw new Refused('would-lose-picture')
-      if (track.id === audio?.id) throw new Refused('would-lose-sound')
+      if (track.id === video?.id) throw new Refused(copy ? 'needs-converting' : 'would-lose-picture')
+      if (track.id === audio?.id) throw new Refused(copy ? 'needs-converting' : 'would-lose-sound')
     }
     if (!conversion.isValid) throw new Refused('unreadable')
     conversion.onProgress = (made) => onProgress(made)

@@ -12,12 +12,24 @@ import { isPlaying, reaches } from './watching'
 // An episode opened at a time starts there by itself.
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
+/** Over three times the limit, so that it is not split as it is. */
+const VERY_LARGE = MEDIA_BYTES * 3 + 1_000_000
+
 let folder: string
 let long: string
+let medium: string
 test.beforeAll(() => {
   folder = mkdtempSync(join(tmpdir(), 'large-'))
   // Two and a half minutes. Made smaller at the server's lowered limit, that is three parts of 50 seconds.
-  long = pad(makeVideo(folder, { name: 'long talk.mp4', seconds: 150 }), MEDIA_BYTES + 1_000_000)
+  long = pad(makeVideo(folder, { name: 'long talk.mp4', seconds: 150 }), VERY_LARGE)
+  // A minute at a steady 3 Mbit/s: about 23 MB of real picture, between the limit and three times it.
+  medium = join(folder, 'medium talk.mov')
+  execFileSync('ffmpeg', [
+    ...['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=60'],
+    ...['-f', 'lavfi', '-i', 'sine=frequency=440:duration=60', '-c:v', 'libx264', '-preset', 'ultrafast'],
+    ...['-b:v', '3M', '-minrate', '3M', '-maxrate', '3M', '-bufsize', '1M', '-x264-params', 'nal-hrd=cbr'],
+    ...['-g', '50', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', medium],
+  ])
 })
 test.afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
@@ -69,7 +81,48 @@ const leftInBrowser = (page: Page) =>
     return names
   })
 
-test('a video over the limit is made smaller here and becomes one episode that plays past every join', async ({
+/** A fingerprint of every picture in a video, in order. */
+const picturesOf = (path: string) =>
+  execFileSync('ffmpeg', ['-v', 'error', '-i', path, '-map', '0:v', '-f', 'framemd5', '-'], { maxBuffer: 1e8 })
+    .toString()
+    .split('\n')
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split(',').at(-1)!.trim())
+
+test('a video up to three times the limit is split as it is, unasked, and plays past the join', async ({
+  page,
+  person,
+}) => {
+  test.setTimeout(120_000)
+  const problems: string[] = []
+  page.on('pageerror', (error) => problems.push(error.message))
+  const dialog = await openAdd(page, person)
+  await choose(page, medium)
+  const row = dialog.getByRole('listitem', { name: 'medium talk.mov' })
+  await expect(row).toContainText('Added', { timeout: 60_000 })
+
+  const parts = await partsOf(person)
+  expect(parts).toHaveLength(2)
+  for (const part of parts) {
+    expect(part.bytes).toBeLessThanOrEqual(MEDIA_BYTES)
+    // The picture keeps its size.
+    expect(streamsOf(part.storage_id)).toEqual([{ codec_name: 'h264', height: 360 }, { codec_name: 'aac' }])
+  }
+  // Nothing was encoded anew: every picture is the one that was there, none lost and none twice.
+  const stored = parts.flatMap((part) => picturesOf(join('.local-storage', part.storage_id.split('/')[1]!)))
+  expect(stored).toEqual(picturesOf(medium))
+  expect(await leftInBrowser(page)).toEqual([])
+  await dialog.getByRole('button', { name: 'Close' }).last().click()
+
+  const { data: episode } = await admin.from('episodes').select('id').eq('owner_id', person.id).single()
+  const join_ = parts[1]!.start_seconds
+  await page.goto(`/watch/${episode!.id}?t=${Math.floor(join_ - 2)}`)
+  await isPlaying(page)
+  await reaches(page, join_ + 1.5)
+  expect(problems).toEqual([])
+})
+
+test('a video over three times the limit is made smaller here and becomes one episode that plays past every join', async ({
   page,
   person,
 }) => {
@@ -79,7 +132,7 @@ test('a video over the limit is made smaller here and becomes one episode that p
   const dialog = await openAdd(page, person)
   await choose(page, long)
   const row = dialog.getByRole('listitem', { name: 'long talk.mp4' })
-  await expect(row).toContainText('16 MB')
+  await expect(row).toContainText('46 MB')
   await expect(row).toContainText('It can be made smaller here')
   // Nothing happens before it is asked for.
   expect(must(await admin.from('storage_deletions').select('storage_id').eq('owner_id', person.id))).toEqual([])
@@ -144,7 +197,6 @@ test('a file this browser can’t read is refused with the laptop command, befor
   const dialog = await openAdd(page, person)
   await choose(page, broken)
   const row = dialog.getByRole('listitem', { name: 'broken.mp4' })
-  await row.getByRole('button', { name: 'Make it smaller' }).click()
   await expect(row).toContainText('This browser can’t read this video')
   await expect(row).toContainText(/pnpm ingest \.\/downloads --series s-/)
   expect(must(await admin.from('storage_deletions').select('storage_id').eq('owner_id', person.id))).toEqual([])
@@ -161,6 +213,10 @@ test('a video whose sound this browser can’t read is refused, not made silent'
   const dialog = await openAdd(page, person)
   await choose(page, path)
   const row = dialog.getByRole('listitem', { name: 'cinema sound.mp4' })
+  await expect(row).toContainText('This video can’t be split as it is')
+  // No part of it was sent. Its picture may have been, and is deleted a day later.
+  const sent = must(await admin.from('storage_deletions').select('storage_id').eq('owner_id', person.id))
+  expect(sent.filter(({ storage_id }) => !storage_id.endsWith('.jpg'))).toEqual([])
   await row.getByRole('button', { name: 'Make it smaller' }).click()
   await expect(row).toContainText('This browser can’t make the sound of this video smaller. It would be left out.')
   await expect(row).toContainText(/pnpm ingest/)
@@ -170,7 +226,7 @@ test('a video whose sound this browser can’t read is refused, not made silent'
 test.describe('with the app kept on the device', () => {
   test.use({ serviceWorkers: 'allow' })
 
-  test('the browser still starts making a file smaller', async ({ page, person }) => {
+  test('the browser still starts making a file into parts', async ({ page, person }) => {
     // The worker's first file reads its settings from its own address, which a kept copy would lose.
     await page.evaluate(async () => void (await navigator.serviceWorker.ready))
     await page.reload()
@@ -181,7 +237,6 @@ test.describe('with the app kept on the device', () => {
     const dialog = await openAdd(page, person)
     await choose(page, broken)
     const row = dialog.getByRole('listitem', { name: 'kept.mp4' })
-    await row.getByRole('button', { name: 'Make it smaller' }).click()
     // Only the worker can tell.
     await expect(row).toContainText('This browser can’t read this video')
   })

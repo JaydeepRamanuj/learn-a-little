@@ -1,6 +1,6 @@
 import { LIMITS } from '@/lib/storage/types'
 import { byName, mediaKindOf, titleFrom, type MediaKind } from './files'
-import { CannotShrink, type CannotShrinkReason } from './plan'
+import { CannotShrink, SPLIT_UP_TO, type CannotShrinkReason } from './plan'
 import { NotSaved, UploadRefused } from './send'
 
 export interface TargetSeries {
@@ -14,15 +14,18 @@ export interface QueueItem {
   bytes: number
   series: TargetSeries
   /**
-   * `large` is over the limit, and waits until someone asks for it to be made smaller; `shrinking` is being made smaller
-   * and sent in parts. `too-large` and `refused` were never sent. `failed` can be tried again.
+   * `large` waits until someone asks for it to be made smaller: it is over three times the limit, or couldn't be split
+   * as it is. `shrinking` is being made into parts, split or smaller, and sent. `too-large` and `refused` were never
+   * saved. `failed` can be tried again.
    */
   status: 'waiting' | 'sending' | 'shrinking' | 'saving' | 'done' | 'failed' | 'large' | 'too-large' | 'refused'
-  /** From 0 to 1. For a file made smaller, of the whole file. */
+  /** From 0 to 1. For a file sent in parts, of the whole file. */
   progress: number
-  /** Which part of a file made smaller is being made or sent. */
+  /** True while the file is split as it is, without losing quality. */
+  splitting?: boolean
+  /** Which part is being made or sent. */
   step?: { doing: 'making' | 'sending'; part: number; parts: number }
-  /** Why this browser couldn't make it smaller. */
+  /** Why this browser couldn't split it or make it smaller. */
   cannot?: CannotShrinkReason
   message?: string
 }
@@ -30,7 +33,7 @@ export interface SaveInput {
   seriesId: string
   title: string
   kind: MediaKind
-  /** The parts, in order. One, unless the file was made smaller in parts. */
+  /** The parts, in order. One, unless the file was too large to send as it is. */
   storageIds: string[]
   posterStorageId?: string
   /** The episode this one should stand in front of. */
@@ -43,7 +46,7 @@ export interface ShrinkProgress {
   /** From 0 to 1. */
   made: number
 }
-/** A part of a file made smaller, ready to be sent. */
+/** A part of a file that was too large, ready to be sent. */
 export interface ShrunkPart {
   file: Blob
   kind: MediaKind
@@ -64,12 +67,13 @@ export interface QueueSteps {
   /** Takes and sends a picture of a video. Gives its storage id. */
   picture(file: File, signal: AbortSignal): Promise<string | undefined>
   /**
-   * Makes a file that is too large into parts that fit, one at a time. A part is deleted when the next one is asked for,
-   * and when the queue stops early. Throws `CannotShrink` before making anything when this browser can't.
+   * Makes a file that is too large into parts that fit, one at a time: with `copy` split as it is, otherwise made
+   * smaller. A part is deleted when the next one is asked for, and when the queue stops early. Throws `CannotShrink` when
+   * this browser can't.
    */
   shrink(
     file: File,
-    options: { limit: number; signal: AbortSignal; onProgress: (progress: ShrinkProgress) => void },
+    options: { limit: number; copy: boolean; signal: AbortSignal; onProgress: (progress: ShrinkProgress) => void },
   ): AsyncIterable<ShrunkPart>
   /** Gives the id of the new episode. */
   save(input: SaveInput): Promise<string>
@@ -78,14 +82,15 @@ export interface QueueSteps {
 const AT_ONCE = 2
 /** Making a file smaller takes most of what the computer has. */
 const SHRINKING_AT_ONCE = 1
-/** Of the time for one part, about this share is making it, the rest sending it. */
-const MAKING_SHARE = 0.8
+/** Of the time for one part, about this share is making it, the rest sending it. Copying takes seconds. */
+const MAKING_SHARE = { smaller: 0.8, split: 0.05 }
 
 /** What will happen to a file, before anything is done with it. */
-function judge(file: File, limit: number): { as: Work['as']; large: boolean } | 'refused' {
+function judge(file: File, limit: number): Pick<Work, 'as' | 'large' | 'copy'> | 'refused' {
   const as = mediaKindOf(file.name, file.type)
   if (!as) return 'refused'
-  return { as, large: file.size > limit }
+  const large = file.size > limit
+  return { as, large, copy: large && file.size <= limit * SPLIT_UP_TO }
 }
 
 /**
@@ -98,8 +103,10 @@ export const bytesToSend = (files: File[]) =>
 interface Work {
   file: File
   as: { kind: MediaKind; contentType: string }
-  /** Over the limit: made smaller in parts. */
+  /** Over the limit: sent in parts. */
   large: boolean
+  /** The parts are split off as they are. Otherwise they are made smaller. */
+  copy: boolean
   stop?: AbortController
   /** Kept when only saving failed, so that trying again doesn't send the file again. */
   sent?: { storageIds: string[]; kind: MediaKind; posterStorageId?: string }
@@ -145,7 +152,8 @@ export class UploadQueue {
       const verdict = judge(file, this.limit)
       if (verdict === 'refused') return { ...item, status: 'refused', message: "This type of file can't be added." }
       this.work.set(id, { file, ...verdict })
-      return { ...item, status: verdict.large ? 'large' : 'waiting' }
+      const asked = verdict.large && !verdict.copy
+      return { ...item, status: asked ? 'large' : 'waiting', splitting: verdict.copy }
     })
     const all = [...this.items, ...added]
     const seriesIds = [...new Set(all.map((item) => item.series.id))]
@@ -158,7 +166,7 @@ export class UploadQueue {
   /** Starts making a file that is too large smaller. It waits its turn. */
   shrink(id: string) {
     if (this.find(id)?.status !== 'large') return
-    this.change(id, { status: 'waiting' })
+    this.change(id, { status: 'waiting', cannot: undefined })
     this.next()
   }
 
@@ -236,6 +244,12 @@ export class UploadQueue {
     } catch (error) {
       if (signal.aborted) return
       if (error instanceof CannotShrink) {
+        // What can't be split may still be made smaller. That loses quality, so it is asked first.
+        if (work.copy && (error.reason === 'needs-converting' || error.reason === 'cannot-cut')) {
+          work.copy = false
+          this.change(id, { status: 'large', splitting: false, progress: 0, step: undefined, cannot: error.reason })
+          return this.next()
+        }
         this.change(id, { status: 'too-large', progress: 0, step: undefined, cannot: error.reason })
         return this.next()
       }
@@ -264,7 +278,8 @@ export class UploadQueue {
   private async sendSmaller(id: string, work: Work, signal: AbortSignal) {
     const show = (doing: 'making' | 'sending', part: number, parts: number, share: number) => {
       if (signal.aborted) return
-      const done = doing === 'making' ? share * MAKING_SHARE : MAKING_SHARE + share * (1 - MAKING_SHARE)
+      const making = MAKING_SHARE[work.copy ? 'split' : 'smaller']
+      const done = doing === 'making' ? share * making : making + share * (1 - making)
       this.change(id, { step: { doing, part, parts }, progress: (part - 1 + done) / parts })
     }
     const storageIds: string[] = []
@@ -272,6 +287,7 @@ export class UploadQueue {
     let made = work.as.kind
     const parts = this.steps.shrink(work.file, {
       limit: this.limit,
+      copy: work.copy,
       signal,
       onProgress: ({ part, parts: count, made }) => show('making', part, count, made),
     })
