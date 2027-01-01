@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { ExternalLink, Info } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import { CopyButton } from '@/components/copy-button'
@@ -43,6 +44,7 @@ export function OriginDialog({
 
 /** On its own, because it is made anew each time the dialog opens, with what is saved by then. */
 function OriginForm({ episode, alone, onSaved }: { episode: Episode; alone: boolean; onSaved: () => void }) {
+  const t = useT()
   const { save, pending, message } = useSave()
   const { origin } = episode
   const [prompt, setPrompt] = useState(origin.prompt)
@@ -146,7 +148,7 @@ function OriginForm({ episode, alone, onSaved }: { episode: Episode; alone: bool
         <DialogFooter>
           <CopyButton text={prompt} label="Copy prompt" />
           <Button type="submit" pending={pending}>
-            Save
+            {t('Save')}
           </Button>
         </DialogFooter>
       </FieldGroup>
@@ -156,6 +158,7 @@ function OriginForm({ episode, alone, onSaved }: { episode: Episode; alone: bool
 
 /** Opens the dialog from the watch page. */
 export function OriginButton({ episode, alone }: { episode: Episode; alone: boolean }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   return (
@@ -169,6 +172,7 @@ export function OriginButton({ episode, alone }: { episode: Episode; alone: bool
         onClick={() => setOpen(true)}
       >
         <Info />
+        <span aria-hidden="true" className="icon-label" data-label={t('About')} />
       </Button>
       <OriginDialog episode={episode} open={open} onOpenChange={setOpen} returnFocusTo={button} alone={alone} />
     </>

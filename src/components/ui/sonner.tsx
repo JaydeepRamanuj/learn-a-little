@@ -31,8 +31,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast: 'cn-toast',
           title: 'text-sm!',
           // Large enough for a thumb.
-          actionButton: 'h-11! px-3.5! text-sm! font-semibold!',
-          cancelButton: 'h-11! px-3.5! text-sm! font-semibold!',
+          actionButton: 'h-(--control)! px-3.5! text-sm! font-semibold!',
+          cancelButton: 'h-(--control)! px-3.5! text-sm! font-semibold!',
         },
       }}
       {...props}

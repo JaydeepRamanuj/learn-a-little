@@ -6,7 +6,6 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-26: HLS streaming, if the pause between parts is annoying in real use.
 - 2026-12-26: Give a file a new id when someone is removed from a series, so links they saved stop working.
 - 2026-12-26: Supabase CLI's newer, lighter local stack (`experimental.stack`), which the CLI suggests.
-- 2026-12-26: Anek Devanagari beside Anek Latin, so Devanagari titles use the same family. They use the device's own font now.
 - 2026-12-26: Choose a cover picture for a series. The database column exists; covers are drawings now.
 - 2026-12-26: `pnpm ingest` says when storage is nearly full. Only the browser asks now; the script can't know sizes before shrinking.
 - 2026-12-26: Full screen for the video. Neither the spec nor the mockup has it; a phone turned sideways shows the video small.
@@ -33,3 +32,6 @@ Ideas that are **not** being built. Add one line each, with the date. Only the o
 - 2026-12-30: Replace a transcript from the Transcript tab (a new subtitle file, or Transcribe again), and edit single lines.
 - 2026-12-30: Transcribe several pieces at once, or the next piece's sound while one is being listened to.
 - 2026-12-30: Show messages (toasts) inside the browser's own full screen, where they are outside the full-screen element now: "Saved 0:42 to come back to" with Play that again.
+- 2026-12-31: Hindi and Gujarati for the windows only the owner uses, and for browser tab titles.
+- 2026-12-31: A way for one person to set the display options for someone else, and sign-in without typing a password.
+- 2026-12-31: Speak a note instead of typing it.

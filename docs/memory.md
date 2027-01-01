@@ -43,6 +43,9 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 | Converting in Safari, on phones, in Chrome on Windows or macOS, and with a real recording (a phone's HEVC, rotation, variable frame rate, long talks) | not tried. HEVC can't be read by Chromium here, and is refused with the laptop command. Safari has `createSyncAccessHandle` in workers since 15.2 and Mediabunny uses Baseline H.264 there; whether it is fast enough, and whether a phone keeps the tab running with the screen off, is unknown | needs the owner's devices |
 | A real 100 MB part to Cloudinary from a page, and a part that comes out over the limit and is made again shorter | not tried: the browser tests' parts are small, and their picture far simpler than a lesson | after deployment |
 
+| Hindi and Gujarati wording | not read by a native reader | needs one |
+| Captions, reading aloud (which voices a phone has), keeping the screen on | not tried on a real phone; the browser's parts are stood in for in tests | needs the owner's phone |
+
 ## The cloud container (checked 26 December 2026)
 
 - Docker is installed but not running. `scripts/session-setup.sh` starts it.
@@ -171,3 +174,6 @@ What a new session needs to know that the code and specs don't show. Keep it sho
 - 2026-12-31: To try an upgrade locally: put `main`'s migrations in `supabase/migrations` (`git archive origin/main supabase/migrations | tar -x`), `db reset`, load data with `psql`, then `git checkout supabase/migrations` and `supabase migration up`. Rows made by hand need storage ids of the local driver's form (`local/<uuid>.mp4`), each with a pending row in `storage_deletions`, and ids that are real version-4 UUIDs, or pages refuse them as not found. A `git worktree` of `origin/main` with its own `.env.local` runs the old app on the same database.
 - 2026-12-31: A test that ends while a write it started is still running can deadlock with deleting its person in the cleanup ("Database error deleting user"). Wait for what was written, in the database, before the end.
 - 2026-12-31: `pictures.spec.ts` "the owner changes the pictures…" failed once on GitHub with the cover's menu still open 5 seconds after its picture was changed; never here in 78 runs. The test after it in the same file had the same kind of trouble in 22c.
+- 2026-12-31: A value only the browser has (`useSyncExternalStore` with another server snapshot), read while the page is arriving, draws it again and it shows twice for a moment. Seen with the sidebar and with the settings cookie; `tests/e2e/shell.spec.ts` watches for it on a slowed phone.
+- 2026-12-31: A sentence of the app is found by its English in `src/lib/i18n/words.ts`. Change the wording there and where it is used together; curly and straight apostrophes are different keys.
+- 2026-12-31: A name beside an icon is drawn with `data-label` and CSS, so that it isn't part of the page's text.

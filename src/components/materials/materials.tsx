@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import {
   Ellipsis,
   FileText,
@@ -88,6 +89,7 @@ function MaterialCard({
   where: string | undefined
   onGone: () => void
 }) {
+  const t = useT()
   const [shown, setShown] = useState<'viewer' | 'edit' | 'delete'>()
   const menu = useRef<HTMLButtonElement>(null)
   const card = useRef<HTMLButtonElement>(null)
@@ -141,15 +143,16 @@ function MaterialCard({
               }
             >
               <Ellipsis />
+              <span aria-hidden="true" className="icon-label" data-label={t('More')} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => setShown('edit')}>
                 <Pencil />
-                {kind === 'pdf' || kind === 'image' ? 'Rename' : 'Edit'}
+                {kind === 'pdf' || kind === 'image' ? t('Rename') : t('Edit')}
               </DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onClick={() => setShown('delete')}>
                 <Trash2 />
-                Delete
+                {t('Delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -168,7 +171,7 @@ function MaterialCard({
             beside && (
               <Button variant="ghost" className="px-3" onClick={() => setShown('edit')}>
                 <Pencil data-icon="inline-start" />
-                Edit
+                {t('Edit')}
               </Button>
             )
           }
@@ -196,7 +199,8 @@ function MaterialCard({
             onDelete={() => deleteMaterial(material.id)}
             onDeleted={onGone}
           >
-            {kind === 'pdf' || kind === 'image' ? 'Its file is deleted too. ' : ''}This can&apos;t be undone.
+            {kind === 'pdf' || kind === 'image' ? 'Its file is deleted too. ' : ''}
+            {t("This can't be undone.")}
           </DeleteDialog>
         </>
       )}

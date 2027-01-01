@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useSyncExternalStore, type RefObject } from 'react'
 import type { WatchSession } from '@/components/player/session'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ export function Composer({
   inSheet?: boolean
   onSave: (at: number, body: string) => void
 }) {
+  const t = useT()
   const { text, at } = useSyncExternalStore(draft.subscribe, draft.getState, draft.getState)
   // To the second, so that this is drawn once a second and not with every picture.
   const now = useSyncExternalStore(
@@ -54,7 +56,7 @@ export function Composer({
       className={cn(
         inSheet
           ? 'grid gap-2'
-          : 'sticky bottom-(--above-dock) z-10 border-t bg-card p-2 max-md:rounded-xl max-md:border max-md:shadow-raised md:p-3 lg:static',
+          : 'sticky bottom-(--above-dock) z-10 border-t bg-card p-2 max-md:rounded-xl max-md:border max-md:shadow-raised md:p-3 xl:static',
       )}
       onSubmit={(event) => {
         event.preventDefault()
@@ -62,8 +64,10 @@ export function Composer({
       }}
     >
       {at !== null && (
-        <div className="-mt-1 flex min-h-11 items-center justify-between gap-2 pl-1 text-sm">
-          <span className="font-semibold text-brand-text tabular-nums">Note at {formatTime(at)}</span>
+        <div className="-mt-1 flex min-h-(--control) items-center justify-between gap-2 pl-1 text-sm">
+          <span className="font-semibold text-brand-text tabular-nums">
+            {t('Note at {time}', { time: formatTime(at) })}
+          </span>
           {Math.floor(at) !== now && (
             <Button
               type="button"
@@ -73,7 +77,7 @@ export function Composer({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => draft.set({ text, at: here() })}
             >
-              Change to {formatTime(now)}
+              {t('Change to {time}', { time: formatTime(now) })}
             </Button>
           )}
         </div>
@@ -81,11 +85,11 @@ export function Composer({
       <div className={cn('flex gap-2', inSheet ? 'flex-col' : 'items-end')}>
         <Textarea
           ref={box}
-          aria-label="New note"
+          aria-label={t('New note')}
           rows={3}
           value={text}
           maxLength={LONGEST_TEXT}
-          placeholder={at === null ? `Note at ${formatTime(now)}` : 'Write a note'}
+          placeholder={at === null ? t('Note at {time}', { time: formatTime(now) }) : t('Write a note')}
           className={cn(THREE_LINES, inSheet ? 'max-h-[40dvh]' : 'max-h-48', 'resize-none')}
           onFocus={() => at === null && draft.set({ text, at: here() })}
           onChange={(event) => {
@@ -110,7 +114,7 @@ export function Composer({
           className={cn('px-3.5', inSheet && 'self-end px-6')}
           onMouseDown={(event) => event.preventDefault()}
         >
-          Save
+          {t('Save')}
         </Button>
       </div>
     </form>

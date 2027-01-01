@@ -32,7 +32,7 @@ export default async function RegisterPage({ searchParams }: PageProps<'/registe
             Have an account?{' '}
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-(--control) items-center font-semibold text-primary underline-offset-4 hover:underline"
             >
               Sign in
             </Link>

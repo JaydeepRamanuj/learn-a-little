@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { FormMessage } from '@/components/form-message'
@@ -16,6 +17,7 @@ import { zoneLabel, zoneMatches, zoneName, zonesWith } from '@/lib/progress/zone
 import { saveTimeZone } from '@/server/settings'
 
 export function TimeZoneChoice({ current }: { current: string | null }) {
+  const t = useT()
   // A ref too: the list closes in the same moment as something is chosen, and then needs to know what.
   const start = current && zoneName(current)
   const chosen = useRef(start)
@@ -46,7 +48,7 @@ export function TimeZoneChoice({ current }: { current: string | null }) {
           if (!saved) show(before)
         }
       },
-      () => void toast.success(`Your days now follow ${zoneLabel(zone)}`),
+      () => void toast.success(t('Your days now follow {zone}', { zone: zoneLabel(zone) })),
     )
   }
 
@@ -70,14 +72,14 @@ export function TimeZoneChoice({ current }: { current: string | null }) {
         <ComboboxInput
           aria-labelledby="time-zone"
           aria-describedby="time-zone-about"
-          placeholder="Type a city or country"
+          placeholder={t('Type a city or country')}
           disabled={pending}
           onBlur={tidy}
           className="max-w-90"
         />
         <ComboboxContent>
           <ComboboxEmpty className="px-3 py-4 text-base">
-            No time zone found. Try the largest city near you.
+            {t('No time zone found. Try the largest city near you.')}
           </ComboboxEmpty>
           <ComboboxList>
             {(zone: string) => (

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { FormMessage } from '@/components/form-message'
@@ -27,6 +28,7 @@ function useJoin(onRefused?: () => void) {
 }
 
 export function JoinForm({ token, email, hasAccount }: { token: string; email: string; hasAccount: boolean }) {
+  const t = useT()
   const router = useRouter()
   // The account may have been made before something else went wrong. Then the form must ask for its password.
   const { go, pending, message } = useJoin(() => router.refresh())
@@ -42,14 +44,14 @@ export function JoinForm({ token, email, hasAccount }: { token: string; email: s
         <FormMessage>{message}</FormMessage>
         <Field>
           <FieldLabel htmlFor="email" className="text-base font-semibold">
-            Email
+            {t('Email')}
           </FieldLabel>
           {/* So that a password manager knows whose password it is. */}
           <Input id="email" type="email" autoComplete="username" value={email} readOnly />
         </Field>
         <Field>
           <FieldLabel htmlFor="password" className="text-base font-semibold">
-            {hasAccount ? 'Password' : 'Choose a password'}
+            {hasAccount ? t('Password') : t('Choose a password')}
           </FieldLabel>
           <Input
             id="password"
@@ -63,12 +65,12 @@ export function JoinForm({ token, email, hasAccount }: { token: string; email: s
           />
           <FieldDescription id="password-about">
             {hasAccount
-              ? 'You already have an account here. Use its password.'
-              : 'At least 10 characters. You sign in with it next time.'}
+              ? t('You already have an account here. Use its password.')
+              : t('At least 10 characters. You sign in with it next time.')}
           </FieldDescription>
         </Field>
         <Button type="submit" pending={pending}>
-          {hasAccount ? 'Sign in and watch' : 'Start watching'}
+          {hasAccount ? t('Sign in and watch') : t('Start watching')}
         </Button>
       </FieldGroup>
     </form>
@@ -76,12 +78,13 @@ export function JoinForm({ token, email, hasAccount }: { token: string; email: s
 }
 
 export function JoinSignedIn({ token }: { token: string }) {
+  const t = useT()
   const { go, pending, message } = useJoin()
   return (
     <>
       <FormMessage>{message}</FormMessage>
       <Button pending={pending} onClick={() => go(() => joinSignedIn(token))}>
-        Start watching
+        {t('Start watching')}
       </Button>
     </>
   )

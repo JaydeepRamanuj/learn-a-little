@@ -1,6 +1,8 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Camera, Maximize, NotebookPen, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatTime } from '@/lib/timeline'
@@ -16,6 +18,7 @@ export function Controls({
   onNote,
   onFull,
   onFrame,
+  captions,
 }: {
   session: WatchSession
   state: SessionState
@@ -25,7 +28,9 @@ export function Controls({
   onFull: () => void
   /** Left out for audio, which has no picture. */
   onFrame?: () => void
+  captions?: ReactNode
 }) {
+  const t = useT()
   const playing = state.status === 'playing' || (state.status === 'loading' && state.shown)
   const skipButton = (direction: 1 | -1) => {
     const Icon = direction > 0 ? RotateCw : RotateCcw
@@ -33,14 +38,22 @@ export function Controls({
       <Button
         variant="ghost"
         size="icon"
-        className="relative"
-        aria-label={`${direction > 0 ? 'Forward' : 'Back'} ${SKIP_SECONDS} seconds`}
+        aria-label={t(direction > 0 ? 'Forward {seconds} seconds' : 'Back {seconds} seconds', {
+          seconds: SKIP_SECONDS,
+        })}
         onClick={() => session.skip(direction)}
       >
-        <Icon className="size-7.5" strokeWidth={1.6} />
-        <span aria-hidden="true" className="absolute mt-0.5 text-[0.625rem] leading-none font-bold">
-          {SKIP_SECONDS}
+        <span className="relative grid place-items-center">
+          <Icon className="size-7.5" strokeWidth={1.6} />
+          <span aria-hidden="true" className="absolute mt-0.5 text-[0.625rem] leading-none font-bold">
+            {SKIP_SECONDS}
+          </span>
         </span>
+        <span
+          aria-hidden="true"
+          className="icon-label"
+          data-label={t(direction > 0 ? 'Ahead {seconds}s' : 'Back {seconds}s', { seconds: SKIP_SECONDS })}
+        />
       </Button>
     )
   }
@@ -49,10 +62,11 @@ export function Controls({
       <Button
         size="icon-lg"
         className="rounded-full bg-foreground text-background hover:bg-foreground/85"
-        aria-label={playing ? 'Pause' : 'Play'}
+        aria-label={playing ? t('Pause') : t('Play')}
         onClick={session.toggle}
       >
         {playing ? <Pause className="size-5.5 fill-current" /> : <Play className="ml-0.5 size-5.5 fill-current" />}
+        <span aria-hidden="true" className="icon-label" data-label={playing ? t('Pause') : t('Play')} />
       </Button>
       {skipButton(-1)}
       {skipButton(1)}
@@ -60,12 +74,13 @@ export function Controls({
         <span className="font-semibold">{formatTime(state.seconds)}</span>{' '}
         <span className="text-muted-foreground">/ {formatTime(state.duration)}</span>
       </p>
-      <Button variant="ghost" size="icon" className="ml-auto md:order-last" aria-label="Full screen" onClick={onFull}>
+      <div className="ml-auto flex items-center">{captions}</div>
+      <Button variant="ghost" size="icon" className="md:order-last" aria-label={t('Full screen')} onClick={onFull}>
         <Maximize />
       </Button>
       <Select value={state.rate} onValueChange={(speed) => speed !== null && session.setSpeed(speed)}>
         <SelectTrigger
-          aria-label="Playback speed"
+          aria-label={t('Playback speed')}
           className="border-transparent font-semibold tabular-nums hover:bg-muted dark:bg-transparent"
         >
           <SelectValue>{speedLabel}</SelectValue>
@@ -81,24 +96,25 @@ export function Controls({
       {/* On a phone these have a row of their own, with the larger one first. */}
       <div className="flex gap-1.5 max-md:mt-1.5 max-md:w-full">
         <Button variant="mark" className="max-md:flex-1 md:order-last" onClick={onMark}>
-          Didn&apos;t get this
+          {t("Didn't get this")}
         </Button>
         {onNote && (
           <Button variant="outline" onClick={onNote}>
             <NotebookPen data-icon="inline-start" />
-            Note
+            {t('Note')}
           </Button>
         )}
         {onFrame && (
           <Button
             variant="outline"
             className="max-md:w-12 max-md:px-0"
-            aria-label="Save frame to notes"
+            aria-label={t('Save frame to notes')}
             disabled={!state.shown}
             onClick={onFrame}
           >
             <Camera />
-            <span className="max-md:hidden">Save frame</span>
+            <span className="max-md:hidden">{t('Save frame')}</span>
+            <span aria-hidden="true" className="icon-label md:hidden!" data-label={t('Frame')} />
           </Button>
         )}
       </div>

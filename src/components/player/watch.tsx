@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Check, ChevronLeft, Keyboard, ListChecks, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -14,6 +15,7 @@ import { keepHabits } from '@/components/offline/device'
 import { keepUp } from '@/components/offline/keep-up'
 import { useDevice } from '@/components/offline/on-device'
 import { OriginButton } from '@/components/library/origin-dialog'
+import { usePrefs } from '@/components/shell/prefs'
 import type { Lines } from '@/components/transcript/transcript'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { usePhone } from '@/hooks/use-phone'
@@ -30,6 +32,7 @@ import { freshParts } from '@/server/episodes'
 import type { QuizSummary } from '@/server/questions'
 import { saveSpeed } from '@/server/settings'
 import type { EpisodePage } from '@/server/watch'
+import { Caption, CaptionButton } from './captions'
 import { Controls } from './controls'
 import { FullControls } from './full-controls'
 import { useFullScreen } from './full-screen'
@@ -41,13 +44,15 @@ import { isElsewhere, nextSpeed, shortcutFor, SKIP_SECONDS } from './shortcuts'
 import { ShortcutsDialog } from './shortcuts-dialog'
 import { Stage } from './stage'
 import { Timeline } from './timeline'
+import { useWakeLock } from './wake-lock'
+import { savePrefs } from '@/server/settings'
 
 /** Goes on when someone leaves the page: the note waits for it. */
 const sendPicture = (picture: Blob) =>
   sendFile(picture, { kind: 'image', contentType: picture.type }, { signal: AbortSignal.timeout(60_000) })
 
 const BACK =
-  'mt-1 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-base font-medium text-muted-foreground hover:text-foreground md:mt-3.5'
+  'mt-1 -ml-1 inline-flex min-h-(--control) items-center gap-1.5 rounded-lg px-1.5 text-base font-medium text-muted-foreground hover:text-foreground md:mt-3.5'
 
 /** The watch page. Give it the episode's id as `key`: one of these is one visit. */
 export function Watch({
@@ -81,6 +86,7 @@ export function Watch({
     goTo: (episodeId: string | null) => void
   }
 }) {
+  const t = useT()
   const router = useRouter()
   const device = useDevice()
   const isOffline = !!offline
@@ -123,6 +129,13 @@ export function Watch({
   const [answered, setAnswered] = useState(false)
   if (answered && !state.over) setAnswered(false)
   const [help, setHelp] = useState(false)
+  const prefs = usePrefs()
+  // Turned on or off here as well as in Settings. The server is told where it can be.
+  const [captions, setCaptions] = useState(prefs.captions)
+  const toggleCaptions = () => {
+    setCaptions(!captions)
+    if (!offline) void savePrefs({ captions: !captions }).catch(() => {})
+  }
   /** On a phone the note is written in a sheet. */
   const [writing, setWriting] = useState(false)
   /** The note of a frame just saved, whose box opens at once. */
@@ -259,7 +272,7 @@ export function Watch({
   const frame = useCallback(async () => {
     if (noFrames) return
     const taken = session.frame()
-    if (!taken) return void toast('The picture is still loading. Try again in a moment.')
+    if (!taken) return void toast(t('The picture is still loading. Try again in a moment.'))
     const { at } = taken
     try {
       const picture = await taken.picture
@@ -269,14 +282,14 @@ export function Watch({
         setTab('notes')
       })
       frames.add(
-        { type: 'note', id: noteId, episodeId: id, kind: 'note', at, body: 'Saved frame', frame: null },
+        { type: 'note', id: noteId, episodeId: id, kind: 'note', at, body: t('Saved frame'), frame: null },
         picture,
       )
-      toast(`Frame at ${formatTime(at)} added to your notes`)
+      toast(t('Frame at {time} added to your notes', { time: formatTime(at) }))
     } catch {
-      toast.error('This picture couldn’t be taken. Reload the page, then try again.')
+      toast.error(t('This picture couldn’t be taken. Reload the page, then try again.'))
     }
-  }, [session, frames, id, noFrames])
+  }, [session, frames, id, noFrames, t])
 
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
@@ -298,13 +311,15 @@ export function Watch({
     return () => window.removeEventListener('keydown', press, true)
   }, [session, write, mark, frame])
 
+  useWakeLock(state.status === 'playing', prefs.keepScreenOn)
+
   return (
     // The page's own header makes room for the video on a phone when it sees this.
-    <div data-watching="" className="lg:grid lg:grid-cols-[minmax(0,1fr)_25.25rem] lg:items-start lg:gap-7">
+    <div data-watching="" className="xl:grid xl:grid-cols-[minmax(0,1fr)_25.25rem] xl:items-start xl:gap-7">
       <div className="mx-auto w-full md:max-w-[max(32rem,calc((100dvh-15.5rem)*16/9))]">
         <div
           data-player=""
-          className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:border-0 md:p-0"
+          className="-mx-4 border-b bg-background px-4 pb-2 max-md:sticky max-md:top-(--pushed,0px) max-md:z-15 md:mx-0 md:rounded-2xl md:border md:bg-card md:p-3"
         >
           <div
             ref={setScreenView}
@@ -319,7 +334,9 @@ export function Watch({
               asking={!answered}
               goTo={offline?.goTo}
               onTap={full ? () => setControlsShown((shown) => !shown) : undefined}
-            />
+            >
+              {captions && <Caption lines={transcript} seconds={state.seconds} />}
+            </Stage>
             {full && !state.over && (
               <FullControls
                 session={session}
@@ -345,14 +362,17 @@ export function Watch({
               onNote={phone ? write : undefined}
               onFull={() => void enter()}
               onFrame={noFrames ? undefined : frame}
+              captions={<CaptionButton lines={transcript} on={captions} onToggle={toggleCaptions} />}
             />
             <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
               {state.failing
-                ? "Your place isn't being saved right now. Trying again."
+                ? t("Your place isn't being saved right now. Trying again.")
                 : state.caughtUp === 'place'
-                  ? `Moved to ${formatTime(state.seconds)}, where you last watched. Press play to go on.`
+                  ? t('Moved to {time}, where you last watched. Press play to go on.', {
+                      time: formatTime(state.seconds),
+                    })
                   : state.caughtUp === 'finished' &&
-                    'You have finished this episode somewhere else. Press play to go on here.'}
+                    t('You have finished this episode somewhere else. Press play to go on here.')}
             </p>
           </div>
         </div>
@@ -360,7 +380,7 @@ export function Watch({
         {offline ? (
           <Button variant="ghost" className={cn(BACK, 'justify-start')} onClick={() => offline.goTo(null)}>
             <ChevronLeft className="size-5 shrink-0" aria-hidden="true" />
-            Downloads
+            {t('Downloads')}
           </Button>
         ) : (
           <Link href={`/series/${series.slug}`} className={BACK}>
@@ -373,8 +393,8 @@ export function Watch({
             <h1 className="mb-1.25 text-[clamp(1.5625rem,3vw,2.0625rem)] wrap-anywhere">{title}</h1>
             {offline && <p className="wrap-anywhere text-muted-foreground">{series.title}</p>}
             <p className="text-muted-foreground">
-              Episode {episode.number} of {episode.count}
-              {state.finished && ', finished'}
+              {t('Episode {number} of {count}', { number: episode.number, count: episode.count })}
+              {state.finished && t(', finished')}
             </p>
           </div>
           <div className="flex">
@@ -382,10 +402,11 @@ export function Watch({
               variant="ghost"
               size="icon"
               className="text-muted-foreground max-md:hidden"
-              aria-label="Keyboard shortcuts"
+              aria-label={t('Keyboard shortcuts')}
               onClick={() => setHelp(true)}
             >
               <Keyboard />
+              <span aria-hidden="true" className="icon-label" data-label={t('Keys')} />
             </Button>
             {!offline && isOwn && <OriginButton episode={episode} alone={episode.count === 1} />}
           </div>
@@ -394,30 +415,32 @@ export function Watch({
           {state.finished ? (
             <Button variant="outline" onClick={session.unfinish}>
               <RotateCcw data-icon="inline-start" />
-              Mark as not finished
+              {t('Mark as not finished')}
             </Button>
           ) : (
             <Button variant="outline" onClick={session.finish}>
               <Check data-icon="inline-start" />
-              Finish episode
+              {t('Finish episode')}
             </Button>
           )}
           {quiz && (
             <>
-              <Link href={`/quiz/${id}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+              <Link href={`/quiz/${id}`} className={cn(buttonVariants({ variant: 'outline' }), 'simple-hide')}>
                 <ListChecks data-icon="inline-start" />
                 {!quiz.answered
-                  ? 'Take the quiz'
+                  ? t('Take the quiz')
                   : quiz.answered < quiz.questions
-                    ? 'Go on with the quiz'
-                    : 'Take the quiz again'}
+                    ? t('Go on with the quiz')
+                    : t('Take the quiz again')}
               </Link>
-              <span className="text-sm text-muted-foreground">
+              <span className="simple-hide text-sm text-muted-foreground">
                 {!quiz.answered
-                  ? `${quiz.questions} ${quiz.questions === 1 ? 'question' : 'questions'}`
+                  ? quiz.questions === 1
+                    ? t('1 question')
+                    : t('{count} questions', { count: quiz.questions })
                   : quiz.answered < quiz.questions
-                    ? `${quiz.answered} of ${quiz.questions} answered`
-                    : `${quiz.right} of ${quiz.questions} right last time`}
+                    ? t('{answered} of {count} answered', { answered: quiz.answered, count: quiz.questions })
+                    : t('{right} of {count} right last time', { right: quiz.right, count: quiz.questions })}
               </span>
             </>
           )}
@@ -478,7 +501,7 @@ export function Watch({
                   frame: null,
                 },
           )
-          toast('Recap added to your notes')
+          toast(t('Recap added to your notes'))
         }}
         onDone={() => setAnswered(true)}
       />

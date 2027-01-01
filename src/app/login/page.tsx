@@ -1,3 +1,4 @@
+import { getT } from '@/server/words'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -10,6 +11,7 @@ import { currentPerson } from '@/server/person'
 export const metadata: Metadata = { title: 'Sign in' }
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  const t = await getT()
   const asked = await searchParams
   const next = safeNext(asked.next)
   if (await currentPerson()) redirect(next)
@@ -20,15 +22,15 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       </div>
       <Card className="text-base shadow-raised [--card-spacing:--spacing(6)]">
         <CardContent className="flex flex-col gap-6">
-          <h1 className="text-[1.75rem]">Sign in</h1>
+          <h1 className="text-[1.75rem]">{t('Sign in')}</h1>
           <LoginForm next={next} disabled={asked.disabled !== undefined} />
           <p className="text-center text-muted-foreground">
-            New here?{' '}
+            {t('New here?')}{' '}
             <Link
               href="/register"
-              className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-(--control) items-center font-semibold text-primary underline-offset-4 hover:underline"
             >
-              I have a code
+              {t('I have a code')}
             </Link>
           </p>
         </CardContent>

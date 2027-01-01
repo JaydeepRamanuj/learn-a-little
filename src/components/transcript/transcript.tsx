@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { beforeEnd } from '@/lib/progress/rules'
 import { LocateFixed, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -40,6 +41,7 @@ export function Transcript({
   /** How the owner can give the episode a transcript. Left out for everyone else. */
   adding: Adding | undefined
 }) {
+  const t = useT()
   const result = use(lines)
   const router = useRouter()
   const [trying, startTrying] = useTransition()
@@ -48,7 +50,7 @@ export function Transcript({
       <div role="alert" className="py-4">
         <p>{result.message}</p>
         <Button variant="outline" className="mt-3" pending={trying} onClick={() => startTrying(() => router.refresh())}>
-          Try again
+          {t('Try again')}
         </Button>
       </div>
     )
@@ -56,7 +58,7 @@ export function Transcript({
     return adding ? (
       <AddTranscript adding={adding} />
     ) : (
-      <p className="py-4 text-muted-foreground">No transcript yet. The owner of this series can add one.</p>
+      <p className="py-4 text-muted-foreground">{t('No transcript yet. The owner of this series can add one.')}</p>
     )
   return <LineList lines={result.data} session={session} />
 }
@@ -72,6 +74,7 @@ export const TranscriptLoading = () => (
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function LineList({ lines, session }: { lines: Segment[]; session: WatchSession }) {
+  const t = useT()
   // Changes only from one line to the next, so nothing is drawn in between.
   const now = () => lineAt(lines, session.getState().seconds)
   const current = useSyncExternalStore(session.subscribe, now, now)
@@ -139,8 +142,8 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
         </InputGroupAddon>
         <InputGroupInput
           ref={filter}
-          aria-label="Search in this transcript"
-          placeholder="Search in this transcript"
+          aria-label={t('Search in this transcript')}
+          placeholder={t('Search in this transcript')}
           enterKeyHint="search"
           maxLength={200}
           value={typed}
@@ -154,32 +157,35 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
             variant="ghost"
             size="icon"
             className="text-muted-foreground"
-            aria-label="Clear the search"
+            aria-label={t('Clear the search')}
             onClick={() => {
               setTyped('')
               filter.current?.focus()
             }}
           >
             <X />
+            <span aria-hidden="true" className="icon-label" data-label={t('Clear')} />
           </Button>
         )}
       </InputGroup>
       <p role="status" className={cn('text-muted-foreground', shown.length ? 'sr-only' : 'py-1 wrap-anywhere')}>
         {!shown.length
-          ? `No line has “${query}”. Try a shorter word.`
-          : query && `${shown.length} ${shown.length === 1 ? 'line' : 'lines'}`}
+          ? t('No line has “{query}”. Try a shorter word.', { query })
+          : query && shown.length === 1
+            ? t('1 line')
+            : t('{count} lines', { count: shown.length })}
       </p>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={box}
-          className="min-h-0 overflow-y-auto pb-3 max-lg:max-h-[45dvh] max-lg:min-h-0 lg:flex-1 lg:overscroll-contain"
+          className="min-h-0 overflow-y-auto pb-3 max-xl:max-h-[45dvh] max-xl:min-h-0 xl:flex-1 xl:overscroll-contain"
           onWheel={letGo}
           onTouchMove={letGo}
           // On the scrollbar.
           onPointerDown={(event) => event.target === event.currentTarget && letGo()}
           onKeyDown={move}
         >
-          <ul aria-label="Transcript">
+          <ul aria-label={t('Transcript')}>
             {shown.map(({ line, index }) => (
               <Line
                 key={index}
@@ -204,7 +210,7 @@ function LineList({ lines, session }: { lines: Segment[]; session: WatchSession 
             }}
           >
             <LocateFixed data-icon="inline-start" />
-            Back to now
+            {t('Back to now')}
           </Button>
         )}
       </div>
@@ -234,7 +240,7 @@ const Line = memo(function Line({
         data-line={index}
         tabIndex={isStop ? 0 : -1}
         aria-current={isNow || undefined}
-        className="grid h-auto min-h-11 w-full grid-cols-[auto_minmax(0,1fr)] items-baseline justify-start gap-3 rounded-lg px-2.5 py-2.25 text-left font-normal whitespace-normal text-muted-foreground aria-[current]:bg-brand-soft aria-[current]:text-foreground"
+        className="grid h-auto min-h-(--control) w-full grid-cols-[auto_minmax(0,1fr)] items-baseline justify-start gap-3 rounded-lg px-2.5 py-2.25 text-left font-normal whitespace-normal text-muted-foreground aria-[current]:bg-brand-soft aria-[current]:text-foreground"
         // Keeps the focus off the line, so that Space goes on pausing the video after a click here.
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onGo(index)}

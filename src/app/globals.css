@@ -6,9 +6,15 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-sidebar: var(--card);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-accent: var(--muted);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-anek), sans-serif;
-  --font-heading: var(--font-anek), sans-serif;
+  --font-sans: var(--font-anek), var(--font-devanagari), var(--font-gujarati), sans-serif;
+  --font-heading: var(--font-anek), var(--font-devanagari), var(--font-gujarati), sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -45,13 +51,21 @@
   /* Behind a video, and on the white buttons over it. The same in both themes. */
   --color-stage: #07262b;
   --shadow-raised: var(--raised);
-  /* A little larger than Tailwind's sizes: this font looks small for its size. */
-  --text-xs: 0.875rem;
+  /* A little larger than Tailwind's sizes: this font looks small for its size. --text-scale is the person's choice. */
+  --text-xs: calc(0.875rem * var(--text-scale));
   --text-xs--line-height: 1.35;
-  --text-sm: 0.9375rem;
+  --text-sm: calc(0.9375rem * var(--text-scale));
   --text-sm--line-height: 1.45;
-  --text-base: 1.0625rem;
+  --text-base: calc(1.0625rem * var(--text-scale));
   --text-base--line-height: 1.45;
+  --text-lg: calc(1.125rem * var(--text-scale));
+  --text-lg--line-height: 1.55;
+  --text-xl: calc(1.25rem * var(--text-scale));
+  --text-xl--line-height: 1.4;
+  --text-2xl: calc(1.5rem * var(--text-scale));
+  --text-2xl--line-height: 1.33;
+  --text-3xl: calc(1.875rem * var(--text-scale));
+  --text-3xl--line-height: 1.2;
 }
 
 /* The mockup's tokens, under shadcn's names: --surface is card, --sunk is muted, --line is border, --ink is foreground,
@@ -186,14 +200,14 @@
     text-wrap: balance;
   }
   h1 {
-    font-size: clamp(1.875rem, 5vw, 2.75rem);
+    font-size: calc(clamp(1.875rem, 5vw, 2.75rem) * var(--text-scale));
     font-stretch: 94%;
   }
   h2 {
-    font-size: 1.4375rem;
+    font-size: calc(1.4375rem * var(--text-scale));
   }
   h3 {
-    font-size: 1.125rem;
+    font-size: calc(1.125rem * var(--text-scale));
     letter-spacing: 0;
   }
   p {
@@ -204,6 +218,115 @@
     outline-style: solid;
     outline-offset: 2px;
   }
+}
+
+/* What the person chose in Settings, as attributes on <html> (src/lib/prefs-page.ts).
+   --control is the height of a usual button, with a smaller and a larger one beside it. docs/specs/11-new-ui.md */
+:root {
+  --text-scale: 1;
+  --control: 2rem;
+  --control-sm: 1.75rem;
+  --control-lg: 2.25rem;
+  --icon: 1rem;
+}
+html[data-text='l'] {
+  --text-scale: 1.2;
+}
+html[data-text='xl'] {
+  --text-scale: 1.4;
+}
+html[data-controls='l'] {
+  --control: 2.5rem;
+  --control-sm: 2.25rem;
+  --control-lg: 2.75rem;
+  --icon: 1.1875rem;
+}
+html[data-controls='xl'] {
+  --control: 3rem;
+  --control-sm: 2.75rem;
+  --control-lg: 3.375rem;
+  --icon: 1.4375rem;
+}
+/* A finger needs a little more than a mouse. */
+@media (width < 48rem) {
+  :root {
+    --control: 2.25rem;
+    --control-sm: 2rem;
+    --control-lg: 2.5rem;
+  }
+  html[data-controls='l'] {
+    --control: 2.75rem;
+    --control-sm: 2.5rem;
+    --control-lg: 3rem;
+  }
+  html[data-controls='xl'] {
+    --control: 3.25rem;
+    --control-sm: 3rem;
+    --control-lg: 3.625rem;
+  }
+}
+
+/* Switches and the timeline's handle grow with the buttons. */
+html[data-controls='l'] :is([data-slot='switch'], [data-slot='slider-thumb']) {
+  zoom: 1.25;
+}
+html[data-controls='xl'] :is([data-slot='switch'], [data-slot='slider-thumb']) {
+  zoom: 1.5;
+}
+
+/* With larger words or buttons the tabs don't fit on one line: they go onto a second, so that none is off the screen. */
+html:is([data-text], [data-controls]) [data-slot='tabs-list'] {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+}
+html:is([data-text], [data-controls]) [data-slot='tabs-trigger'] {
+  flex: 0 0 auto;
+  height: var(--control);
+}
+
+html[data-contrast] {
+  --border: #5d7779;
+  --input: #5d7779;
+  --muted-foreground: #1d3436;
+  --primary: #064a54;
+  --ring: #064a54;
+}
+html.dark[data-contrast] {
+  --border: #7d9a9e;
+  --input: #7d9a9e;
+  --muted-foreground: #d5e6e7;
+  --primary: #8adde3;
+  --ring: #8adde3;
+}
+
+/* Simple view shows less. Nothing is forbidden by it. */
+html[data-simple] .simple-hide {
+  display: none !important;
+}
+/* The name beside an icon, for those who ask for words. */
+.icon-label {
+  display: none;
+}
+html[data-labels] .icon-label {
+  display: inline;
+}
+/* Drawn, not written: a hidden word would still count as part of the page's text. */
+.icon-label::after {
+  content: attr(data-label);
+}
+/* A button that was as wide as its icon makes room for the word. */
+html[data-labels] :is(button, a):has(.icon-label) {
+  width: auto;
+  gap: 0.375rem;
+  padding-inline: 0.625rem;
+}
+html[data-motion='less'] *,
+html[data-motion='less'] ::before,
+html[data-motion='less'] ::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* What sticks to the bottom of the screen stays above this. */

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Minus, Plus, X } from 'lucide-react'
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
@@ -25,6 +26,7 @@ export function Viewer({
   returnFocusTo?: RefObject<HTMLElement | null>
   children: ReactNode
 }) {
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -35,7 +37,7 @@ export function Viewer({
         <div className="flex items-center gap-1 border-b py-1.5 pr-1.5 pl-4">
           <DialogTitle className="min-w-0 flex-1 truncate pr-2 text-lg">{title}</DialogTitle>
           {tools}
-          <DialogClose render={<Button variant="ghost" size="icon" aria-label="Close" />}>
+          <DialogClose render={<Button variant="ghost" size="icon" aria-label={t('Close')} />}>
             <X />
           </DialogClose>
         </div>
@@ -46,6 +48,7 @@ export function Viewer({
 }
 
 export function ZoomButtons({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number) => void }) {
+  const t = useT()
   const place = ZOOMS.indexOf(zoom)
   const go = (to: number) => ZOOMS[to] && onZoom(ZOOMS[to])
   return (
@@ -60,6 +63,7 @@ export function ZoomButtons({ zoom, onZoom }: { zoom: number; onZoom: (zoom: num
         onClick={() => go(place - 1)}
       >
         <Minus />
+        <span aria-hidden="true" className="icon-label" data-label={t('Smaller')} />
       </Button>
       <span role="status" className="min-w-12 text-center text-sm text-muted-foreground tabular-nums">
         {Math.round(zoom * 100)}%
@@ -73,6 +77,7 @@ export function ZoomButtons({ zoom, onZoom }: { zoom: number; onZoom: (zoom: num
         onClick={() => go(place + 1)}
       >
         <Plus />
+        <span aria-hidden="true" className="icon-label" data-label={t('Larger')} />
       </Button>
     </>
   )

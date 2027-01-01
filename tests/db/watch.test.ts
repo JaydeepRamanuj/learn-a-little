@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { USUAL } from '@/lib/prefs'
 import { POST } from '@/app/api/progress/route'
 import { currentSettings } from '@/server/person'
 import { getSeries, listSeries } from '@/server/library'
@@ -204,6 +205,9 @@ describe('settings', () => {
       speed: 1,
       pauseWhileTyping: false,
       weeklyGoalMinutes: 90,
+      prefs: USUAL,
+      displayName: '',
+      avatar: null,
     })
   })
 

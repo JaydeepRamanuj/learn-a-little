@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Search as SearchIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { createContext, use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
@@ -11,6 +12,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatTime } from '@/lib/timeline'
+import { cn } from '@/lib/utils'
 import type { Found } from '@/server/search'
 import { useResults } from './use-results'
 
@@ -18,6 +20,7 @@ const OpenSearch = createContext<() => void>(() => {})
 
 /** Holds the search box above the pages, and opens it with "/" on every one of them. */
 export function SearchProvider({ children }: { children: ReactNode }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const router = useRouter()
   /** Whether it closed because something was chosen. */
@@ -54,7 +57,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
           // After choosing, the keys belong to the page again, not to the button that opened this.
           finalFocus={() => (chose.current ? document.getElementById('main') : true)}
         >
-          <DialogTitle className="sr-only">Search</DialogTitle>
+          <DialogTitle className="sr-only">{t('Search')}</DialogTitle>
           <SearchBox onChoose={choose} />
         </DialogContent>
       </Dialog>
@@ -66,6 +69,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 const valueOf = (query: string, found: Found) => `${query} ${found.key}`
 
 function SearchBox({ onChoose }: { onChoose: (found: Found) => void }) {
+  const t = useT()
   const [typed, setTyped] = useState('')
   const query = typed.trim()
   const { answer, waiting, again } = useResults(query)
@@ -86,7 +90,7 @@ function SearchBox({ onChoose }: { onChoose: (found: Found) => void }) {
 
   return (
     <Command
-      label="Search"
+      label={t('Search')}
       shouldFilter={false}
       value={current}
       onValueChange={setCurrent}
@@ -99,14 +103,14 @@ function SearchBox({ onChoose }: { onChoose: (found: Found) => void }) {
       <CommandInput
         value={typed}
         onValueChange={setTyped}
-        placeholder="Search notes, episodes, transcripts"
+        placeholder={t('Search notes, episodes, transcripts')}
         maxLength={200}
         enterKeyHint="go"
       />
       <p role="status" className="sr-only">
         {!waiting && results && !results.recent && count > 0 && `${count} ${count === 1 ? 'result' : 'results'}`}
       </p>
-      <CommandList ref={list} label="Results" className="max-h-none min-h-65 flex-1 px-1 pb-3 sm:px-2">
+      <CommandList ref={list} label={t('Results')} className="max-h-none min-h-65 flex-1 px-1 pb-3 sm:px-2">
         {!answer && (
           <div className="space-y-3 p-3 pt-5" aria-hidden="true">
             {[0, 1, 2].map((row) => (
@@ -124,22 +128,22 @@ function SearchBox({ onChoose }: { onChoose: (found: Found) => void }) {
               // Otherwise the list takes Enter, to open a result.
               onKeyDown={(event) => event.key === 'Enter' && event.stopPropagation()}
             >
-              Try again
+              {t('Try again')}
             </Button>
           </div>
         )}
         {results && count === 0 && (
           <p role="status" className="p-3 pt-5 wrap-anywhere text-muted-foreground">
             {results.recent
-              ? 'No notes yet. Those you write while watching can be found here.'
-              : `Nothing found for “${answer?.query}”. Try a shorter word.`}
+              ? t('No notes yet. Those you write while watching can be found here.')
+              : t('Nothing found for “{query}”. Try a shorter word.', { query: answer?.query ?? '' })}
           </p>
         )}
         {results && (
           <>
             <Group heading="Episodes" query={answer!.query} found={results.episodes} onChoose={onChoose} />
             <Group
-              heading={results.recent ? 'Recent notes' : 'Notes'}
+              heading={results.recent ? t('Recent notes') : t('Notes')}
               query={answer!.query}
               found={results.notes}
               onChoose={onChoose}
@@ -197,20 +201,21 @@ function Group({
   )
 }
 
-/** In the top bar, from tablet size up. */
-export function SearchButton() {
+/** In the sidebar, on a laptop. A phone has it in the bottom bar. */
+export function SearchButton({ className }: { className?: string }) {
+  const t = useT()
   const open = use(OpenSearch)
   return (
     <Button
       variant="outline"
       onClick={open}
-      aria-label="Search notes and episodes"
+      aria-label={t('Search notes and episodes')}
       aria-keyshortcuts="/"
-      className="bg-card font-normal text-muted-foreground max-lg:w-11 max-lg:px-0 max-md:hidden lg:w-[min(18.75rem,30vw)] lg:justify-start lg:px-3"
+      className={cn('w-full justify-start gap-2 px-2.5 font-normal text-muted-foreground', className)}
     >
       <SearchIcon />
-      <span className="truncate max-lg:hidden">Search notes and episodes</span>
-      <Kbd aria-hidden="true" className="ml-auto max-lg:hidden pointer-coarse:hidden">
+      <span className="truncate group-data-[collapsible=icon]:hidden">{t('Search…')}</span>
+      <Kbd aria-hidden="true" className="ml-auto group-data-[collapsible=icon]:hidden pointer-coarse:hidden">
         /
       </Kbd>
     </Button>
@@ -218,11 +223,12 @@ export function SearchButton() {
 }
 
 export function DockSearch({ className }: { className: string }) {
+  const t = useT()
   const open = use(OpenSearch)
   return (
     <Button variant="ghost" onClick={open} className={className}>
       <SearchIcon className="size-5" aria-hidden="true" />
-      Search
+      {t('Search')}
     </Button>
   )
 }

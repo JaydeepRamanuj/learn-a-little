@@ -31,8 +31,17 @@ async function problems(page: Page, { menuOpen = false } = {}) {
   }, menuOpen)
 }
 
-for (const colorScheme of ['light', 'dark'] as const)
-  test(`every page has names, roles and contrast for everyone, in ${colorScheme}`, async ({ page, person }) => {
+for (const [colorScheme, contrast] of [
+  ['light', false],
+  ['dark', false],
+  ['light', true],
+  ['dark', true],
+] as const)
+  test(`every page has names, roles and contrast for everyone, in ${colorScheme}${contrast ? ', stronger' : ''}`, async ({
+    page,
+    person,
+  }) => {
+    must(await admin.from('user_settings').update({ high_contrast: contrast }).eq('owner_id', person.id).select())
     const series = await createSeries(person, 'Agents')
     const episode = await addEpisode(person, series.id, 'Tools', [video], 'video')
     must(await person.client.from('notes').insert({ episode_id: episode, at_seconds: 1, body_md: 'A note' }).select())
@@ -53,6 +62,7 @@ for (const colorScheme of ['light', 'dark'] as const)
       [`/watch/${episode}`, page.getByRole('listitem').filter({ hasText: 'A note' })],
       [`/quiz/${episode}`, page.getByRole('heading', { name: 'Why?' })],
       ['/discover', page.getByRole('heading', { level: 1, name: 'Discover' })],
+      ['/how-to', page.getByRole('heading', { name: 'How to use' })],
       ['/settings', page.getByRole('heading', { name: 'Weekly goal' })],
       ['/people', page.getByRole('heading', { name: 'Invite codes' })],
     ] as const) {
@@ -139,7 +149,8 @@ for (const colorScheme of ['light', 'dark'] as const)
       expect(await problems(page, { menuOpen: true }), 'Series menu').toEqual([])
       await page.keyboard.press('Escape')
     }
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    await page.getByRole('button', { name: 'Your account' }).click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
     await expect(page.getByRole('alertdialog', { name: 'Sign out on this device?' })).toBeVisible()
     expect(await problems(page), 'Sign out').toEqual([])
   })

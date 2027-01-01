@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactElement, type ComponentProps } from 'react'
 import { FormMessage } from '@/components/form-message'
@@ -27,6 +28,7 @@ export function SeriesDialog({
   /** Where the focus goes when it closes, when that isn't its button. */
   returnFocusTo?: ComponentProps<typeof DialogContent>['finalFocus']
 }) {
+  const t = useT()
   const [ownOpen, setOwnOpen] = useState(false)
   const open = openFromOutside ?? ownOpen
   const setOpen = onOpenChange ?? setOwnOpen
@@ -62,13 +64,13 @@ export function SeriesDialog({
     >
       <DialogTrigger render={trigger} />
       <DialogContent finalFocus={returnFocusTo}>
-        <DialogTitle>{series ? 'Edit series' : 'New series'}</DialogTitle>
+        <DialogTitle>{series ? t('Edit series') : t('New series')}</DialogTitle>
         <form onSubmit={submit}>
           <FieldGroup>
             <FormMessage>{message}</FormMessage>
             <Field>
               <FieldLabel htmlFor="series-title" className="text-base font-semibold">
-                Title
+                {t('Title')}
               </FieldLabel>
               <Input id="series-title" name="title" defaultValue={series?.title} maxLength={300} required />
             </Field>
@@ -85,9 +87,9 @@ export function SeriesDialog({
               />
             </Field>
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+              <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
               <Button type="submit" pending={pending}>
-                {series ? 'Save' : 'Create series'}
+                {series ? t('Save') : t('Create series')}
               </Button>
             </DialogFooter>
           </FieldGroup>

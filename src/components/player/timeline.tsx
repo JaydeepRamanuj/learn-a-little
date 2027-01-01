@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useEffect, useState } from 'react'
 import { Slider } from '@/components/ui/slider'
 import { formatTime } from '@/lib/timeline'
@@ -17,6 +18,7 @@ export function Timeline({
   /** What stands along it. */
   children?: React.ReactNode
 }) {
+  const t = useT()
   const [held, setHeld] = useState<number>()
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export function Timeline({
         }}
         thumbAlignment="center"
         thumbProps={{
-          'aria-label': 'Position',
+          'aria-label': t('Position'),
           getAriaValueText: (_, value) => `${formatTime(value)} of ${formatTime(duration)}`,
         }}
         className="py-1 md:py-2"

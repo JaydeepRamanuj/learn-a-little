@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { RotateCw, TriangleAlert, Upload, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { CopyButton } from '@/components/copy-button'
@@ -44,6 +45,7 @@ export function AddEpisodesDialog({
   runsApp: boolean
   mediaLimit: number
 }) {
+  const t = useT()
   const [target, setTarget] = useState<TargetSeries | typeof NEW | undefined>(here ?? (series.length ? undefined : NEW))
   const [over, setOver] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
@@ -94,7 +96,7 @@ export function AddEpisodesDialog({
                 <span className="truncate">{one.title}</span>
               </ToggleGroupItem>
             ))}
-            <ToggleGroupItem value={NEW}>New series</ToggleGroupItem>
+            <ToggleGroupItem value={NEW}>{t('New series')}</ToggleGroupItem>
           </ToggleGroup>
         </div>
         {target === NEW ? (
@@ -162,7 +164,7 @@ export function AddEpisodesDialog({
                 : 'You can close this and look around. Keep the app open until it is done.'}
             </p>
           )}
-          <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>{t('Close')}</DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -271,6 +273,7 @@ function QueueRow({
   runsApp: boolean
   mediaLimit: number
 }) {
+  const t = useT()
   const { status, step } = item
   const underway = status === 'waiting' || status === 'sending' || status === 'shrinking'
   const what = mediaKindOf(item.name, '')?.kind === 'audio' ? 'recording' : 'video'
@@ -302,6 +305,7 @@ function QueueRow({
             onClick={() => queue.retry(item.id)}
           >
             <RotateCw />
+            <span aria-hidden="true" className="icon-label" data-label={t('Retry')} />
           </Button>
         )}
         <Button
@@ -314,6 +318,7 @@ function QueueRow({
           onClick={() => queue.remove(item.id)}
         >
           <X />
+          <span aria-hidden="true" className="icon-label" data-label={t('Cancel')} />
         </Button>
       </div>
       {status === 'sending' && (

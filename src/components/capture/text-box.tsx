@@ -58,7 +58,7 @@ export function TextBox({
     current.focus({ preventScroll: true })
     current.setSelectionRange(current.value.length, current.value.length)
     // On a phone the video covers the top of the screen, so the box goes to the bottom.
-    const wide = window.matchMedia('(min-width: 64rem)').matches
+    const wide = window.matchMedia('(min-width: 80rem)').matches
     current.scrollIntoView({ block: wide ? 'nearest' : 'end' })
   }, [])
 
@@ -80,7 +80,7 @@ export function TextBox({
       placeholder={placeholder}
       maxLength={LONGEST_TEXT}
       rows={3}
-      className={cn(THREE_LINES, 'resize-none scroll-mb-24 lg:scroll-mb-2')}
+      className={cn(THREE_LINES, 'resize-none scroll-mb-24 xl:scroll-mb-2')}
       onChange={(event) => {
         const { value: next } = event.target
         setValue(next)

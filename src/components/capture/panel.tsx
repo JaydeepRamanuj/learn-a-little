@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { memo, Suspense, useRef, useSyncExternalStore, type RefObject } from 'react'
 import type { WatchSession } from '@/components/player/session'
 import { Materials } from '@/components/materials/materials'
@@ -13,6 +14,7 @@ import type { Frames } from '@/lib/capture/frames'
 import type { Note } from '@/lib/capture/items'
 import type { CaptureStore } from '@/lib/capture/store'
 import type { Material } from '@/lib/materials'
+import { usePrefs } from '@/components/shell/prefs'
 import { formatTime } from '@/lib/timeline'
 import { usePhone } from '@/hooks/use-phone'
 import { Composer } from './composer'
@@ -24,7 +26,7 @@ import { useTypingPause } from './use-typing-pause'
 export type PanelTab = 'notes' | 'unclear' | 'transcript' | 'materials'
 
 const PANE =
-  'min-h-55 px-0 pt-1 pb-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-4.5 focus-visible:-outline-offset-3'
+  'min-h-55 px-0 pt-1 pb-4 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:px-4.5 focus-visible:-outline-offset-3'
 
 /** Beside the video on a laptop, below it on a phone. */
 export const Panel = memo(function Panel({
@@ -88,6 +90,7 @@ export const Panel = memo(function Panel({
   /** In full screen, where the sheet has to be put to be seen. On a laptop the note is then written in the sheet too. */
   portal?: HTMLElement | null
 }) {
+  const t = useT()
   const sheeted = usePhone() || !!portal
   const { notes, marks, status } = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   const typing = useTypingPause(session, pauseWhileTyping)
@@ -108,6 +111,7 @@ export const Panel = memo(function Panel({
     onGo,
     onGone: () => pane.current?.focus({ preventScroll: true }),
   }
+  const { simpleView } = usePrefs()
   const addNote = (at: number, body: string) => {
     const id = crypto.randomUUID()
     store.put({
@@ -119,11 +123,11 @@ export const Panel = memo(function Panel({
       body,
       frame: null,
     })
-    if (saved.current) saved.current.textContent = `Note added at ${formatTime(at)}`
+    if (saved.current) saved.current.textContent = t('Note added at {time}', { time: formatTime(at) })
     // The new note may be anywhere in the list, which goes by time.
     requestAnimationFrame(() => {
       const row = pane.current?.querySelector(`[data-item="${id}"]`)
-      if (window.matchMedia('(min-width: 64rem)').matches) row?.scrollIntoView({ block: 'nearest' })
+      if (window.matchMedia('(min-width: 80rem)').matches) row?.scrollIntoView({ block: 'nearest' })
     })
   }
 
@@ -132,14 +136,22 @@ export const Panel = memo(function Panel({
     number > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{number}</span>
 
   return (
-    <aside ref={panel} aria-label="Notes and materials" className="mt-6 lg:sticky lg:top-21 lg:mt-0">
-      <Card className="gap-0 overflow-visible py-0 text-base max-lg:rounded-none max-lg:bg-transparent max-lg:ring-0 lg:h-[calc(100dvh-6.75rem)] lg:min-h-115 lg:overflow-hidden">
+    <aside ref={panel} aria-label={t('Notes and materials')} className="mt-6 xl:sticky xl:top-21 xl:mt-0">
+      <Card className="gap-0 overflow-visible py-0 text-base max-xl:rounded-none max-xl:bg-transparent max-xl:ring-0 xl:h-[calc(100dvh-6.75rem)] xl:min-h-115 xl:overflow-hidden">
         <Tabs value={tab} onValueChange={(next) => onTab(next as PanelTab)} className="min-h-0 flex-1 gap-0">
-          <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 lg:px-2">
-            <TabsTrigger value="notes">Notes {count(notes.length)}</TabsTrigger>
-            <TabsTrigger value="unclear">Unclear {count(unclear)}</TabsTrigger>
-            <TabsTrigger value="transcript">Transcript</TabsTrigger>
-            {materials && <TabsTrigger value="materials">Materials {count(materials.length)}</TabsTrigger>}
+          <TabsList variant="line" className="shrink-0 *:px-2.25 max-md:gap-0 xl:px-2">
+            <TabsTrigger value="notes">
+              {t('Notes')} {count(notes.length)}
+            </TabsTrigger>
+            <TabsTrigger value="unclear">
+              {t('Unclear')} {count(unclear)}
+            </TabsTrigger>
+            {!simpleView && <TabsTrigger value="transcript">{t('Transcript')}</TabsTrigger>}
+            {materials && !simpleView && (
+              <TabsTrigger value="materials">
+                {t('Materials')} {count(materials.length)}
+              </TabsTrigger>
+            )}
           </TabsList>
           <TabsContent ref={tab === 'notes' ? pane : undefined} value="notes" className={PANE}>
             {notes.length ? (
@@ -147,8 +159,8 @@ export const Panel = memo(function Panel({
             ) : (
               <p className="py-4 text-muted-foreground">
                 {sheeted
-                  ? 'No notes yet. Press Note to write the first one. It saves with the time you press it.'
-                  : 'No notes yet. Write the first one below. It saves with the current time.'}
+                  ? t('No notes yet. Press Note to write the first one. It saves with the time you press it.')
+                  : t('No notes yet. Write the first one below. It saves with the current time.')}
               </p>
             )}
             <ShownNotes notes={shown} pictures={pictures} onGo={onGo} />
@@ -156,14 +168,14 @@ export const Panel = memo(function Panel({
           <TabsContent ref={tab === 'unclear' ? pane : undefined} value="unclear" className={PANE}>
             <MarkList
               marks={marks}
-              empty="Nothing marked in this episode."
+              empty={t('Nothing marked in this episode.')}
               explaining={explaining}
               onExplain={onExplain}
               onAgain={onAgain}
               {...list}
             />
           </TabsContent>
-          <TabsContent value="transcript" className="flex min-h-0 flex-col lg:px-4.5">
+          <TabsContent value="transcript" className="flex min-h-0 flex-col xl:px-4.5">
             <Suspense fallback={<TranscriptLoading />}>
               <Transcript lines={transcript} session={session} adding={adding} />
             </Suspense>
@@ -200,8 +212,8 @@ export const Panel = memo(function Panel({
             side="bottom"
             className="gap-3 rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
           >
-            <SheetTitle className="text-lg font-semibold">New note</SheetTitle>
-            <SheetDescription className="sr-only">Saved with the time it was opened at.</SheetDescription>
+            <SheetTitle className="text-lg font-semibold">{t('New note')}</SheetTitle>
+            <SheetDescription className="sr-only">{t('Saved with the time it was opened at.')}</SheetDescription>
             <Composer
               box={box}
               session={session}

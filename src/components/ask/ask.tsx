@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Play, SendHorizontal } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -50,6 +51,7 @@ export function Ask({
   episodes: { id: string; title: string }[]
   askable: Askable
 }) {
+  const t = useT()
   const [store] = useState(() => new AskedBefore(personId, series.id, deviceStorage()))
   const all = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   useEffect(() => store.open(), [store])
@@ -127,7 +129,7 @@ export function Ask({
               className="aria-disabled:opacity-50"
             >
               <SendHorizontal data-icon="inline-start" />
-              Ask
+              {t('Ask')}
             </Button>
           </div>
           <FormMessage>{message}</FormMessage>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { FormMessage } from '@/components/form-message'
@@ -48,6 +49,7 @@ export function MaterialDialog({
   onOpenChange: (open: boolean) => void
   returnFocusTo?: RefObject<HTMLElement | null>
 }) {
+  const t = useT()
   const unsaved = useRef(false)
   const { material } = rest
   return (
@@ -68,7 +70,7 @@ export function MaterialDialog({
               ? 'Edit link'
               : material.kind === 'markdown'
                 ? 'Edit text'
-                : 'Rename'}
+                : t('Rename')}
         </DialogTitle>
         <MaterialForm
           {...rest}
@@ -84,6 +86,7 @@ export function MaterialDialog({
 }
 
 function MaterialForm({ beside, material, onUnsaved, onDone }: FormProps) {
+  const t = useT()
   const [source, setSource] = useState<Source>(
     material?.kind === 'link' || material?.kind === 'markdown' ? material.kind : 'file',
   )
@@ -216,7 +219,7 @@ function MaterialForm({ beside, material, onUnsaved, onDone }: FormProps) {
         )}
         <Field>
           <FieldLabel htmlFor="material-title" className={LABEL}>
-            Title
+            {t('Title')}
           </FieldLabel>
           <Input
             id="material-title"
@@ -260,9 +263,9 @@ function MaterialForm({ beside, material, onUnsaved, onDone }: FormProps) {
           <Progress value={sent * 100} aria-label={`${file?.content.name}, sent`} />
         )}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
           <Button type="submit" pending={pending}>
-            {material ? 'Save' : 'Add'}
+            {material ? t('Save') : t('Add')}
           </Button>
         </DialogFooter>
       </FieldGroup>

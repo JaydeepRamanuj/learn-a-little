@@ -1,11 +1,13 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Check, Copy, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 
 /** Says on the button itself how it went: a message elsewhere could cover what is below it. */
 export function CopyButton({ text, label, iconOnly = false }: { text: string; label: string; iconOnly?: boolean }) {
+  const t = useT()
   const [result, setResult] = useState<'Copied' | "Couldn't copy">()
   useEffect(() => {
     if (!result) return
@@ -33,10 +35,10 @@ export function CopyButton({ text, label, iconOnly = false }: { text: string; la
         }
       >
         <Icon data-icon={iconOnly ? undefined : 'inline-start'} />
-        {!iconOnly && (result ?? label)}
+        {!iconOnly && (result ? t(result) : label)}
       </Button>
       <span role="status" className="sr-only">
-        {result}
+        {result && t(result)}
       </span>
     </>
   )

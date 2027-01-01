@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Frames } from '@/lib/capture/frames'
@@ -78,6 +79,7 @@ export function MarkList({
   /** On the page of the episode: plays again from 10 seconds before a moment. */
   onAgain?: (at: number) => void
 }) {
+  const t = useT()
   const [all, setAll] = useState(false)
   const open = marks.filter((mark) => !mark.cleared)
   const cleared = marks.filter((mark) => mark.cleared)
@@ -108,7 +110,7 @@ export function MarkList({
             aria-expanded={all}
             onClick={() => setAll(!all)}
           >
-            {all ? 'Hide cleared' : `Show cleared (${cleared.length})`}
+            {all ? t('Hide cleared') : t('Show cleared ({count})', { count: cleared.length })}
           </Button>
           {all && <div className="opacity-80">{list(cleared)}</div>}
         </>

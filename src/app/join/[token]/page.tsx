@@ -1,3 +1,4 @@
+import { getT } from '@/server/words'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 }
 
 export default async function JoinPage({ params }: PageProps<'/join/[token]'>) {
+  const t = await getT()
   const { token } = await params
   const [invitation, person] = await Promise.all([readInvitation(token), currentPerson()])
   // Opened again by who used it.
@@ -31,20 +33,21 @@ export default async function JoinPage({ params }: PageProps<'/join/[token]'>) {
           {!invitation || invitation.acceptedBy ? (
             <>
               <div>
-                <h1 className="mb-2.5 text-[1.75rem]">This invitation doesn&apos;t work</h1>
+                <h1 className="mb-2.5 text-[1.75rem]">{t("This invitation doesn't work")}</h1>
                 <p className="text-muted-foreground">
-                  It may have been used, replaced or taken back, or be older than 7 days. Ask the person who sent it for
-                  a new link.
+                  {t(
+                    'It may have been used, replaced or taken back, or be older than 7 days. Ask the person who sent it for a new link.',
+                  )}
                 </p>
               </div>
               <Link href={person ? '/' : '/login'} className={cn(buttonVariants({ variant: 'outline' }))}>
-                {person ? 'Go to the library' : 'Sign in'}
+                {person ? t('Go to the library') : t('Sign in')}
               </Link>
             </>
           ) : (
             <>
               <div>
-                <p className="mb-1.5 text-muted-foreground">You&apos;re invited to watch</p>
+                <p className="mb-1.5 text-muted-foreground">{t("You're invited to watch")}</p>
                 <h1 className="text-[1.75rem] wrap-anywhere">{invitation.series}</h1>
               </div>
               {!person ? (
@@ -54,11 +57,13 @@ export default async function JoinPage({ params }: PageProps<'/join/[token]'>) {
               ) : (
                 <>
                   <p className="wrap-anywhere">
-                    This invitation is for {invitation.email}, and you are signed in as {person.email}. Sign out in the
-                    library, then open this link again.
+                    {t(
+                      'This invitation is for {invited}, and you are signed in as {email}. Sign out in the library, then open this link again.',
+                      { invited: invitation.email, email: person.email },
+                    )}
                   </p>
                   <Link href="/" className={cn(buttonVariants({ variant: 'outline' }))}>
-                    Go to the library
+                    {t('Go to the library')}
                   </Link>
                 </>
               )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { CircleAlert } from 'lucide-react'
 import { useActionState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -31,6 +32,7 @@ const TURNED_OFF = 'This account is turned off. Ask the admin if you think it sh
 
 /** `disabled`: sent here because the account was turned off. Said once, until a try says something of its own. */
 export function LoginForm({ next, disabled = false }: { next: string; disabled?: boolean }) {
+  const t = useT()
   const [state, action, pending] = useActionState(submit, disabled ? { message: TURNED_OFF } : {})
   return (
     <form action={action}>
@@ -44,7 +46,7 @@ export function LoginForm({ next, disabled = false }: { next: string; disabled?:
         )}
         <Field>
           <FieldLabel htmlFor="email" className="text-base font-semibold">
-            Email
+            {t('Email')}
           </FieldLabel>
           <Input
             // React empties a form after its action. The key puts the address back.
@@ -59,12 +61,12 @@ export function LoginForm({ next, disabled = false }: { next: string; disabled?:
         </Field>
         <Field>
           <FieldLabel htmlFor="password" className="text-base font-semibold">
-            Password
+            {t('Password')}
           </FieldLabel>
           <Input id="password" name="password" type="password" autoComplete="current-password" required />
         </Field>
         <Button type="submit" pending={pending}>
-          Sign in
+          {t('Sign in')}
         </Button>
       </FieldGroup>
     </form>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { UserPlus } from 'lucide-react'
 import { useId, useRef, useState, useTransition, type ComponentProps } from 'react'
 import { CopyButton } from '@/components/copy-button'
@@ -56,13 +57,14 @@ interface Props {
 
 /** Who can watch a series, and ways to let more people in: by username, everyone, and for the admin by email. */
 export function ShareDialog({ series, members, byEmail, open, onOpenChange, triggerClassName, returnFocusTo }: Props) {
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
           <Button variant="outline" className={triggerClassName}>
             <UserPlus data-icon="inline-start" />
-            Share
+            {t('Share')}
           </Button>
         }
       />
@@ -172,6 +174,7 @@ function Person({
   /** The button that had the focus is gone with its row. */
   onGone: () => void
 }) {
+  const t = useT()
   const { id, state } = member
   // Whoever was invited by email is known by it to the admin, who typed it.
   const name = member.email ?? member.username ?? ''
@@ -201,7 +204,7 @@ function Person({
           </div>
         </div>
       )}
-      <div className="mt-1 flex min-h-11 items-center justify-between gap-4">
+      <div className="mt-1 flex min-h-(--control) items-center justify-between gap-4">
         <span id={label}>Show them my notes</span>
         <Switch
           aria-labelledby={label}
@@ -237,11 +240,11 @@ function Person({
         <DeleteDialog
           trigger={
             <Button variant="outline" aria-label={`Remove ${name}`}>
-              Remove
+              {t('Remove')}
             </Button>
           }
           title={watching ? `Remove ${name}?` : `Take back the invitation for ${name}?`}
-          action={watching ? 'Remove' : 'Take it back'}
+          action={watching ? t('Remove') : 'Take it back'}
           onDelete={() => removeMember(id)}
           onDeleted={onGone}
         >

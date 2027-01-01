@@ -1,5 +1,7 @@
 'use client'
 
+import { translate, type Phrase, type Values } from '@/lib/i18n'
+import type { Language } from '@/lib/prefs'
 import { usePathname, useRouter } from 'next/navigation'
 import { createContext, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -57,13 +59,18 @@ export function OnDeviceProvider({ personId, children }: { personId: string; chi
       clearTimeout(timer)
       const sent = await sendKept(device).catch(() => false)
       const aside = notTold(personId)
+      // Read when it is said, from the page: the language may have been changed since the effect began.
+      const t = (phrase: Phrase, values?: Values) =>
+        translate(document.documentElement.lang as Language, phrase, values)
       if (aside.length)
         toast.error(
-          aside.length === 1 ? 'Something you wrote couldn’t be saved' : `${aside.length} things couldn’t be saved`,
+          aside.length === 1
+            ? t('Something you wrote couldn’t be saved')
+            : t('{count} things couldn’t be saved', { count: aside.length }),
           {
             id: 'not-saved',
             duration: 15_000,
-            action: { label: 'Show', onClick: () => router.push('/settings#not-saved') },
+            action: { label: t('Show'), onClick: () => router.push('/settings#not-saved') },
             // Not when it is shown: the page may be left before anyone has read it.
             onDismiss: () => told(personId),
             onAutoClose: () => told(personId),

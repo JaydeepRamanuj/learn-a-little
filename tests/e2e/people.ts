@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { takenOver } from './library-person'
 
 /** The people in supabase/seed.sql. */
 export const OWNER = { email: 'owner@example.com', password: 'local-password' }
@@ -14,4 +15,5 @@ export async function signIn(page: Page, person = OWNER) {
   await page.goto('/login')
   await fillIn(page, person)
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+  await takenOver(page)
 }

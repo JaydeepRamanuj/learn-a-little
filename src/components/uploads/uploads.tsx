@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { Plus, Upload } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -106,15 +107,16 @@ export function AddEpisodesButton({
   inTopBar?: boolean
   variant?: 'default' | 'outline'
 }) {
+  const t = useT()
   const { open, left } = use(Uploads)!
   const busy = inTopBar && left > 0
-  const label = busy ? `${left} uploading` : 'Add episodes'
+  const label = busy ? t('{count} uploading', { count: left }) : t('Add episodes')
   return (
     <Button
       variant={variant}
       onClick={open}
-      aria-label={busy ? `Add episodes, ${label}` : undefined}
-      className={cn(inTopBar && 'max-md:min-w-11 max-md:px-2.5')}
+      aria-label={busy ? t('Add episodes, {label}', { label }) : undefined}
+      className={cn(inTopBar && 'max-md:min-w-(--control) max-md:px-2.5')}
     >
       {busy ? <Upload data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
       {busy && (
@@ -123,6 +125,7 @@ export function AddEpisodesButton({
         </span>
       )}
       <span className={cn(inTopBar && 'max-md:sr-only')}>{label}</span>
+      {inTopBar && !busy && <span aria-hidden="true" className="icon-label md:hidden!" data-label={t('Add')} />}
     </Button>
   )
 }

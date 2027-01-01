@@ -49,7 +49,8 @@ for (const next of ['//evil.example', 'https://evil.example', '/\\evil.example',
 test('signing out asks first, “Stay signed in” stays, and after it the library is closed again', async ({ page }) => {
   await signIn(page)
   const question = page.getByRole('alertdialog', { name: 'Sign out on this device?' })
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Your account' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
   // Nothing is lost by it, and it says what it does all the same.
   await expect(question).toContainText('Anything kept here for watching offline is removed from it.')
   await expect(question).not.toContainText('saved yet')
@@ -57,7 +58,8 @@ test('signing out asks first, “Stay signed in” stays, and after it the libra
   await expect(question).toBeHidden()
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeAttached()
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Your account' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
   await question.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL('/login')
   await page.goto('/')

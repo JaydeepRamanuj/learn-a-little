@@ -1,7 +1,8 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { LoaderCircle, Play } from 'lucide-react'
-import { useState, type RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { Drawing } from '@/components/library/drawing'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -19,6 +20,7 @@ export function Stage({
   episode,
   asking,
   goTo,
+  children,
   onTap,
 }: {
   media: RefObject<HTMLDivElement | null>
@@ -29,9 +31,12 @@ export function Stage({
   asking: boolean
   /** For a downloaded copy: the way to another one, or to the list of them. */
   goTo?: (episodeId: string | null) => void
+  /** Shown over the picture while it plays. */
+  children?: ReactNode
   /** What a single tap does, if not play and pause: in full screen it shows the controls. */
   onTap?: () => void
 }) {
+  const t = useT()
   /** Shown for a moment: the skip of a double tap, or 2× while held. */
   const [sign, setSign] = useState<{ text: string; side: -1 | 0 | 1; key: number }>()
   const taps = useTaps({
@@ -71,10 +76,10 @@ export function Stage({
           role="alert"
           className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-stage/90 p-4 text-center text-white"
         >
-          <p className="text-lg font-semibold">This episode didn&apos;t load</p>
-          <p className="max-w-[40ch] text-white/80">{state.message ?? 'Check your connection, then try again.'}</p>
+          <p className="text-lg font-semibold">{t("This episode didn't load")}</p>
+          <p className="max-w-[40ch] text-white/80">{state.message ?? t('Check your connection, then try again.')}</p>
           <Button className="bg-white text-stage hover:bg-white/85" onClick={() => void session.retry()}>
-            Try again
+            {t('Try again')}
           </Button>
         </div>
       ) : (
@@ -97,7 +102,7 @@ export function Stage({
           {waiting && (
             <span
               role="status"
-              aria-label="Loading the episode"
+              aria-label={t('Loading the episode')}
               className="absolute inset-0 grid animate-in place-items-center delay-300 duration-200 fill-mode-both fade-in"
             >
               <LoaderCircle className="size-11 animate-spin text-white drop-shadow-md motion-reduce:animate-none" />
@@ -112,6 +117,7 @@ export function Stage({
               <Play className="ml-1 size-6 fill-current md:size-7.5" />
             </span>
           )}
+          {children}
         </div>
       )}
     </div>

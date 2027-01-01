@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { FormMessage } from '@/components/form-message'
 import {
@@ -42,6 +43,7 @@ export function DeleteDialog({
   onOpenChange?: (open: boolean) => void
   returnFocusTo?: ComponentProps<typeof AlertDialogContent>['finalFocus']
 }) {
+  const t = useT()
   const [ownOpen, setOwnOpen] = useState(false)
   const { save, pending, message, clear } = useSave()
   const change = (next: boolean) => {
@@ -58,7 +60,7 @@ export function DeleteDialog({
         </AlertDialogHeader>
         <FormMessage>{message}</FormMessage>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogCancel>{t('Keep it')}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             pending={pending}

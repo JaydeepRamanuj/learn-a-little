@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/components/shell/words'
 import { useRef, useState, type ReactNode } from 'react'
 import { CopyButton } from '@/components/copy-button'
 import { FormMessage } from '@/components/form-message'
@@ -20,6 +21,7 @@ interface Token {
 
 /** Tokens for Claude, and how to use one. A new token is only ever here, until the page is left. */
 export function ClaudeAccess({ tokens, address, prompt }: { tokens: Token[]; address: string; prompt: string }) {
+  const t = useT()
   const [name, setName] = useState('')
   const [fresh, setFresh] = useState<string>()
   const nameBox = useRef<HTMLInputElement>(null)
@@ -124,7 +126,7 @@ export function ClaudeAccess({ tokens, address, prompt }: { tokens: Token[]; add
             </p>
             <Copyable
               text={`claude mcp add --transport http learn-a-little ${address} --header "Authorization: Bearer ${fresh ?? 'YOUR_TOKEN'}"`}
-              label="Copy command"
+              label={t('Copy command')}
             />
           </Step>
           <Step title="Then ask">

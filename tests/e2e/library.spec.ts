@@ -5,6 +5,7 @@ import { expect, type Page } from '@playwright/test'
 import { admin, createEpisode, createPerson, createSeries, must, removePerson } from '../db/helpers'
 import { makeAudio, makeVideo } from '../helpers/media'
 import { filesOf, seriesAction, stored, test } from './library-person'
+import { smallest } from './sizes'
 
 let folder: string
 test.beforeAll(() => {
@@ -88,7 +89,9 @@ test('a library is made from nothing: a series, two videos, and one that is too 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   for (const control of await page.getByRole('main').locator('a:visible, button:visible').all()) {
     const box = (await control.boundingBox())!
-    expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(44)
+    expect(Math.min(box.width, box.height), await control.innerHTML()).toBeGreaterThanOrEqual(
+      smallest(test.info().project.name),
+    )
   }
   // Two videos and two pictures, and nothing of the one that was too large.
   expect(await filesOf(person)).toHaveLength(4)
@@ -187,7 +190,7 @@ test('uploads go on while someone looks around in the app, and say when they are
 })
 
 test('a series can be made from the add dialog, before there is any', async ({ page, person }) => {
-  await page.getByRole('banner').getByRole('button', { name: 'Add episodes' }).click()
+  await page.getByRole('button', { name: 'Add episodes' }).filter({ visible: true }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Add episodes' })
   await dialog.getByLabel('Title of the new series').fill('इतिहास')
   await dialog.getByRole('button', { name: 'Create', exact: true }).click()
@@ -195,7 +198,7 @@ test('a series can be made from the add dialog, before there is any', async ({ p
   await chooseFiles(page, [makeAudio(folder, 'e.mp3')])
   await expect(dialog.getByText('Added', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('link', { name: 'इतिहास' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'इतिहास' }).click()
   await expect(page).toHaveURL(/\/series\/series-[a-z2-9]{4}$/)
   await expect(rows(page)).toHaveCount(1)
   expect(must(await admin.from('series').select('title').eq('owner_id', person.id))).toEqual([{ title: 'इतिहास' }])
@@ -328,7 +331,7 @@ test('the day an episode was made can be chosen with the keyboard alone, and cle
   for (const button of await calendar.getByRole('button').all()) {
     // Not boundingBox, which measures it while it is still growing into place.
     const size = await button.evaluate((it: HTMLElement) => Math.min(it.offsetWidth, it.offsetHeight))
-    expect(size, await button.innerText()).toBeGreaterThanOrEqual(44)
+    expect(size, await button.innerText()).toBeGreaterThanOrEqual(smallest(test.info().project.name))
   }
   // Escape closes only the calendar.
   await page.keyboard.press('Escape')
@@ -417,4 +420,33 @@ test('someone else’s series doesn’t exist for you', async ({ page, person })
   } finally {
     await removePerson(other)
   }
+})
+
+test('the library counts what waits, and leads to every episode of what is being watched', async ({ page, person }) => {
+  const series = await createSeries(person, 'Agents')
+  const first = await createEpisode(person, series.id)
+  await createEpisode(person, series.id)
+  must(await person.client.from('marks').insert({ episode_id: first, at_seconds: 1 }).select())
+  must(
+    await person.client
+      .from('progress')
+      .insert({ episode_id: first, position_seconds: 2, recorded_at: new Date().toISOString() })
+      .select(),
+  )
+  await page.reload()
+  const numbers = page.getByRole('list', { name: 'In numbers' })
+  await expect(numbers.getByRole('listitem')).toHaveText([
+    /^To review\s*0/,
+    /^Unclear moments\s*1/,
+    /^Weekly goal\s*0 of 90 minutes this week/,
+    /^Finished\s*0\s*of 2 episodes/,
+  ])
+
+  await page.getByRole('link', { name: 'All episodes' }).click()
+  await expect(page).toHaveURL(`/series/${series.slug}`)
+
+  must(await admin.from('user_settings').update({ simple_view: true }).eq('owner_id', person.id).select())
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your series' })).toBeVisible()
+  await expect(numbers).toBeHidden()
 })
